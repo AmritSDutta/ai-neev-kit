@@ -77,7 +77,7 @@ Every base URL must use `https`. The one exception is `http` for a loopback host
 
 `mountSettings({ container, store, config })` builds the panel. `config` has `title`, `legalNotice`, `showConnectionTest`, `toggles` (`[{ key, label, default }]`), `webIntegrations`, and `onSaved(settings)`. The `store` is the object from `createSettingsStore`. The function resolves to `{ save, reload, getValues, destroy }`.
 
-1. **Language model.** A provider select (Gemini, OpenAI, or OpenAI-compatible). Only the selected provider's fields are visible: a model, an API key with Show and Hide, and a base URL where the provider needs one. Below them are the theme picker and the app's toggles.
+1. **Language model.** A provider select (Gemini, OpenAI, or OpenAI-compatible). Only the selected provider's fields are visible: a model, an API key with Show and Hide, and a base URL where the provider needs one. Below them are the app's toggles. The theme is not on this page; it is chosen in the side panel.
 2. **Web search.** One master checkbox, one provider select (None, Tavily, Firecrawl, or TinyFish), one key field per provider, and a "Results per search" field (1 to 10). Only the selected provider's block shows `configured` or `not configured`. The Test button tests only the selected provider and is disabled until that provider has a key.
 3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI). Jev has a model select (`jev-1.13`, `jev-1.14`, `jev-latest`) and its key. Gemini and OpenAI show a model field and whether the shared key from the language model section is set. The "Expose decision model to the LLM as a tool" checkbox sits below. The Test button is disabled until the selected provider is ready.
 
@@ -97,7 +97,9 @@ Tests use the values in the form, saved or not.
 
 ## Theme
 
-Choosing a theme applies it at once and saves it, without pressing Save. Both side panels also have a **Theme** selector in the top right corner of their header. It uses the same `theme` setting, so a change made in the panel or on the options page shows in the other. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The six themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `mono`. The choices are recorded in `DECISIONS.md`.
+The theme is chosen with the **Theme** selector in the top right corner of each side panel. Choosing a theme applies it at once and saves it in the `theme` setting, without pressing Save. The options page has no theme selector. It uses the saved theme, and follows a change made in a side panel while it is open. **Save** on the options page never changes the theme.
+
+Each theme also tells the browser whether it is dark or light (`color-scheme`), and the options of a select have their own colors, so the open list of every dropdown is readable in every theme. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The six themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `mono`. The choices are recorded in `DECISIONS.md`.
 
 ## Next
 

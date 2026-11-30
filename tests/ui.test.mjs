@@ -571,7 +571,7 @@ test("settings render title, notice, and the three sections with defaults", asyn
   assert.equal(byClass(container, "settings-notice")[0].textContent, "Keys stay on this device.");
   assert.deepEqual(byTag(container, "h2").map((h) => h.textContent), ["Language model", "Web search", "Decision model"]);
   assert.equal(controlFor(container, "Provider").value, "gemini");
-  assert.equal(controlFor(container, "Theme").value, "aurora");
+  assert.equal(findAll(container, (n) => n.tagName === "LABEL" && n.textContent === "Theme").length, 0, "the theme is chosen in the side panel, not on the options page");
   assert.equal(controlFor(container, "Ask before running page tools").checked, true);
   assert.equal(controlFor(container, "Enable web search tools").checked, false);
   assert.equal(controlFor(container, "Results per search").value, "5");
@@ -608,7 +608,6 @@ test("API key fields are password inputs with a Show/Hide button", async () => {
 test("save validates base URLs and persists nothing when one is insecure", async () => {
   const { container, storage, click, status, type, saved } = await settingsSetup();
   type("Base URL", "http://example.com/v1", 0);
-  type("Theme", "ember");
   click("Save");
   await flush();
   assert.match(status().textContent, /OpenAI base URL: Base URL must use https/);
@@ -679,7 +678,7 @@ test("saving encrypts every key and calls onSaved with decrypted settings", asyn
 test("saved settings load back into the form", async () => {
   const first = await settingsSetup();
   first.type("API key", "G-1", 0);
-  first.select("Theme", "forest");
+  await first.store.saveSettings({ theme: "forest" }); // chosen in the side panel
   first.click("Save");
   await flush();
   const storage = first.storage;
@@ -688,18 +687,43 @@ test("saved settings load back into the form", async () => {
   const store = first.store;
   await mountSettings({ container, store, config: { webIntegrations: WEB_INTEGRATIONS, toggles: [] } });
   assert.equal(controlFor(container, "API key", 0).value, "G-1");
-  assert.equal(controlFor(container, "Theme").value, "forest");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), "forest");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "forest", "the options page uses the saved theme");
   void storage;
 });
 
-test("choosing a theme applies it at once and persists it without pressing Save", async () => {
-  const { doc, storage, select } = await settingsSetup();
-  select("Theme", "midnight");
+test("the options page has no theme selector, keeps the saved theme on Save, and follows a theme changed in the side panel", async () => {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const storage = memoryStorage({ theme: "ember" });
+  const listeners = new Set();
+  const changeSource = { addListener: (l) => listeners.add(l), removeListener: (l) => listeners.delete(l) };
+  const encryption = createVault({ dbName: `ui_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
+  const store = createSettingsStore({ encryption, storage, changeSource });
+  const ui = await mountSettings({ container, store, config: { webIntegrations: WEB_INTEGRATIONS, toggles: [] } });
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
+  assert.equal(findAll(container, (n) => n.tagName === "SELECT" && byTag(n, "option").some((o) => o.value === "midnight")).length, 0);
+
+  findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0].click();
   await flush();
+  assert.equal(storage.data.theme, "ember", "Save never overwrites the theme");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
+
+  await store.saveSettings({ theme: "midnight" }); // the side panel saves a new theme
+  await Promise.all([...listeners].map((l) => l({ theme: { newValue: "midnight" } }, "local")));
   assert.equal(doc.documentElement.getAttribute("data-theme"), "midnight");
   assert.equal(doc.body.getAttribute("data-theme"), "midnight");
-  assert.equal(storage.data.theme, "midnight");
+
+  ui.destroy();
+  assert.equal(listeners.size, 0, "destroy stops listening");
+});
+
+test("each theme tells the browser whether it is dark or light, and options have their own colors", () => {
+  const css = readFileSync(new URL("../shared/ui/theme.css", import.meta.url), "utf8");
+  const dark = /([^{}]*)\{\s*\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*color-scheme: dark;/.exec(css);
+  assert.ok(dark, "a color-scheme: dark rule exists");
+  for (const id of ["aurora", "midnight", "ember", "forest", "mono"]) assert.ok(dark[1].includes(`[data-theme="${id}"]`), id);
+  assert.match(css, /\[data-theme="paper"\] \{\s*color-scheme: light;/);
+  assert.match(css, /option,\s*optgroup \{\s*background-color: var\(--surface\);\s*color: var\(--text\);/);
 });
 
 test("web search: one provider select with None, Tavily, Firecrawl, TinyFish", async () => {
