@@ -272,3 +272,14 @@ A review of the whole repository on 2026-11-30 produced the findings below. The 
   - **Test connection** runs the same search code, so its one-word test search is dated too.
 - **Not covered.** Decision-model prompts in `shared/decision/` are unchanged; they were not part of the request. Scrape and fetch take addresses, not queries, so they are unchanged.
 - **Tests.** `tests/date-suffix.test.mjs`, and the request assertions in the Tavily, Firecrawl, TinyFish, and hermetic end-to-end tests now expect the dated query.
+
+## Theme selector in the side panels
+
+Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
+
+- **Shared helper.** Both sidebars use `mountThemeSelector` (new, in `shared/ui/theme.js`) on top of `mountThemePicker` and `applyTheme`. It lives in the shared library so the behavior can be tested in Node, and so the agent and reader cannot drift apart.
+- **Failed save.** The spec says a choice applies immediately and is saved, but not what happens when saving fails. The selector goes back to the last theme that was really saved, applies it, and reports the error: in the agent's status line, and in the reader's chat as an error message (the reader's context panel hides its message when a snapshot exists, so it would not be seen).
+- **Following the options page.** The existing `store.onChanged` handler calls `themeSelector.sync(next.theme)`, which updates the select, applies the theme, and treats it as the last saved theme. A save that finishes right after another one can make the select flick between two values for a moment. It ends on the last value written.
+- **Layout.** The agent header is a two-column grid with the selector placed in the top right cell, whatever its place in the markup (it comes after the buttons in the markup, so keyboard order is title, Refresh, Settings, Theme). The reader puts the selector and the Settings button in a `bar-controls` group on the right of the header. The `.theme-control` styles are shared and live in `theme.css`.
+- **Label.** A visible small "Theme" label sits beside the select, linked with `for`/`id`, so it has an accessible name. A native `<select>` is keyboard-operable.
+- **Not run in a browser.** The spec asks to check the pages on the docs preview (`http://localhost:3333`); that server is not available here, so the changed docs pages were checked only for broken links and navigation with a script. The panel layout (top right placement, narrow widths) is untested in Chrome.

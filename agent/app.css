@@ -8,18 +8,35 @@
 }
 
 .agent-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 8px;
   padding: 10px 12px 6px;
   border-bottom: 1px solid var(--border);
 }
 
 .agent-header h1 {
+  grid-column: 1;
   margin: 0 0 2px;
   font-size: 16px;
+}
+
+.agent-header p,
+.agent-header .actions {
+  grid-column: 1 / -1;
 }
 
 .agent-header p {
   margin: 0 0 6px;
   overflow-wrap: anywhere;
+}
+
+/* The theme selector sits in the top right corner, whatever its place in the markup. */
+.agent-header .theme-control {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
 }
 
 .tools-panel {

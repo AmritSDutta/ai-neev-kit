@@ -2,7 +2,7 @@
 // Runs in the browser. The logic that matters (guard, routing, prompt) lives in the pure modules it imports.
 
 import { mountChat } from "../shared/ui/chat.js";
-import { applyTheme } from "../shared/ui/theme.js";
+import { applyTheme, mountThemeSelector } from "../shared/ui/theme.js";
 import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget } from "../shared/web/registry.js";
 import { resetDecisionToolBudget } from "../shared/decision/index.js";
@@ -32,6 +32,15 @@ async function main() {
   const toolsSummary = $("tools-summary");
   const toolsHost = $("tools");
   const approval = createApprovalBar({ container: $("approval") });
+
+  // The same `theme` setting as the options page. A choice applies at once and is saved; a change made elsewhere follows.
+  const themeSelector = mountThemeSelector({
+    select: $("theme-picker"),
+    document,
+    value: settings.theme,
+    save: async (id) => { settings = await store.saveSettings({ theme: id }); },
+    onSaveError: (err) => setStatus(`Could not save the theme: ${err?.message || err}`),
+  });
 
   const chat = mountChat({
     container: $("chat"),
@@ -213,7 +222,7 @@ async function main() {
 
   store.onChanged((next) => {
     settings = next;
-    applyTheme(document, next.theme);
+    themeSelector.sync(next.theme);
     scheduleRefresh(0);
   });
 

@@ -49,3 +49,42 @@ export function mountThemePicker(selectEl, { value = DEFAULT_THEME, onChange } =
     },
   };
 }
+
+/**
+ * The theme selector for a side panel header. It shows the saved theme, applies a choice at once, and saves it.
+ * If saving fails, the page and the selector go back to the last saved theme and `onSaveError` is called.
+ *
+ * @param {object} options
+ * @param {HTMLSelectElement} options.select
+ * @param {Document} options.document the document whose `data-theme` is set
+ * @param {string} options.value the saved theme (an unknown id shows as the default theme)
+ * @param {(id: string) => Promise<unknown>} options.save writes the `theme` setting
+ * @param {(error: Error) => void} [options.onSaveError]
+ * @returns {{ sync(id: string): void, destroy(): void }} `sync` follows a theme that was changed somewhere else
+ */
+export function mountThemeSelector({ select, document: doc, value, save, onSaveError }) {
+  let saved = resolveId(value);
+  const picker = mountThemePicker(select, {
+    value: saved,
+    onChange: async (id) => {
+      applyTheme(doc, id); // apply first, so the change is instant
+      try {
+        await save(id);
+        saved = id;
+      } catch (error) {
+        applyTheme(doc, saved);
+        picker.setValue(saved);
+        onSaveError?.(error);
+      }
+    },
+  });
+  applyTheme(doc, saved);
+  return {
+    sync(id) {
+      saved = resolveId(id);
+      picker.setValue(saved);
+      applyTheme(doc, saved);
+    },
+    destroy: picker.destroy,
+  };
+}

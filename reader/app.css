@@ -20,6 +20,13 @@
   font-size: 16px;
 }
 
+/* The theme selector and Settings button sit together at the top right. */
+.bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .reader-chat {
   flex: 1;
   min-height: 0;

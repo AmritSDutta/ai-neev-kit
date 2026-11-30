@@ -11,7 +11,13 @@
     <div class="reader-app">
       <header class="reader-bar">
         <h1>Reader</h1>
-        <button id="open-settings" type="button">Settings</button>
+        <div class="bar-controls">
+          <div class="theme-control">
+            <label for="theme-picker">Theme</label>
+            <select id="theme-picker"></select>
+          </div>
+          <button id="open-settings" type="button">Settings</button>
+        </div>
       </header>
       <main id="chat" class="reader-chat"></main>
       <div id="approval" class="approval-host" hidden></div>
