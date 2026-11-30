@@ -14,20 +14,24 @@ The reader is a chat-first side panel. It answers questions from the page you ar
 | Item | Value |
 | --- | --- |
 | Permissions | `sidePanel`, `scripting`, `storage`, `activeTab` |
-| Host access | The LLM, web, and decision API hosts listed in the manifest |
+| Toolbar action | An empty `action` key, so a click opens the side panel and grants `activeTab`. `PLAN.md` does not list it. |
+| Host access | The seven API hosts listed in the manifest: Gemini, OpenAI, Tavily, Firecrawl, both TinyFish hosts, and `jev-ai.org` |
+| Optional host access | `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, asked for only when you save a custom endpoint |
 | Content scripts | None |
 | `<all_urls>` | Not used |
 
-Page access comes from `activeTab`. Chrome grants it when you click the toolbar action to open the side panel. If the grant is missing, the panel shows "Click the extension icon to grant page access."
+Page access comes from `activeTab`. Chrome grants it when you click the toolbar action to open the side panel, for that tab only. After you switch to another tab, click the icon again. If the grant is missing, the panel shows "Click the extension icon to grant page access." On pages extensions cannot read, such as `chrome://` pages, it says so instead.
 
 ## Page snapshot
 
 On open or tab change, the reader runs `extractPage` with `chrome.scripting.executeScript`. It returns `{ title, url, description, headings, text, selection, wordCount }`.
 
-- It removes `script`, `style`, `nav`, `footer`, `aside`, `noscript`, and `svg` elements.
+- It skips `script`, `style`, `nav`, `footer`, `aside`, `noscript`, and `svg` elements, and elements with the `hidden` attribute. It walks the page and never edits it.
 - It reads from `article`, `main`, or `[role=main]` first, and falls back to `body`.
-- It collapses whitespace and caps `text` at 40,000 characters.
-- The selection toggle decides whether the selected text is included.
+- It collapses whitespace inside each block and keeps one line per block, so `text` is a list of paragraphs separated by newlines. It caps `text` at 40,000 characters. `wordCount` counts the whole article before the cap.
+- `headings` holds up to 50 `h1` to `h3` headings. `selection` is at most 10,000 characters.
+- The selection toggle decides whether the selected text is included. Changing it takes a fresh snapshot. The reader also takes a fresh snapshot just before each answer.
+- `extractPage` has no outside references, because Chrome sends it to the page as source text.
 
 ## Layout
 
@@ -35,11 +39,12 @@ On open or tab change, the reader runs `extractPage` with `chrome.scripting.exec
 - The chat window. Source chips appear above each answer.
 - A notes list below the chat.
 
-There is no tool table and no approval bar.
+There is no tool table and no approval bar. Above each answer, source chips show the routing choice, the page title, and the hosts of web results used in that turn. Each answer has a Save note button.
 
 ## Answers
 
-- Page sections are cited as `[p1]`, `[p2]`, and so on.
+- The snapshot goes to the model as numbered sections of about 1,200 characters. The page text is marked as untrusted data.
+- Page sections are cited as `[p1]`, `[p2]`, and so on. Your selection is cited as `[selection]`.
 - Web results are cited by URL.
 - When the answer is not on the page or in the results, the reader says so.
 
@@ -49,11 +54,9 @@ The reader declares only the active web provider's tools and the optional `built
 
 "Save note" stores `{ title, url, answer, createdAt }` under the `readerNotes` key in `chrome.storage.local`. The notes list shows the 10 most recent.
 
-## Known gap: host permissions
+## Host permissions
 
-`PLAN.md` lists these reader host permissions: Gemini, `api.openai.com`, Tavily, Firecrawl, and both TinyFish hosts. Two hosts are missing.
+`PLAN.md` lists six hosts. Two cases were missing, and both are now handled (see `DECISIONS.md`).
 
-- `https://jev-ai.org/*`, which the Jev decision adapter calls. With the current list, Chrome blocks Jev calls from the reader.
-- Any custom LLM base URL. The list has no entry for it.
-
-Decide how to handle both before building the reader. Record the decision in `DECISIONS.md`, and update the manifest in the same change.
+- **Jev.** `https://jev-ai.org/*` is in `host_permissions`, so the Jev decision adapter works from the reader.
+- **Custom endpoints.** The OpenAI-compatible base URL, and an OpenAI base URL other than `api.openai.com`, are not known in advance. The manifest lists `https://*/*`, `http://localhost/*`, and `http://127.0.0.1/*` as optional host permissions. When you save settings with such a URL, the options page asks Chrome for that one host (`reader/permissions.js`). Chrome shows its own prompt. If you decline, calls to that endpoint can fail.

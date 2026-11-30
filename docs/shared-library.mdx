@@ -43,7 +43,8 @@ Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The 
 - `appendUser(text)` and `appendError(message)` add a message. `onSend` receives the text after the chat has shown it and cleared the input. Enter sends and Shift+Enter adds a line. If `onSend` throws, the chat shows the error.
 - `appendAssistant(text, usage)` adds a reply with a badge such as `15 total · 10 in · 5 out · 4 cached`. A count the provider did not report shows as `–`. `getAssistantMeta({ text, usage })` may return a short string, such as the model name, to show as a second badge.
 - `appendToolCall({ name, args, badges })` and `appendToolResult({ name, result, isError, badges })` add collapsible cards. `badges` is a list of short strings, such as an origin or `read-only`. Card text is cut to 20,000 characters.
-- `onTrace` receives `{ kind, ... }` for every item: `user`, `assistant`, `tool_call`, `tool_result`, `error`. A tracer that throws is ignored.
+- `appendChips(list)` adds a row of short plain-text labels, such as the sources behind the next answer. An empty list adds nothing.
+- `onTrace` receives `{ kind, ... }` for every item: `user`, `assistant`, `tool_call`, `tool_result`, `error`, `chips`. A tracer that throws is ignored.
 - Every value is set with `textContent`, so text such as `<img src=x onerror=...>` is shown as text and creates no element.
 
 ## Styles

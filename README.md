@@ -14,7 +14,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 5. WebMCP shared runtime | Done: `shared/webmcp/` |
 | 6. Shared UI | Done: `shared/ui/` (theme, chat, settings, stylesheets) |
 | 7. Agent extension | Source done: `agent/`. `agent/dist/` still has to be built and committed (see below). |
-| 8 to 11 | Not started |
+| 8. Reader extension | Source done: `reader/`. `reader/dist/` still has to be built and committed. |
+| 9 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -55,6 +56,12 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 - `agent/dist/` is not committed yet. The sandbox that wrote this code could not install `esbuild`, so the bundles were never built. Run `npm run build` and commit `agent/dist/`.
 - The agent could not be loaded in a browser here. Treat the extension as untested in Chrome until you load it.
 - Page tools that change a page need your approval each time, unless you choose "Always allow from this origin" for the current tab.
+
+## Milestone 8 notes
+
+- The reader is in `reader/`. It has no content scripts. It reads the page you open it on through `activeTab` (click the toolbar icon) and never changes it.
+- Like the agent, `reader/dist/` is not built yet and the extension has never been loaded in Chrome. Run `npm run build`, commit `reader/dist/`, then load `reader/` unpacked.
+- Two additions to the plan's manifest: an `action` key, and `https://jev-ai.org/*`. Custom endpoints use optional host permissions. See `DECISIONS.md`.
 
 ## Commands
 

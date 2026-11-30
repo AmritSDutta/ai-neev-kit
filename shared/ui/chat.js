@@ -134,6 +134,16 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     return card({ kind: "result", name: String(name), badges, body: result, isError });
   }
 
+  /** A row of short labels, such as the sources behind the next answer. */
+  function appendChips(chips) {
+    const list = (Array.isArray(chips) ? chips : []).filter((c) => typeof c === "string" && c);
+    if (!list.length) return null;
+    const row = el(doc, "div", "chips");
+    for (const chip of list) row.append(el(doc, "span", "badge chip", chip));
+    trace({ kind: "chips", chips: list });
+    return add(row);
+  }
+
   function appendError(message) {
     trace({ kind: "error", message: String(message) });
     const node = el(doc, "div", "msg msg-error", message);
@@ -198,6 +208,7 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     appendToolCall,
     appendToolResult,
     appendError,
+    appendChips,
     showThinking,
     hideThinking,
     clear,
