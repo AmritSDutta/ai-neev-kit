@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rebuild extensions when shared code changes",
+      "trigger": "PostFileSave",
+      "description": "After a .js or .css file under shared/ is saved, run npm run build so agent/dist and reader/dist stay in sync.",
+      "matcher": "shared/.*\\.(js|css)$",
+      "action": {
+        "type": "command",
+        "command": "npm run build",
+        "timeout": 120
+      }
+    }
+  ]
+}

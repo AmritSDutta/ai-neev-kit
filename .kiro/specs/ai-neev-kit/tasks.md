@@ -3,114 +3,114 @@
 Each milestone ends with a checkpoint. A checkpoint means the listed commands pass and the demo works. Run `npm test` at every checkpoint. Tests use `node --test`, mock `fetch`, and never use live keys.
 
 - [ ] 1. Milestone 0: Repository skeleton and build tooling
-  - [ ] 1.1 Create `package.json` with the scripts and the single dev dependency `esbuild` (`^0.25.0`)
+  - [x] 1.1 Create `package.json` with the scripts and the single dev dependency `esbuild` (`^0.25.0`)
     - Scripts: `build`, `package`, `test`, `check`, `start`, `dev` exactly as in PLAN.md section 4
     - _Requirements: 1.2, 1.3_
-  - [ ] 1.2 Create the folder skeleton (`shared/`, `agent/`, `reader/`, `public/`, `scripts/`, `tests/`)
+  - [x] 1.2 Create the folder skeleton (`shared/`, `agent/`, `reader/`, `public/`, `scripts/`, `tests/`)
     - _Requirements: 1.1_
-  - [ ] 1.3 Write `scripts/build.mjs` with esbuild IIFE bundling, `chrome116` target, and the missing-reference check
+  - [x] 1.3 Write `scripts/build.mjs` with esbuild IIFE bundling, `chrome116` target, and the missing-reference check
     - Include a test that a manifest referencing a missing `dist/` file exits non-zero
     - _Requirements: 1.4, 1.5, 1.6_
-  - [ ] 1.4 Write `scripts/check.mjs` for manifests, referenced files, `.kiro/`, `LICENSE`, `.env*`, and `chrome.*` in `shared/`
+  - [x] 1.4 Write `scripts/check.mjs` for manifests, referenced files, `.kiro/`, `LICENSE`, `.env*`, and `chrome.*` in `shared/`
     - _Requirements: 1.8_
-  - [ ] 1.5 Write `scripts/package.mjs` for the two zips
+  - [x] 1.5 Write `scripts/package.mjs` for the two zips
     - _Requirements: 1.7_
   - [ ] 1.6 Checkpoint: `npm run build`, `npm test`, and `npm run check` pass
     - _Requirements: 1.1_
 
 - [ ] 2. Milestone 1: Encrypted vault and settings store
-  - [ ] 2.1 Implement `shared/data/crypto.js` (`createVault`, in-memory fallback, format and prefix)
+  - [x] 2.1 Implement `shared/data/crypto.js` (`createVault`, in-memory fallback, format and prefix)
     - Tests in `tests/crypto.test.mjs`: round trip, unique IVs, tampered value returns `""`, plain text passes through, no ciphertext in warnings
     - _Requirements: 3.4, 3.5, 3.6_
-  - [ ] 2.2 Implement `shared/data/settings.js` (`PROVIDERS`, `GEMINI_MODELS`, `THEMES`, `SENSITIVE_KEYS`, defaults, `createSettingsStore`, `providerReady`)
+  - [x] 2.2 Implement `shared/data/settings.js` (`PROVIDERS`, `GEMINI_MODELS`, `THEMES`, `SENSITIVE_KEYS`, defaults, `createSettingsStore`, `providerReady`)
     - Tests in `tests/settings.test.mjs` with a fake `chrome.storage.local`: defaults, encrypt on save, decrypt on load, unknown keys ignored
     - _Requirements: 3.1, 3.2, 3.3, 3.7_
-  - [ ] 2.3 Record the open choices (Gemini model IDs, theme names) in `DECISIONS.md`
+  - [x] 2.3 Record the open choices (Gemini model IDs, theme names) in `DECISIONS.md`
     - _Requirements: 3.1_
-  - [ ] 2.4 Checkpoint: `npm test` passes; a settings round trip stores only encrypted values
+  - [x] 2.4 Checkpoint: `npm test` passes; a settings round trip stores only encrypted values
     - _Requirements: 3.2_
 
 - [ ] 3. Milestone 2: Shared LLM layer
-  - [ ] 3.1 Implement `shared/llm/schema.js` (`capTools`, OpenAI and Gemini mappings, `encodeToolName`, `decodeToolName`, `generateTemplateFromSchema`)
+  - [x] 3.1 Implement `shared/llm/schema.js` (`capTools`, OpenAI and Gemini mappings, `encodeToolName`, `decodeToolName`, `generateTemplateFromSchema`)
     - Tests in `tests/schema.test.mjs`: 20-tool cap, 2,000 / 8,000 / 40,000 caps, custom `nameOf`, encode and decode
     - _Requirements: 2.5, 2.11_
-  - [ ] 3.2 Implement `shared/llm/prompt.js` (`baseSystemInstruction`)
+  - [x] 3.2 Implement `shared/llm/prompt.js` (`baseSystemInstruction`)
     - _Requirements: 2.4_
-  - [ ] 3.3 Implement `shared/llm/providers.js` (Gemini and OpenAI-compatible `sendChat`, tool loop, usage normalization, 32,000-char cap, `suggestPrompt`, `assertSecureBaseUrl`)
+  - [x] 3.3 Implement `shared/llm/providers.js` (Gemini and OpenAI-compatible `sendChat`, tool loop, usage normalization, 32,000-char cap, `suggestPrompt`, `assertSecureBaseUrl`)
     - Tests in `tests/providers.test.mjs`: URLs, headers, bodies, `nameOf` resolution, usage, truncation, insecure base URL rejected, 8-step limit
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 4.1_
-  - [ ] 3.4 Checkpoint: `npm test` passes
+  - [x] 3.4 Checkpoint: `npm test` passes
     - _Requirements: 2.1_
 
 - [ ] 4. Milestone 3: Web research integrations
-  - [ ] 4.1 Implement `shared/web/url-guard.js` and `shared/web/result.js`
+  - [x] 4.1 Implement `shared/web/url-guard.js` and `shared/web/result.js`
     - Tests: http and https only, loopback and private IP literals rejected, default 5 results, maximum 10, 2,000 / 12,000 caps, marker text
     - _Requirements: 4.5, 4.6_
-  - [ ] 4.2 Implement `shared/web/tavily.js`
+  - [x] 4.2 Implement `shared/web/tavily.js`
     - Tests in `tests/tavily.test.mjs`: method, URL, headers, body, parsing, normalization, caps, error text, key redaction, timeout abort
     - _Requirements: 5.9, 4.2, 4.4_
-  - [ ] 4.3 Implement `shared/web/firecrawl.js` (search and scrape; 60 s scrape timeout)
+  - [x] 4.3 Implement `shared/web/firecrawl.js` (search and scrape; 60 s scrape timeout)
     - Tests in `tests/firecrawl.test.mjs` with the same coverage. Record any live API difference in `DECISIONS.md` and `README.md`
     - _Requirements: 5.9, 5.10, 4.2_
-  - [ ] 4.4 Implement `shared/web/tinyfish.js` (search and fetch, `errors[]` handling)
+  - [x] 4.4 Implement `shared/web/tinyfish.js` (search and fetch, `errors[]` handling)
     - Tests in `tests/tinyfish.test.mjs`, including per-URL errors returned in the result
     - _Requirements: 5.9, 5.11_
-  - [ ] 4.5 Implement `shared/web/registry.js` (single active provider, tool names, atomic switch, budget, routing)
+  - [x] 4.5 Implement `shared/web/registry.js` (single active provider, tool names, atomic switch, budget, routing)
     - Tests in `tests/registry.test.mjs`: the full truth table, budget enforcement, routing, non-active rejection message
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8_
-  - [ ] 4.6 Implement the retry-once rule for 429 and 503 in the shared HTTP helper, with a 1,000 ms delay
+  - [x] 4.6 Implement the retry-once rule for 429 and 503 in the shared HTTP helper, with a 1,000 ms delay
     - Test that no other status retries
     - _Requirements: 4.3_
-  - [ ] 4.7 Checkpoint: `npm test` passes; no other provider's tool name appears in any registry output
+  - [x] 4.7 Checkpoint: `npm test` passes; no other provider's tool name appears in any registry output
     - _Requirements: 5.4, 5.5_
 
 - [ ] 5. Milestone 4: Decision models
-  - [ ] 5.1 Implement `shared/decision/jev.js`, `gemini.js`, `openai.js` adapters with the same normalized shape
+  - [x] 5.1 Implement `shared/decision/jev.js`, `gemini.js`, `openai.js` adapters with the same normalized shape
     - Tests in `tests/decision-adapters.test.mjs`: Jev `noul`, `choice`, and `score` mapping with `criteria`, trailing slash, model ID; Gemini `responseMimeType` and `responseSchema`; OpenAI `json_schema`, one `json_object` retry on 400; key redaction; timeout
     - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.11, 4.2_
-  - [ ] 5.2 Implement `shared/decision/index.js` (`DECISION_PROVIDERS`, `decisionReady`, `decide`, single active provider)
+  - [x] 5.2 Implement `shared/decision/index.js` (`DECISION_PROVIDERS`, `decisionReady`, `decide`, single active provider)
     - Tests in `tests/decision.test.mjs`: single provider, other keys ignored, yes/no, choice, and score normalization, `decisionReady` requires the selected key
     - _Requirements: 6.1, 6.2, 6.6, 6.7_
-  - [ ] 5.3 Implement `shared/decision/tool.js` and `getDecisionTools`, `isDecisionTool`, `executeDecisionTool`
+  - [x] 5.3 Implement `shared/decision/tool.js` and `getDecisionTools`, `isDecisionTool`, `executeDecisionTool`
     - Tests in `tests/decision-tool.test.mjs`: declared only when ready AND `decisionAsTool`, 20,000-char rejection before any request, routing, 10-call budget
     - _Requirements: 6.8, 6.9, 6.10_
-  - [ ] 5.4 Checkpoint: `npm test` passes; no decision code path returns free text
+  - [x] 5.4 Checkpoint: `npm test` passes; no decision code path returns free text
     - _Requirements: 6.11_
 
 - [ ] 6. Milestone 5: WebMCP shared runtime
-  - [ ] 6.1 Implement `shared/webmcp/protocol.js` and `tool-model.js` (envelopes, `sanitizeTool`, `normalizeTool`, exact-`true` annotations)
+  - [x] 6.1 Implement `shared/webmcp/protocol.js` and `tool-model.js` (envelopes, `sanitizeTool`, `normalizeTool`, exact-`true` annotations)
     - _Requirements: 7.3_
-  - [ ] 6.2 Implement `shared/webmcp/page-runtime.js` (`listTools`, `executeTool` with re-read and `expectReadOnly`, `resolveFrameId`, change events)
+  - [x] 6.2 Implement `shared/webmcp/page-runtime.js` (`listTools`, `executeTool` with re-read and `expectReadOnly`, `resolveFrameId`, change events)
     - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.7_
-  - [ ] 6.3 Implement `shared/webmcp/content-client.js` (request ids, pending map, 8 s and 20 s timeouts, `event.source` filter, `destroy`)
+  - [x] 6.3 Implement `shared/webmcp/content-client.js` (request ids, pending map, 8 s and 20 s timeouts, `event.source` filter, `destroy`)
     - _Requirements: 7.7, 7.8_
-  - [ ] 6.4 Write `shared/webmcp/index.js` and `tests/webmcp.test.mjs` covering all of Requirement 7, including the no-`chrome.*` check
+  - [x] 6.4 Write `shared/webmcp/index.js` and `tests/webmcp.test.mjs` covering all of Requirement 7, including the no-`chrome.*` check
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.8_
   - [ ] 6.5 Checkpoint: `npm test` and `npm run check` pass with `shared/webmcp/` included
     - _Requirements: 7.1_
 
 - [ ] 7. Milestone 6: Shared UI
-  - [ ] 7.1 Implement `shared/ui/theme.js` and `shared/ui/theme.css` (six themes, `applyTheme`, `mountThemePicker`)
+  - [x] 7.1 Implement `shared/ui/theme.js` and `shared/ui/theme.css` (six themes, `applyTheme`, `mountThemePicker`)
     - Theme names are recorded in `DECISIONS.md`
     - _Requirements: 3.9_
-  - [ ] 7.2 Implement `shared/ui/chat.js` (`mountChat`, token badge, collapsible tool cards, `createElement` and `textContent` only)
+  - [x] 7.2 Implement `shared/ui/chat.js` (`mountChat`, token badge, collapsible tool cards, `createElement` and `textContent` only)
     - _Requirements: 10.1, 10.3_
-  - [ ] 7.3 Implement `shared/ui/settings.js` (LLM section, Web search section with one active provider, Decision section with one active provider, connection tests, base URL validation on save)
+  - [x] 7.3 Implement `shared/ui/settings.js` (LLM section, Web search section with one active provider, Decision section with one active provider, connection tests, base URL validation on save)
     - _Requirements: 3.8, 3.10, 5.5, 6.7_
   - [ ] 7.4 Checkpoint: UI modules import with no `innerHTML` and no inline style; `npm run check` passes
     - _Requirements: 10.1, 10.2_
 
 - [ ] 8. Milestone 7: Agent extension
-  - [ ] 8.1 Write `agent/manifest.json` exactly as in PLAN.md section 6.1
+  - [x] 8.1 Write `agent/manifest.json` exactly as in PLAN.md section 6.1
     - _Requirements: 1.8_
-  - [ ] 8.2 Write `agent/injected.js` and `agent/content.js` as thin wrappers over `shared/webmcp/`
+  - [x] 8.2 Write `agent/injected.js` and `agent/content.js` as thin wrappers over `shared/webmcp/`
     - _Requirements: 7.2, 8.14_
-  - [ ] 8.3 Write `agent/background.js` (badge, bridge injection into existing tabs on install)
+  - [x] 8.3 Write `agent/background.js` (badge, bridge injection into existing tabs on install)
     - _Requirements: 8.14_
-  - [ ] 8.4 Write `agent/sidebar.js` (guardedExecute, approval bar, Always-allow per tab, 60 s deny, origin re-check, tool routing, per-tab history and origins)
+  - [x] 8.4 Write `agent/sidebar.js` (guardedExecute, approval bar, Always-allow per tab, 60 s deny, origin re-check, tool routing, per-tab history and origins)
     - Tests of the pure routing and guard logic live in `tests/hermetic-e2e.test.mjs` (E2E-5) and in the webmcp tests
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13_
-  - [ ] 8.5 Write `agent/options.html`, `agent/options.js`, `agent/sidebar.html`, `agent/app.css` (no inline script or style)
+  - [x] 8.5 Write `agent/options.html`, `agent/options.js`, `agent/sidebar.html`, `agent/app.css` (no inline script or style)
     - _Requirements: 10.2_
   - [ ] 8.6 Build `agent/dist/` and load the agent unpacked in Chrome 116 or later with no console errors
     - _Requirements: 1.9, 8.1_
@@ -118,12 +118,12 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
 - [ ] 9. Milestone 8: Reader extension
-  - [ ] 9.1 Write `reader/manifest.json` exactly as in PLAN.md section 7.1 (no content scripts, no `<all_urls>`, `activeTab`)
+  - [x] 9.1 Write `reader/manifest.json` exactly as in PLAN.md section 7.1 (no content scripts, no `<all_urls>`, `activeTab`)
     - _Requirements: 9.1, 9.9_
-  - [ ] 9.2 Implement `extractPage` as a pure function with the removals, the container preference, whitespace collapse, and the 40,000-char cap
+  - [x] 9.2 Implement `extractPage` as a pure function with the removals, the container preference, whitespace collapse, and the 40,000-char cap
     - Tests in `tests/reader-extract.test.mjs` over a fake DOM: scripts and nav removed, cap, selection respected
     - _Requirements: 9.2, 9.3_
-  - [ ] 9.3 Write `reader/background.js`, `reader/sidebar.html`, `reader/sidebar.js`, `reader/options.html`, `reader/options.js`, `reader/app.css`
+  - [x] 9.3 Write `reader/background.js`, `reader/sidebar.html`, `reader/sidebar.js`, `reader/options.html`, `reader/options.js`, `reader/app.css`
     - Page-context accordion, chat, source chips, notes (10 most recent), optional routing `decide()`, prompt with `[p1]` citations
     - _Requirements: 9.1, 9.4, 9.5, 9.6, 9.7, 9.8_
   - [ ] 9.4 Build `reader/dist/` and load it unpacked in Chrome 116 or later
@@ -132,40 +132,40 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 9.1, 9.3, 9.6, 9.9_
 
 - [ ] 10. Milestone 9: Playground
-  - [ ] 10.1 Write `server.js` (no dependencies, `127.0.0.1:8000`, `PORT` and `HOST`, `public/` only)
+  - [x] 10.1 Write `server.js` (no dependencies, `127.0.0.1:8000`, `PORT` and `HOST`, `public/` only)
     - _Requirements: 11.1_
-  - [ ] 10.2 Write `public/index.html`, `public/css/site.css`, `public/article.html`
+  - [x] 10.2 Write `public/index.html`, `public/css/site.css`, `public/article.html`
     - _Requirements: 11.2, 11.4_
-  - [ ] 10.3 Write `public/js/webmcp-polyfill.js` with the six sample tools and `public/agent-demo.html` and `public/js/agent-demo.js`
+  - [x] 10.3 Write `public/js/webmcp-polyfill.js` with the six sample tools and `public/agent-demo.html` and `public/js/agent-demo.js`
     - _Requirements: 11.3_
-  - [ ] 10.4 Write `public/reader-demo.html` and `public/js/reader-demo.js`
+  - [x] 10.4 Write `public/reader-demo.html` and `public/js/reader-demo.js`
     - _Requirements: 11.4_
   - [ ] 10.5 Checkpoint: `npm start` serves the pages on `127.0.0.1:8000`; the agent and reader demos work in their extensions
     - _Requirements: 11.1, 11.5_
 
 - [ ] 11. Milestone 10: Hermetic end-to-end test
-  - [ ] 11.1 Write `tests/hermetic-e2e.test.mjs` with the route table for `fetch`, a fake `chrome.storage.local`, and imports from source
+  - [x] 11.1 Write `tests/hermetic-e2e.test.mjs` with the route table for `fetch`, a fake `chrome.storage.local`, and imports from source
     - Cases E2E-1 (chat loop), E2E-2 (one web provider), E2E-3 (three decision adapters and switching), E2E-4 (reader flow), E2E-5 (agent routing), E2E-6 (manifests and imports), E2E-7 (WebMCP runtime and client)
     - _Requirements: 12.3, 12.4, 12.5, 12.6, 12.7_
-  - [ ] 11.2 Confirm the suite runs in under 5 seconds with network access disabled
+  - [x] 11.2 Confirm the suite runs in under 5 seconds with network access disabled
     - _Requirements: 12.3_
   - [ ] 11.3 Checkpoint: `npm test`, `npm run build`, `npm run check`, and `npm run package` all succeed; both zips unpack and load
     - _Requirements: 1.1, 1.7, 1.8_
 
 - [ ] 12. Milestone 11: Kiro artifacts, documentation, and submission
-  - [ ] 12.1 Write `.kiro/hooks/build.json` (`PostFileSave`, pattern `shared/.*\.(js|css)$`, runs `npm run build`)
+  - [x] 12.1 Write `.kiro/hooks/build.json` (`PostFileSave`, pattern `shared/.*\.(js|css)$`, runs `npm run build`)
     - _Requirements: 13.2_
-  - [ ] 12.2 Write `.kiro/hooks/test.json` (`Stop`, runs `npm test`)
+  - [x] 12.2 Write `.kiro/hooks/test.json` (`Stop`, runs `npm test`)
     - _Requirements: 13.3_
-  - [ ] 12.3 Write `README.md` (setup, build, load, test, provider keys, integration keys, decision setup, exact command list)
+  - [x] 12.3 Write `README.md` (setup, build, load, test, provider keys, integration keys, decision setup, exact command list)
     - _Requirements: 13.5_
-  - [ ] 12.4 Write `KIRO_USAGE.md`, `DISCLOSURE.md`, `SUBMISSION.md` (Best Skeleton Crew category, test steps, video link, repo link)
+  - [x] 12.4 Write `KIRO_USAGE.md`, `DISCLOSURE.md`, `SUBMISSION.md` (Best Skeleton Crew category, test steps, video link, repo link)
     - _Requirements: 13.4_
-  - [ ] 12.5 Finish `DECISIONS.md` with every recorded choice (Firecrawl drift, OpenAI fallback, model IDs, theme names)
+  - [x] 12.5 Finish `DECISIONS.md` with every recorded choice (Firecrawl drift, OpenAI fallback, model IDs, theme names)
     - _Requirements: 4.4, 5.10, 6.5_
-  - [ ] 12.6 Confirm no `.env*` or secrets are tracked and `.kiro/` is tracked
+  - [x] 12.6 Confirm no `.env*` or secrets are tracked and `.kiro/` is tracked
     - _Requirements: 13.1, 13.6_
   - [ ] 12.7 Record the demo video (under 3 minutes, both apps, integration toggles)
     - _Requirements: 13.7_
-  - [ ] 12.8 Final checkpoint: walk the acceptance criteria in PLAN.md section 11 and Requirements 1–13, and report any criterion that cannot be verified
+  - [x] 12.8 Final checkpoint: walk the acceptance criteria in PLAN.md section 11 and Requirements 1–13, and report any criterion that cannot be verified
     - _Requirements: 1.1 through 13.7_

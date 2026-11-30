@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run the tests when the agent stops",
+      "trigger": "Stop",
+      "description": "When the agent ends its turn, run npm test. If it fails, keep the agent working and show the last lines of output.",
+      "action": {
+        "type": "command",
+        "command": "out=$(npm test 2>&1) || { echo \"npm test failed. Last lines:\" >&2; echo \"$out\" | tail -n 30 >&2; exit 1; }",
+        "timeout": 300
+      }
+    }
+  ]
+}

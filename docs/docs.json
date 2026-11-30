@@ -13,7 +13,7 @@
       { "group": "Architecture", "pages": ["architecture", "shared-library", "web-research", "decision-models", "webmcp", "settings"] },
       { "group": "Apps", "pages": ["agent", "reader", "playground"] },
       { "group": "Safety and Limits", "pages": ["security", "limits"] },
-      { "group": "Quality and Process", "pages": ["testing", "kiro-workflow"] }
+      { "group": "Quality and Process", "pages": ["testing", "acceptance", "kiro-workflow"] }
     ]
   }
 }
