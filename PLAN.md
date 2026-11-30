@@ -460,13 +460,14 @@ export const module = {
   - `webIntegrations: WEB_INTEGRATIONS`
   - `onSaved(settings)`
   - Renders: LLM provider select, model select/text, API key (password + show/hide),
-    base URL when applicable, theme picker, connection test, and a **Web search** section
+    base URL when applicable, connection test, and a **Web search** section
     with:
     - one master checkbox (`webSearchEnabled`),
     - one provider select (`webSearchProvider`: None / Tavily / Firecrawl / TinyFish) that
       behaves like the LLM provider select — exactly one active choice,
     - one credential block per provider so keys can be stored in advance; only the
-      selected provider's block shows `configured` / `not configured`,
+      selected provider's block is shown, with `configured` / `not configured` (like the
+      LLM provider panels); the others stay hidden and keep their keys,
     - a Test button that tests only the selected provider.
   - Switching the selected provider must not delete the other providers' keys, and the UI
     must make it impossible to select two providers at once.
@@ -477,6 +478,8 @@ export const module = {
     Jev uses `jevApiKey`. Only one decision provider can be selected, and stored keys for
     the others are retained.
   - Save validates secure base URLs and does not persist an invalid form.
+  - The three sections (language model, web search, decision model) are tabs, so one shows at
+    a time; Save, the connection test, and the results stay below the tabs.
 - All UI modules must be mountable in both extensions without knowing which app they are in.
 
 ### 5.9 Decision models

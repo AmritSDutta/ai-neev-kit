@@ -296,7 +296,44 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     llmTest = button("Test connection", "", () => runTests({ llm: true, web: true, decision: true }));
     actions.append(llmTest);
   }
-  root.append(llm, web, dec, actions, status, results);
+  // --- Tabs: one section at a time, so the page fits without scrolling. Save and the test results stay below. ---
+  const tabList = el(doc, "div", "settings-tabs");
+  tabList.setAttribute("role", "tablist");
+  tabList.setAttribute("aria-label", "Settings sections");
+  const tabbed = [["Language model", llm], ["Web search", web], ["Decision model", dec]].map(([label, panelNode], index) => {
+    const tab = el(doc, "button", "settings-tab", label);
+    tab.type = "button";
+    tab.id = uniqueId("settings-tab");
+    panelNode.id = uniqueId("settings-panel");
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panelNode.id);
+    panelNode.setAttribute("role", "tabpanel");
+    panelNode.setAttribute("aria-labelledby", tab.id);
+    tab.addEventListener("click", () => showTab(index));
+    tabList.append(tab);
+    return { tab, panel: panelNode };
+  });
+  let activeTab = 0;
+  function showTab(index, { focus = false } = {}) {
+    activeTab = (index + tabbed.length) % tabbed.length;
+    tabbed.forEach(({ tab, panel: panelNode }, i) => {
+      const on = i === activeTab;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      panelNode.hidden = !on;
+    });
+    if (focus) tabbed[activeTab].tab.focus?.();
+  }
+  tabList.addEventListener("keydown", (event) => {
+    const next = { ArrowRight: activeTab + 1, ArrowLeft: activeTab - 1, Home: 0, End: tabbed.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault?.();
+    showTab(next, { focus: true });
+  });
+  showTab(0);
+  const sections = el(doc, "div", "settings-tabbed");
+  sections.append(tabList, llm, web, dec);
+  root.append(sections, actions, status, results);
 
   // The page uses the saved theme. It is chosen in the side panel, and changes made there show here at once.
   const unsubscribe = typeof store.onChanged === "function"
@@ -331,7 +368,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
 
     for (const [id, entry] of webPanels) {
       const selected = id === form.webSearchProvider;
-      entry.panel.hidden = false;
+      entry.panel.hidden = !selected; // like the language model: one key box, for the provider chosen above
       entry.status.hidden = !selected;
       if (selected) setBadge(entry.status, Boolean(String(form[entry.integration.apiKeyKey] || "").trim()));
     }

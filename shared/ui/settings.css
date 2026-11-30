@@ -112,3 +112,47 @@
   gap: var(--gap);
   align-items: center;
 }
+/* Tabs: the three sections share one space, one at a time. The selected tab joins the panel below it. */
+.settings-tabbed {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-tab {
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings-tab[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.settings-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.settings-section[role="tabpanel"] {
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/* The tab already names the section. */
+.settings-section[role="tabpanel"] > h2 {
+  display: none;
+}

@@ -734,7 +734,8 @@ test("web search: one provider select with None, Tavily, Firecrawl, TinyFish", a
 });
 
 test("web search: only the selected provider shows configured / not configured", async () => {
-  const { container, select, type } = await settingsSetup();
+  const { container, select, type, click } = await settingsSetup();
+  click("Web search");
   const statuses = () => WEB_INTEGRATIONS.map((i) => {
     const panel = findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === i.label)[0];
     const badge = byClass(panel, "badge")[0];
@@ -796,6 +797,7 @@ test("decision model: one provider select, a model field per provider, and kept 
   const sel = controlFor(container, "Active provider", 1);
   assert.deepEqual(byTag(sel, "option").map((o) => o.textContent), ["None", "Jev", "Gemini", "OpenAI"]);
   const panel = (title) => findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === title)[0];
+  click("Decision model");
   assert.equal(isVisible(panel("Jev")), false);
   select("Active provider", "jev", 1);
   assert.equal(isVisible(panel("Jev")), true);
@@ -887,4 +889,61 @@ test("every sensitive key has a password field", async () => {
   const passwords = findAll(container, (n) => n.tagName === "INPUT" && n.type === "password");
   assert.equal(passwords.length, SENSITIVE_KEYS.length);
   assert.ok(SHARED_DEFAULTS.maxWebResults === 5);
+});
+/* ---------- tabs: one section at a time ---------- */
+
+test("settings show one section at a time behind tabs, with Save always visible", async () => {
+  const { container, click } = await settingsSetup();
+  const tabs = findAll(container, (n) => n.getAttribute?.("role") === "tab");
+  assert.deepEqual(tabs.map((t) => t.textContent), ["Language model", "Web search", "Decision model"]);
+  assert.equal(findAll(container, (n) => n.getAttribute?.("role") === "tablist").length, 1);
+  const panels = findAll(container, (n) => n.getAttribute?.("role") === "tabpanel");
+  assert.equal(panels.length, 3);
+  const shown = () => panels.map((p) => isVisible(p));
+  const selected = () => tabs.map((t) => t.getAttribute("aria-selected"));
+  assert.deepEqual(shown(), [true, false, false]);
+  assert.deepEqual(selected(), ["true", "false", "false"]);
+  for (const [i, t] of tabs.entries()) assert.equal(t.getAttribute("aria-controls"), panels[i].id);
+
+  click("Web search");
+  assert.deepEqual(shown(), [false, true, false]);
+  assert.deepEqual(selected(), ["false", "true", "false"]);
+  click("Decision model");
+  assert.deepEqual(shown(), [false, false, true]);
+
+  const save = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0];
+  assert.equal(isVisible(save), true, "Save and Test connection sit below the tabs, not inside one");
+});
+
+test("arrow keys, Home, and End move between settings tabs", async () => {
+  const { container } = await settingsSetup();
+  const tabs = findAll(container, (n) => n.getAttribute?.("role") === "tab");
+  const list = findAll(container, (n) => n.getAttribute?.("role") === "tablist")[0];
+  const current = () => tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+  list.fire("keydown", { key: "ArrowRight" });
+  assert.equal(current(), 1);
+  list.fire("keydown", { key: "ArrowRight" });
+  list.fire("keydown", { key: "ArrowRight" });
+  assert.equal(current(), 0, "wraps around");
+  list.fire("keydown", { key: "ArrowLeft" });
+  assert.equal(current(), 2);
+  list.fire("keydown", { key: "Home" });
+  assert.equal(current(), 0);
+  list.fire("keydown", { key: "End" });
+  assert.equal(current(), 2);
+  assert.deepEqual(tabs.map((t) => t.tabIndex), [-1, -1, 0], "only the selected tab is in the Tab order");
+});
+test("web search shows only the selected provider's key, like the language model section, and keeps the others", async () => {
+  const { container, select, type, click, storage, ui } = await settingsSetup();
+  click("Web search");
+  const panel = (label) => findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === label)[0];
+  const shown = () => WEB_INTEGRATIONS.map((i) => isVisible(panel(i.label)));
+  assert.deepEqual(shown(), [false, false, false], "None shows no key box");
+  select("Active provider", "tavily", 0);
+  assert.deepEqual(shown(), [true, false, false]);
+  type("API key", "TV-KEY", 3);
+  select("Active provider", "firecrawl", 0);
+  assert.deepEqual(shown(), [false, true, false]);
+  await ui.save();
+  assert.match(String(storage.data.tavilyApiKey), /^enc:v1:/, "the hidden provider's key is still saved, encrypted");
 });

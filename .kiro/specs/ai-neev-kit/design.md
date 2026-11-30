@@ -109,7 +109,7 @@ Jev mapping: `yes_no` becomes `{ type: "noul" }`, where `value = noul >= 0.5`. `
 
 - `theme.js`: `THEMES`, `applyTheme(root, id)` (sets `data-theme` on `<html>` and `<body>`), and `mountThemePicker`.
 - `chat.js`: `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })`. Returns the chat API from PLAN.md section 5.8. Built with `createElement` and `textContent` only.
-- `settings.js`: `mountSettings({ container, store, config })`. Renders the LLM section, the Web search section (one master checkbox, one provider select, one credential block per provider, a Test button for the selected provider), and the Decision model section (one provider select, a model field per provider, the Jev key, a Test button, and `decisionAsTool`). Save validates base URLs before persisting.
+- `settings.js`: `mountSettings({ container, store, config })`. Renders the LLM section, the Web search section (one master checkbox, one provider select, one credential block per provider of which only the selected one is shown, a Test button for the selected provider), and the Decision model section (one provider select, a model field per provider, the Jev key, a Test button, and `decisionAsTool`). The three sections are tabs, so one shows at a time, with Save and the connection test below them. Save validates base URLs before persisting.
 
 ### agent
 
