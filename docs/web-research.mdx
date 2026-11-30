@@ -43,7 +43,8 @@ Every built-in tool name starts with `builtin_`. Every one has `annotations: { r
 
 - `executeWebTool` finds the provider that owns the tool name. If that provider is not active, it throws `"<Provider> is not the active web search provider."`
 - Each turn allows 10 built-in calls and 60,000 returned characters. Going over throws `"Built-in web tool budget exceeded for this turn."` The app resets the budget at the start of each user prompt.
-- Scrape and fetch accept only `http` and `https` URLs. Loopback and private IP literals are rejected. See [Security](/security).
+- Scrape and fetch accept only `http` and `https` URLs. Loopback and private IP literals are rejected (`shared/web/url-guard.js`). This covers `localhost`, `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `100.64.0.0/10`, IPv6 `::1`, `fc00::/7`, `fe80::/10`, and IPv4-mapped IPv6 forms. URLs with credentials are rejected too. See [Security](/security).
+- A call that returns more than the remaining character budget is discarded and throws the budget error. A call that fails still counts toward the 10-call limit.
 
 ## Endpoints
 
@@ -55,8 +56,20 @@ Every built-in tool name starts with `builtin_`. Every one has `annotations: { r
 | TinyFish search | `GET https://api.search.tinyfish.ai` with `query` and `domain_type` in the query string | `X-API-Key` header |
 | TinyFish fetch | `POST https://api.fetch.tinyfish.ai` | `X-API-Key` header |
 
+Every module has the same shape: `{ id, label, isConfigured, listTools, execute, testConnection }`. `testConnection` runs one small search and returns `{ ok, latencyMs, detail }`. It returns `ok: false` with the error text on failure, and `ok: false` with "API key is missing." when no key is stored.
+
 Keys go only in the header. A key never goes in the URL. If the live Firecrawl API differs from this page, follow the live API and record the change in `DECISIONS.md` and in the README.
+
+## HTTP behavior
+
+All three modules use `shared/web/http.js`.
+
+- Timeout: 30 seconds, and 60 seconds for Firecrawl scrape.
+- One retry after 1,000 ms on HTTP 429 or 503. No other status is retried.
+- A non-2xx response throws `<Provider> <status> <statusText>: <first 300 chars>`.
+- The key is replaced by `[redacted]` in errors and in response bodies.
+- Redirects are not followed, so a key header is never sent to another host.
 
 ## Normalization
 
-`shared/web/result.js` returns plain objects only. It returns at most 5 results by default and at most 10 when `maxWebResults` is raised. Each snippet or content is capped at 2,000 characters. The whole tool result is capped at 12,000 characters. Truncated text ends with ` …[truncated]`. TinyFish per-URL failures appear in an `errors` list. They do not throw.
+`shared/web/result.js` returns plain objects only. It returns at most 5 results by default and at most 10 when `maxWebResults` is raised. Each snippet or content in a result list is capped at 2,000 characters. The content of a single Firecrawl scrape is limited only by the 12,000-character result cap. The whole tool result is capped at 12,000 characters. Truncated text ends with ` …[truncated]`. TinyFish per-URL failures appear in an `errors` list. They do not throw.
