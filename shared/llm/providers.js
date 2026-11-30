@@ -1,6 +1,7 @@
 // Chat providers (Gemini and OpenAI-compatible) and the tool loop.
 
 import { PROVIDERS } from "../data/settings.js";
+import { fetchText } from "../web/http.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
 
 export const MAX_TOOL_STEPS = 8;
@@ -37,42 +38,26 @@ function redact(text, secrets) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function fetchOnce(url, init) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), http.timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** POSTs JSON with a timeout and one retry on 429 or 503. Returns parsed JSON. */
+/** POSTs JSON with a timeout that covers the body, and one retry on 429 or 503. Returns parsed JSON. */
 async function postJson({ label, url, headers, body, secrets }) {
   const init = { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
   let response;
   try {
-    response = await fetchOnce(url, init);
+    response = await fetchText(url, init, http.timeoutMs);
     if (response.status === 429 || response.status === 503) {
       await sleep(http.retryDelayMs);
-      response = await fetchOnce(url, init);
+      response = await fetchText(url, init, http.timeoutMs);
     }
   } catch (err) {
     if (err?.name === "AbortError") throw new Error(`${label} request timed out after ${http.timeoutMs / 1000} s.`);
     throw new Error(`${label} request failed: ${redact(err?.message || err, secrets)}`);
   }
   if (!response.ok) {
-    let text = "";
-    try {
-      text = await response.text();
-    } catch {
-      // ignore body read failures
-    }
-    const detail = redact(text, secrets).slice(0, ERROR_BODY_CHARS);
+    const detail = redact(response.text, secrets).slice(0, ERROR_BODY_CHARS);
     throw new Error(`${label} ${response.status} ${response.statusText}: ${detail}`);
   }
   try {
-    return await response.json();
+    return JSON.parse(response.text);
   } catch {
     throw new Error(`${label} returned a response that is not valid JSON.`);
   }

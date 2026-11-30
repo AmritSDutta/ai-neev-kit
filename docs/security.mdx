@@ -47,7 +47,7 @@ A mutating page tool needs a user choice. The approval prompt shows the tool, it
 
 ## URL checks
 
-Scrape and fetch accept only `http` and `https` URLs. They reject loopback addresses and private IP literals, so a model cannot make the extension request an internal address.
+Scrape and fetch accept only `http` and `https` URLs. They reject loopback addresses and private IP literals, including hostnames written with a trailing dot such as `localhost.`, so a model cannot make the extension request an internal address.
 
 ## Data
 

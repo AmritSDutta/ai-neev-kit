@@ -32,8 +32,13 @@ function ipv6Hextets(host) {
   return all.length === 8 && numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff) ? numbers : null;
 }
 
+/** Lowercases a hostname and drops trailing dots, so `localhost.` and `LOCALHOST..` are treated as `localhost`. */
+export function normalizeHost(hostname) {
+  return String(hostname ?? "").toLowerCase().replace(/\.+$/, "");
+}
+
 function isBlockedHost(hostname) {
-  const host = hostname.toLowerCase();
+  const host = normalizeHost(hostname);
   if (host === "localhost" || host.endsWith(".localhost")) return true;
   if (host.startsWith("[") && host.endsWith("]")) {
     const h = ipv6Hextets(host.slice(1, -1));
