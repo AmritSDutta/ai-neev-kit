@@ -177,3 +177,11 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **README.** Rewritten as the user guide. The per-milestone notes it used to hold are in this file and in the pull request descriptions. It states plainly that nothing was run in a real Chrome.
 - **Submission files.** `SUBMISSION.md` has no video link because no video was recorded. `KIRO_USAGE.md` does not have the original spec-generation prompts because they are not in the repository. `DISCLOSURE.md` says the code was written by an AI assistant and merged by the owner.
 - **Secrets check (task 12.6).** `git ls-files` lists no `.env*` file, `.kiro/` is tracked and not ignored, and a search for key-like patterns (`AIza…`, `sk-…`, and similar) in the working tree found nothing. The repository is public with an MIT license, as reported by GitHub.
+
+## dist/ is gitignored (owner decision)
+
+- **Change.** `agent/dist/`, `reader/dist/`, and `dist-packages/` are now in `.gitignore`. `PLAN.md` said to commit `dist/` so a judge could load the extensions with no setup; the owner chose to build instead. This reverses that part of the plan, and `PLAN.md`, the steering file, `design.md`, the docs, the README, and `SUBMISSION.md` were updated to match.
+- **Consequences.** A fresh clone needs `npm install && npm run build` before the extensions can be loaded, which is what acceptance criterion 1 already describes. The submission test steps already start with those commands. Anyone who loads the repository without building gets Chrome errors about missing files.
+- **Tests.** The `E2E-6 build output` test no longer has a `todo` guard. It fails until `npm run build` has run, with a message saying so. `npm test` therefore needs a build first, and in the authoring sandbox (no `esbuild`) it fails.
+- **Nothing was ever committed under `dist/`**, so no `git rm --cached` was needed.
+- **Earlier text.** The Milestone 7, 8, 10, and 11 entries above talk about committing `dist/`. They describe the situation at the time and are left as written.

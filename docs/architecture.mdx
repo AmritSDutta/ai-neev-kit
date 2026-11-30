@@ -75,9 +75,9 @@ flowchart TD
 
 Only `agent/content.js` and `agent/background.js` use `chrome.runtime`. The `shared/webmcp/` folder never imports `chrome.*`. The apps supply the transport.
 
-## Why `dist/` is committed
+## Why `dist/` is built, not committed
 
-Chrome loads an extension folder directly and cannot import files outside it. Committing `dist/` lets someone load `agent/` and `reader/` with no setup. `npm run build` reproduces it.
+Chrome loads an extension folder directly and cannot import files outside it. `dist/` holds the self-contained bundles. It is gitignored, so build it once with `npm run build` after cloning, and again after you change `shared/`, `agent/`, or `reader/`.
 
 ## Layout
 

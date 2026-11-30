@@ -23,7 +23,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | --- | --- | --- |
 | 1 | `npm install && npm run build && npm test` succeeds from a clean clone | **Open.** `npm test` passes except `tests/scripts.test.mjs`, which imports `esbuild`. Install and build were not possible here. |
 | 2 | Both extensions load unpacked in Chrome 116+ with no console errors | **Open.** Needs `dist/` and Chrome. |
-| 3 | Manifests reference only existing `dist/` files | **Open.** `E2E-6 build output` checks it. It is marked to-do until a `dist/` folder exists, then it runs for real. |
+| 3 | Manifests reference only existing `dist/` files | **Open.** `E2E-6 build output` checks it. It fails until `npm run build` has been run, so it cannot pass in the environment that wrote the code. |
 | 4 | MIT license, `.kiro/` tracked, no `.env*` or secrets | **Checked.** `LICENSE` is MIT, GitHub reports the repo as public with an MIT license, `git ls-files .kiro` lists the steering, spec, and hook files, no `.env*` file is tracked, and a search for key-like strings found none. |
 
 ## Shared LLM layer
@@ -143,7 +143,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 
 ## What to do next
 
-1. On a machine with network access: `npm install`, `npm run build`, `npm run check`, `npm test`, `npm run package`. Commit `agent/dist/` and `reader/dist/`. Remove the `todo` option from the `E2E-6 build output` test.
+1. On a machine with network access: `npm install`, `npm run build`, `npm run check`, `npm test`, `npm run package`. `dist/` is gitignored, so there is nothing to commit; `E2E-6 build output` should then pass.
 2. Load both extensions in Chrome and walk the steps in `README.md`. Look at the console of the side panel, the options page, the service worker, and a demo page.
 3. Try each provider once with a real key. Compare the Firecrawl, TinyFish, and Jev response fields with `DECISIONS.md` and fix any difference.
 4. Record the video and add the link to `SUBMISSION.md`.

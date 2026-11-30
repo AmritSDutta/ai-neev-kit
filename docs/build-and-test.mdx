@@ -27,9 +27,9 @@ From a fresh clone, these three commands must succeed in order:
 npm install && npm run build && npm test
 ```
 
-## Before you commit `dist/`
+## Build output is not committed
 
-`agent/dist/` and `reader/dist/` are committed build output. After any change under `shared/`, `agent/`, or `reader/`, run `npm run build` and commit the result. The Kiro hook `.kiro/hooks/build.json` runs the build when you save a file under `shared/`. The test `E2E-6 build output` fails when a file a manifest or page refers to is missing, once a `dist/` folder exists.
+`agent/dist/`, `reader/dist/`, and `dist-packages/` are gitignored. Run `npm run build` after cloning and after any change under `shared/`, `agent/`, or `reader/`. The Kiro hook `.kiro/hooks/build.json` runs the build when you save a file under `shared/`. The test `E2E-6 build output` fails when a file a manifest or page refers to is missing, so run the build before `npm test`.
 
 ## Milestone checkpoints
 

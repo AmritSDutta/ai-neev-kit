@@ -40,6 +40,6 @@ You need Chrome 116 or later, Node.js 21 or later, and an API key for Gemini or 
 
 - [x] Public repository with an MIT license, `agent/`, `reader/`, and `.kiro/`.
 - [x] `README.md`, `KIRO_USAGE.md`, `DISCLOSURE.md`, and this file.
-- [ ] `agent/dist/` and `reader/dist/` built and committed (`npm run build`).
+- [ ] `npm run build` runs cleanly (`dist/` is gitignored, so judges build it in step 1 above).
 - [ ] Both extensions loaded in Chrome with no console errors.
 - [ ] Demo video recorded and linked above.

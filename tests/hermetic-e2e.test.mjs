@@ -496,10 +496,8 @@ test("E2E-6 app contract: permission profiles, source files, and imports that re
   }
 });
 
-const distBuilt = existsSync(join(ROOT, "agent/dist")) || existsSync(join(ROOT, "reader/dist"));
-test("E2E-6 build output: every dist/ file a manifest or page refers to exists", {
-  todo: distBuilt ? false : "agent/dist and reader/dist are not built yet. Run npm run build and commit them; this then runs for real.",
-}, () => {
+// dist/ is gitignored, so run `npm run build` before `npm test`.
+test("E2E-6 build output: every dist/ file a manifest or page refers to exists", () => {
   for (const app of ["agent", "reader"]) {
     const m = readJson(`${app}/manifest.json`);
     const refs = new Set([m.background.service_worker]);
@@ -507,7 +505,7 @@ test("E2E-6 build output: every dist/ file a manifest or page refers to exists",
     for (const page of [m.side_panel.default_path, m.options_ui.page]) {
       for (const r of readFileSync(join(ROOT, app, page), "utf8").matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)) refs.add(r[1]);
     }
-    for (const ref of refs) assert.ok(existsSync(join(ROOT, app, ref)), `${app}/${ref} is missing`);
+    for (const ref of refs) assert.ok(existsSync(join(ROOT, app, ref)), `${app}/${ref} is missing. Run npm run build first.`);
     assert.ok([...refs].every((r) => !r.startsWith("..") && !r.startsWith("/")));
   }
 });

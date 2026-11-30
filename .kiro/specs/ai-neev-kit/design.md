@@ -2,7 +2,7 @@
 
 ## Overview
 
-The repo ships one library and two Chrome MV3 extensions. Both extensions import the same `shared/` source by relative path. esbuild bundles each app's entry points into a committed `dist/` folder, so Chrome loads each app with no build step. The extensions differ in permissions, capabilities, and layout:
+The repo ships one library and two Chrome MV3 extensions. Both extensions import the same `shared/` source by relative path. esbuild bundles each app's entry points into a `dist/` folder (gitignored, made by `npm run build`), and Chrome loads each app from there. The extensions differ in permissions, capabilities, and layout:
 
 | | agent | reader |
 | --- | --- | --- |
