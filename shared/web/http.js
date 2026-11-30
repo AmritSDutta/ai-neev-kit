@@ -1,4 +1,4 @@
-// Shared HTTP helper for web integrations: timeout, one retry on 429/503, key redaction.
+// Shared HTTP helper for web and decision integrations: timeout, one retry on 429/503, key redaction.
 
 /** Mutable so tests can shorten waits. */
 export const webHttp = { timeoutMs: 30000, retryDelayMs: 1000 };
@@ -56,7 +56,11 @@ export async function requestJson({ provider, url, method = "GET", headers = {},
     // an unreadable body is handled below
   }
   text = redact(text, secrets);
-  if (!response.ok) throw new Error(`${provider} ${response.status} ${response.statusText}: ${text.slice(0, ERROR_BODY_CHARS)}`);
+  if (!response.ok) {
+    const error = new Error(`${provider} ${response.status} ${response.statusText}: ${text.slice(0, ERROR_BODY_CHARS)}`);
+    error.status = response.status;
+    throw error;
+  }
   try {
     return JSON.parse(text);
   } catch {

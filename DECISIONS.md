@@ -54,3 +54,16 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Budget.** A call counts against the 10-call limit when it starts, including calls that fail. A result that would push the total past 60,000 characters is discarded and throws the budget error.
 - **Owner table.** The registry builds the tool-name to provider map once at load from each module's `listTools`, so `isWebTool` works for providers that are not active.
 - **`tests/web-helpers.mjs`** is a shared fetch mock, not a test file. `tests/web-helpers.test.mjs` covers the URL guard, result helpers, and HTTP helper. `PLAN.md` does not list them.
+
+## Milestone 4
+
+- **OpenAI fallback (required record).** If the endpoint answers HTTP 400 to the `json_schema` request, the adapter retries once with `response_format: { type: "json_object" }`. The prompt then also carries the JSON Schema and a "single JSON object only" instruction. Only a 400 triggers it. A 400 on the retry surfaces as the error.
+- **Gemini and OpenAI `score` scale.** The model returns a number from 1 to the number of tiers (decimals allowed), with tier 1 first. `legend` is built locally as `{ "1": tier1, ... }`. The plan does not define the scale for these providers. Jev returns its own `score` and `legend`, which are passed through unrounded.
+- **Jev `yes_no`.** `value = noul >= 0.5`. The raw `noul` is not exposed and no `confidence` is invented, because the result shape has no field for it.
+- **Answer schema.** Both structured-output providers use the same JSON Schema (`buildAnswerSchema`). It satisfies OpenAI strict mode: no extra keys and every property required, so `choice` always asks for `probabilities`. Gemini gets the same schema through `toGeminiSchema`. `confidence` is clamped to 0..1 and `probabilities` keeps only known option values.
+- **State limits.** `decide` accepts a state of up to 100,000 characters for every provider (the plan sets this for Jev only), to bound request size. `builtin_decide` accepts 20,000.
+- **Extra module.** `shared/decision/common.js` holds question validation, schemas, prompt building, and answer checks. `PLAN.md` does not list it.
+- **Shared HTTP helper.** Decision adapters reuse `shared/web/http.js`. `requestJson` errors now carry a `status` property so the OpenAI fallback can detect a 400.
+- **`builtin_decide` execution checks.** It also requires `decisionAsTool === true`, so a tool that was never declared cannot be run. The 10-call budget counts every call that passes the readiness checks, including ones that then fail validation. Budget error text: `Decision tool budget exceeded for this turn.` The reset function is `resetDecisionToolBudget()` (the plan names none).
+- **Temperature.** Both structured-output providers run at temperature 0.
+- **Not verified live.** Jev's request and response fields (`answers.decision`, `noul`, `choice`, `score`, `legend`) follow `PLAN.md` and were tested only against mocked responses.
