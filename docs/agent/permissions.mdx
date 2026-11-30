@@ -22,7 +22,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | --- | --- |
 | `manifest_version` | `3` |
 | `minimum_chrome_version` | `116` |
-| `permissions` | `sidePanel`, `scripting`, `webNavigation`, `storage` |
+| `permissions` | `sidePanel`, `scripting`, `storage` |
 | `host_permissions` | `<all_urls>` |
 | `action` | `default_title` only. There is no popup. |
 | `background` | `dist/background.js`, a module service worker |
@@ -34,10 +34,13 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | Permission | Used for |
 | --- | --- |
 | `sidePanel` | Shows the chat and tools list beside the page. The toolbar icon opens it. |
-| `scripting` | Injects the page bridge into tabs that were already open when you installed or updated the extension. |
-| `webNavigation` | Lists every frame in a tab, so the panel can ask each frame for its tools. |
+| `scripting` | Injects the page bridge into tabs that were already open when you installed or updated the extension. It also lists the frames of a tab: the panel runs a one-line script in every frame that only reads the frame's address, and each result says which frame it came from. |
 | `storage` | Saves settings and encrypted keys in `chrome.storage.local`. |
 | `<all_urls>` | Lets the content scripts run on any site, and lets the panel message any frame. The agent cannot know in advance which site will offer tools. |
+
+### Why there is no `webNavigation` or `history` permission
+
+Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because it must find page tools on any site.
 
 The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `PLAN.md` does not list it, and `DECISIONS.md` records the addition.
 

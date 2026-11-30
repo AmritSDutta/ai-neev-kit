@@ -50,7 +50,7 @@ test("manifest has the plan's permissions, no content scripts, no webNavigation,
 test("the reader and the agent differ in permissions", () => {
   const reader = JSON.parse(read("reader/manifest.json"));
   const agent = JSON.parse(read("agent/manifest.json"));
-  assert.ok(agent.permissions.includes("webNavigation") && !reader.permissions.includes("webNavigation"));
+  assert.ok(!agent.permissions.includes("webNavigation") && !reader.permissions.includes("webNavigation"), "neither app asks for browsing-history access");
   assert.ok(reader.permissions.includes("activeTab") && !agent.permissions.includes("activeTab"));
   assert.deepEqual(agent.host_permissions, ["<all_urls>"]);
   assert.ok(agent.content_scripts.length > 0 && !reader.content_scripts);

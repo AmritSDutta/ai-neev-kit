@@ -96,7 +96,7 @@ Each hop adds a check.
 
 The side panel asks every frame of the active tab for its tools.
 
-1. `chrome.webNavigation.getAllFrames` lists the frames. The agent keeps at most 50.
+1. A one-line script run in every frame with `chrome.scripting.executeScript` (`allFrames: true`) lists the frames: each result carries its `frameId`. A tab that does not allow extensions gives no frames. The agent keeps at most 50.
 2. It sends `op: "list"` to each frame's content script. A frame that does not answer in 10 seconds is skipped.
 3. It keeps at most 100 tools per frame and cleans each one with `sanitizeTool`.
 4. It overwrites `frameId` with the real Chrome frame ID, and `origin` with the origin the content script reports. Whatever the page claimed is discarded.

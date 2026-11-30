@@ -641,7 +641,7 @@ App wiring:
   "name": "ai-neev-kit agent",
   "version": "1.0.0",
   "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "scripting", "webNavigation", "storage"],
+  "permissions": ["sidePanel", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "dist/background.js", "type": "module" },
   "side_panel": { "default_path": "sidebar.html" },
@@ -665,8 +665,12 @@ No `web_accessible_resources`.
 - Discover and execute tools exclusively through `shared/webmcp/`: `injected.js` installs
   `createPageRuntime`, and `content.js` wraps `createContentClient` while supplying the
   chrome transport.
-- Preserve frame identity; encode names as `_<frameId>_<name>`.
-- `background.js` updates the badge and injects bridge scripts into existing tabs on install.
+- Preserve frame identity; encode names as `_<frameId>_<name>`. Frames of a tab are found
+  with `chrome.scripting.executeScript({ allFrames: true })`, whose results carry each
+  `frameId`; the agent does not use `webNavigation` (Chrome shows it as "Read your browsing
+  history").
+- `background.js` updates the badge (clearing it when a tab starts loading, through
+  `chrome.tabs.onUpdated`) and injects bridge scripts into existing tabs on install.
 - Side panel:
   - LLM settings, theme, tools accordion, manual execution, chat, approval bar. A tab
     switch cancels the running turn and closes the approval bar (denying what was open).
@@ -860,7 +864,8 @@ Required cases (one assertion block each, no UI/DOM):
   `executeWebTool`, and `executeDecisionTool` respectively; assert the page tool carries its
   frame-encoded name.
 - **E2E-6 — app contract:** parse both manifests. Assert `agent` has content scripts and
-  `webNavigation`; `reader` has neither and uses `activeTab`. Assert every manifest-referenced
+  `<all_urls>`; `reader` has neither and uses `activeTab`; neither has `webNavigation` or
+  `history`. Assert every manifest-referenced
   `dist/` file exists and that both apps' source imports resolve into `shared/`.
 - **E2E-7 — shared WebMCP runtime:** with a fake `document.modelContext`, the shared page
   runtime lists two tools, executes a read-only tool, and refuses `expectReadOnly` for an

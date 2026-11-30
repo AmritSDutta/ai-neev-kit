@@ -8,7 +8,7 @@ The repo ships one library and two Chrome MV3 extensions. Both extensions import
 | --- | --- | --- |
 | Content scripts | Yes (`content.js` isolated, `injected.js` MAIN world) | None |
 | Host access | `<all_urls>` | Only the LLM, web, and decision API hosts |
-| Permissions | `sidePanel`, `scripting`, `webNavigation`, `storage` | `sidePanel`, `scripting`, `storage`, `activeTab` |
+| Permissions | `sidePanel`, `scripting`, `storage` | `sidePanel`, `scripting`, `storage`, `activeTab` |
 | Page tools | Discovers and runs them through guarded execution | Never declares them |
 | Layout | Tool accordion, manual execute, chat, approval bar | Page context accordion, chat first, source chips, notes |
 

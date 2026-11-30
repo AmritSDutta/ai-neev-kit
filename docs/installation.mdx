@@ -60,7 +60,7 @@ The two extensions ask for different permissions on purpose.
 
 | Extension | Permissions | Host access |
 | --- | --- | --- |
-| agent | `sidePanel`, `scripting`, `webNavigation`, `storage` | All URLs, because it must find page tools on any site |
+| agent | `sidePanel`, `scripting`, `storage` | All URLs, because it must find page tools on any site |
 | reader | `sidePanel`, `scripting`, `storage`, `activeTab` | Only the language model, web, and decision API hosts. Custom endpoints are requested when you save them. |
 
 The reader has no content scripts and does not use `<all_urls>`. See [Agent](/agent/overview) and [Reader](/reader/overview) for how each permission is used.
