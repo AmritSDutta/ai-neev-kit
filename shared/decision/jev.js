@@ -1,0 +1,65 @@
+// Jev adapter: POST https://jev-ai.org/api/v1/systemone/
+
+import { requestJson } from "../web/http.js";
+import { MAX_JEV_STATE_CHARS, validateState } from "./common.js";
+
+export const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
+const LABEL = "Jev";
+
+function mapQuestion(question) {
+  const instructions = question.instructions;
+  if (question.type === "yes_no") return { type: "noul", ...(instructions ? { instructions } : {}) };
+  if (question.type === "choice") {
+    return {
+      type: "choice",
+      ...(instructions ? { instructions } : {}),
+      criteria: Object.fromEntries(question.options.map((o) => [o.value, o.description])),
+    };
+  }
+  return { type: "score", ...(instructions ? { instructions } : {}), criteria: question.tiers };
+}
+
+const isNumber = (n) => typeof n === "number" && Number.isFinite(n);
+const bad = (reason) => new Error(`${LABEL}: ${reason}`);
+
+function parseAnswer(question, answer) {
+  if (!answer || typeof answer !== "object") throw bad("the response has no decision answer.");
+  const out = {};
+  if (question.type === "yes_no") {
+    if (!isNumber(answer.noul) || answer.noul < 0 || answer.noul > 1) throw bad('"noul" must be a number from 0 to 1.');
+    out.value = answer.noul >= 0.5;
+  } else if (question.type === "choice") {
+    if (typeof answer.choice !== "string" || !question.options.some((o) => o.value === answer.choice)) throw bad('"choice" is not one of the options.');
+    out.value = answer.choice;
+    if (answer.probabilities && typeof answer.probabilities === "object") {
+      const probs = {};
+      for (const o of question.options) if (isNumber(answer.probabilities[o.value])) probs[o.value] = answer.probabilities[o.value];
+      if (Object.keys(probs).length) out.probabilities = probs;
+    }
+  } else {
+    if (!isNumber(answer.score)) throw bad('"score" must be a number.');
+    out.value = answer.score; // decimal expected value, never rounded
+    if (answer.legend && typeof answer.legend === "object" && !Array.isArray(answer.legend)) {
+      const legend = {};
+      for (const [k, v] of Object.entries(answer.legend)) if (typeof v === "string") legend[k] = v;
+      if (Object.keys(legend).length) out.legend = legend;
+    }
+  }
+  if (isNumber(answer.confidence)) out.confidence = answer.confidence;
+  return out;
+}
+
+export async function decideWithJev({ settings, state, question }) {
+  const key = settings.jevApiKey;
+  validateState(state, MAX_JEV_STATE_CHARS);
+  const model = settings.jevDecisionModel;
+  const data = await requestJson({
+    provider: LABEL,
+    url: JEV_URL,
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}` },
+    body: { model, state, questions: { decision: mapQuestion(question) } },
+    secrets: [key],
+  });
+  return { model, ...parseAnswer(question, data?.answers?.decision) };
+}

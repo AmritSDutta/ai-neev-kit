@@ -10,7 +10,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 1. Encrypted vault and settings store | Done: `shared/data/crypto.js`, `shared/data/settings.js` |
 | 2. Shared LLM layer | Done: `shared/llm/schema.js`, `prompt.js`, `providers.js` |
 | 3. Web research integrations | Done: `shared/web/` (Tavily, Firecrawl, TinyFish, registry) |
-| 4 to 11 | Not started |
+| 4. Decision models | Done: `shared/decision/` (Jev, Gemini, OpenAI, `builtin_decide`) |
+| 5 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -27,6 +28,12 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 - One web provider is active at a time (`webSearchProvider`). Only its `builtin_*` tools are declared, and calls to any other provider's tool are rejected.
 - Per turn: at most 10 built-in calls and 60,000 returned characters. Call `resetWebToolBudget()` at the start of each user prompt.
 - Firecrawl and TinyFish request formats follow `PLAN.md`. I could not open the live API docs from the sandbox, so they are unverified. No live API drift has been found yet. See `DECISIONS.md`.
+
+## Milestone 4 notes
+
+- One decision provider is active at a time (`decisionProvider`). Results are typed (`yes_no`, `choice`, `score`) and never contain free text.
+- `builtin_decide` is declared only when a decision provider is ready and `decisionAsTool` is on. The app should call `resetDecisionToolBudget()` at the start of each prompt.
+- Gemini and OpenAI score answers are tier positions from 1 to N. See `DECISIONS.md`.
 
 ## Commands
 

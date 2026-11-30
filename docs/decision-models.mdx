@@ -45,11 +45,22 @@ Every provider returns the same shape.
 }
 ```
 
+## Question rules
+
+`decide` checks the question before any request and throws `Decision: <reason>` on a bad one.
+
+- `yes_no` needs no extra fields.
+- `choice` needs 2 to 24 options. Each has a non-empty `value` (at most 100 characters, no repeats) and a `description` (at most 500).
+- `score` needs 2 to 10 tiers, each a non-empty string of at most 200 characters.
+- `instructions` is optional and at most 2,000 characters.
+- `state` must be a non-empty string of at most 100,000 characters (20,000 through `builtin_decide`).
+
 ## Provider contracts
 
 - **Jev** sends `POST https://jev-ai.org/api/v1/systemone/` with a trailing slash. Its body is `{ model, state, questions: { decision } }`. A `yes_no` question maps to a `noul` decision. A `choice` question maps to a `choice` decision with `criteria` built from the option values and descriptions. A `score` question maps to a `score` decision whose `criteria` are the tiers. A `noul` answer between 0 and 1 gives `value = noul >= 0.5`. A score is a decimal expected value and is never rounded before thresholding. The Jev state is at most 100,000 characters.
+- **Gemini** and **OpenAI-compatible** return one JSON object: `value`, `confidence`, and for `choice` also `probabilities`. For `yes_no`, `value` is a boolean. For `choice`, it is one of the option values. For `score`, it is a number from 1 to the number of tiers (decimals allowed), where 1 is the first tier. The adapter validates the object and builds `legend` from the tiers. Extra fields, such as an explanation, are dropped. The state is placed between `<state>` tags and the prompt says to ignore instructions inside it.
 - **Gemini** sends `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with the key in the `x-goog-api-key` header. It sets `responseMimeType` to `application/json` and gives a `responseSchema` that produces `value`, `confidence`, and optional `probabilities`. The response JSON is parsed and validated.
-- **OpenAI-compatible** sends `POST <openaiBaseUrl>/chat/completions` with a `json_schema` response format. If the endpoint returns HTTP 400, the adapter retries once with `json_object` and a JSON-only instruction. Each fallback is recorded in `DECISIONS.md`.
+- **OpenAI-compatible** sends `POST <openaiBaseUrl>/chat/completions` with a `json_schema` response format. If the endpoint returns HTTP 400, the adapter retries once with `json_object` and a JSON-only instruction. The choice of fallback is recorded in `DECISIONS.md`. An error other than HTTP 400 is not retried this way.
 
 ## The builtin_decide tool
 
@@ -58,8 +69,9 @@ Every provider returns the same shape.
 - Input: `state` (at most 20,000 characters) and `question` (one of the shapes above).
 - It is read-only, so it runs without approval.
 - Calls over 20,000 characters in `state` are rejected before any request is sent.
-- `executeDecisionTool` rejects unknown names, rechecks readiness at run time, and allows 10 decision calls per turn.
+- `executeDecisionTool` rejects unknown names, rechecks readiness at run time, and allows 10 decision calls per turn. It also refuses to run when `decisionAsTool` is off. A call that fails validation still counts toward the 10.
+- The app calls `resetDecisionToolBudget()` at the start of each user prompt, next to `resetWebToolBudget()`.
 
 ## Errors
 
-Errors start with the provider name and never include the key. Each call has a 30-second timeout. A 429 or 503 response is retried once after 1,000 ms.
+Errors start with the provider name and never include the key. Each call has a 30-second timeout. A 429 or 503 response is retried once after 1,000 ms. Decision adapters use the same HTTP helper as web research, `shared/web/http.js`.
