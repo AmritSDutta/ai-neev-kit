@@ -13,7 +13,7 @@ export const APPS = {
 };
 
 // Concatenated in this order into dist/theme.css. Missing files are skipped.
-const CSS_PARTS = ["shared/ui/theme.css", "shared/ui/chat.css", "shared/ui/settings.css"];
+const CSS_PARTS = ["shared/ui/theme.css", "shared/ui/chat.css", "shared/ui/settings.css", "shared/ui/approval.css"];
 
 /** Paths a manifest points at, relative to the app folder. */
 export function manifestRefs(manifest) {

@@ -22,7 +22,6 @@ Source: the files in `agent/`, and `shared/webmcp/`. Read [Concepts](/concepts) 
     <Tree.File name="tools.js" />
     <Tree.File name="frames.js" />
     <Tree.File name="tab-session.js" />
-    <Tree.File name="approval.js" />
     <Tree.File name="tool-list.js" />
     <Tree.File name="options.html" />
     <Tree.File name="options.js" />
@@ -42,7 +41,9 @@ Source: the files in `agent/`, and `shared/webmcp/`. Read [Concepts](/concepts) 
 | `tools.js` | Side panel (and tests) | Builds the tool list, routes calls, and writes the system prompt. |
 | `frames.js` | Side panel and background | Asks every frame for its tools, origin, or to run a tool. |
 | `tab-session.js` | Side panel | Per-tab history, tool list, and allowed origins. |
-| `approval.js`, `tool-list.js` | Side panel | The approval bar and the tools list. DOM only. |
+| `tool-list.js` | Side panel | The tools list. DOM only. |
+
+The approval bar (`shared/ui/approval.js`), the 60-second timeout helper (`shared/approval/ask.js`), and the turn gate (`shared/ui/turn.js`) are shared, because the reader uses them too.
 | `options.js`, `store.js` | Options page | The settings page and the agent's own store. |
 
 Files that decide something (`guard.js`, `tools.js`, `frames.js`, `tab-session.js`, `bridge.js`) never touch `chrome.*`. They receive the Chrome calls as arguments, so the tests run them in Node with fakes. Only `sidebar.js`, `background.js`, and `content.js` call Chrome APIs.

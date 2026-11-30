@@ -80,7 +80,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | 26 | A mutating tool prompts, Deny changes nothing, Allow once runs | Automated for the guard, the approval bar, and the page round trip (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
 | 27 | Always allow lasts until a tab switch | Automated (`agent.test.mjs`) |
 | 28 | Cross-origin tools hidden or refused unless enabled | Automated (`agent.test.mjs`) |
-| 29 | Switching tabs does not reuse tools or history | Automated for the session state (`agent.test.mjs`). The side panel's tab listeners are **open in Chrome.** |
+| 29 | Switching tabs does not reuse tools or history | Automated for the session state (`agent.test.mjs`), for cancelling the running turn (`providers.test.mjs`, `turn.test.mjs`), and for closing the approval bar (`ui.test.mjs`). The side panel's tab listeners are **open in Chrome.** |
 | 30 | Web tools are callable from chat and show as tool cards | Routing and cards are automated (E2E-5, `ui.test.mjs`). The side panel wiring is **open in Chrome.** |
 
 ## Reader

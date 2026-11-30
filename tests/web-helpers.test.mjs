@@ -200,3 +200,15 @@ test("B1: fetchText returns the whole response and rejects with AbortError on a 
   mock.queue.push((url, init) => stalledBody(init, { honorsAbort: false }));
   await assert.rejects(fetchText("https://e.com", {}, 30), (err) => err.name === "AbortError");
 });
+
+test("B2: a cancel signal stops requestJson and fetchText with cancelled: true", async () => {
+  const controller = new AbortController();
+  mock.queue.push(() => new Promise(() => {}));
+  const pending = requestJson({ provider: "P", url: "https://e.com", signal: controller.signal, timeoutMs: 30000 });
+  setTimeout(() => controller.abort(), 10);
+  await assert.rejects(pending, (err) => err.cancelled === true && !/timed out/.test(err.message));
+  const done = new AbortController();
+  done.abort();
+  await assert.rejects(fetchText("https://e.com", {}, 1000, done.signal), (err) => err.cancelled === true);
+  assert.equal(mock.calls.length, 1);
+});

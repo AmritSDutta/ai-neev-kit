@@ -20,15 +20,17 @@ Start with the module table to find the folder you need. The key functions below
 | `shared/decision/` | `index.js`, `jev.js`, `gemini.js`, `openai.js`, `tool.js`, `common.js` | Typed decisions with one active provider. See [Decision models](/decision-models). |
 | `shared/webmcp/` | `index.js`, `protocol.js`, `tool-model.js`, `page-runtime.js`, `content-client.js` | Page tool discovery and guarded execution. See [WebMCP](/webmcp). |
 | `shared/data/` | `crypto.js`, `settings.js` | AES-GCM vault and the settings store. See [Settings](/settings). |
-| `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `dom.js`, `theme.css`, `chat.css`, `settings.css` | Chat window, settings panel, themes, a small DOM helper, and shared styles. |
+| `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `dom.js`, `approval.js`, `turn.js`, `theme.css`, `chat.css`, `settings.css`, `approval.css` | Chat window, settings panel, themes, a small DOM helper, the approval bar, the turn gate, and shared styles. |
+| `shared/approval/` | `ask.js` | `askWithTimeout` and the 60-second approval time limit. |
 
 ## Key functions
 
-- `sendChat({ settings, message, history, tools, executeTool, log, systemInstruction, nameOf })` returns `{ text, usage }`. It is the only entry point to the LLM.
+- `sendChat({ settings, message, history, tools, executeTool, log, systemInstruction, nameOf, signal })` returns `{ text, usage }`. It is the only entry point to the LLM.
   - `history` is an array of `{ role: "user" | "assistant", text }`.
   - Each tool is declared to the model as `nameOf(tool)` (default `tool.name`). When the model calls it, the loop looks the name up and calls `executeTool(tool, args)` with the original tool object. It never parses frame IDs out of names.
   - If `executeTool` throws, the model receives `{ error }` and the loop continues. An unknown tool name also returns `{ error }`.
   - The loop makes at most 8 model calls per turn. If the 8th still asks for tools, they are not run and the reply ends with `[Stopped after 8 tool steps.]`.
+  - `signal` is optional. When it aborts, the request in flight is dropped, no further model call or tool call starts, and the error has `cancelled: true`. A tool call that is already running is not interrupted.
   - `log` receives `{ kind: "tool_call" | "tool_result" | "tool_error", name, tool, ... }`.
   - `usage` is `{ promptTokens, completionTokens, totalTokens, cachedTokens? }`, summed over all steps. For Gemini, thinking tokens count as completion tokens.
 - `suggestPrompt({ settings, tools })` returns one short example request from Gemini, or `""` when the selected provider is not Gemini, the key is missing, or the call fails.
@@ -51,9 +53,15 @@ Start with the module table to find the folder you need. The key functions below
 - `onTrace` receives `{ kind, ... }` for every item: `user`, `assistant`, `tool_call`, `tool_result`, `error`, `chips`. A tracer that throws is ignored.
 - Every value is set with `textContent`, so text such as `<img src=x onerror=...>` is shown as text and creates no element.
 
+## Approval bar and turn gate
+
+- `createApprovalBar({ container })` returns `{ request, cancelAll }`. `request({ tool, origin, args, signal })` shows the page-tool bar with Allow once, Always allow from this origin, and Deny. `request({ kind: "egress", tool, urls, reason, signal })` shows the fetch bar with the full URLs and only Allow once and Deny. Requests show one at a time. `cancelAll()` denies the one on screen and every queued one, and hides the bar. A request whose `signal` aborts is denied.
+- `askWithTimeout({ requestApproval, request, timeoutMs })` (in `shared/approval/ask.js`) waits at most 60 seconds, aborts the prompt at the deadline, and treats no answer or a failing prompt as Deny.
+- `createTurnGate({ onBegin, onEnd })` returns `{ begin, cancel, isCurrent, finish, busy }`. `begin()` starts a turn and returns `{ signal }`. A sidebar passes `signal` to `sendChat` and calls `cancel()` when the tab changes. `finish(turn)` runs `onEnd` only when the turn is still current, so a cancelled turn cannot reset the next turn's Send button or thinking line.
+
 ## Styles
 
-`shared/ui/theme.css` (tokens and base), `chat.css`, and `settings.css` are joined into one `dist/theme.css` by the build. They have no `@import`, no `url()`, and no remote reference. The six themes are selected by `data-theme` on `<html>`.
+`shared/ui/theme.css` (tokens and base), `chat.css`, `settings.css`, and `approval.css` are joined into one `dist/theme.css` by the build. They have no `@import`, no `url()`, and no remote reference. The six themes are selected by `data-theme` on `<html>`.
 
 ## Rules every module follows
 

@@ -1,7 +1,7 @@
 // Chat providers (Gemini and OpenAI-compatible) and the tool loop.
 
 import { PROVIDERS } from "../data/settings.js";
-import { fetchText } from "../web/http.js";
+import { fetchText, cancelledError } from "../web/http.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
 
 export const MAX_TOOL_STEPS = 8;
@@ -38,17 +38,23 @@ function redact(text, secrets) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Throws when the caller has cancelled the turn (for example, because the tab changed). */
+function throwIfCancelled(signal) {
+  if (signal?.aborted) throw cancelledError("The turn was cancelled.");
+}
+
 /** POSTs JSON with a timeout that covers the body, and one retry on 429 or 503. Returns parsed JSON. */
-async function postJson({ label, url, headers, body, secrets }) {
+async function postJson({ label, url, headers, body, secrets, signal }) {
   const init = { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
   let response;
   try {
-    response = await fetchText(url, init, http.timeoutMs);
+    response = await fetchText(url, init, http.timeoutMs, signal);
     if (response.status === 429 || response.status === 503) {
       await sleep(http.retryDelayMs);
-      response = await fetchText(url, init, http.timeoutMs);
+      response = await fetchText(url, init, http.timeoutMs, signal);
     }
   } catch (err) {
+    if (err?.cancelled || signal?.aborted) throw cancelledError("The turn was cancelled.");
     if (err?.name === "AbortError") throw new Error(`${label} request timed out after ${http.timeoutMs / 1000} s.`);
     throw new Error(`${label} request failed: ${redact(err?.message || err, secrets)}`);
   }
@@ -145,12 +151,12 @@ function geminiUsage(meta) {
   return usage;
 }
 
-async function geminiRequest({ provider, body }) {
+async function geminiRequest({ provider, body, signal }) {
   const url = `${GEMINI_ENDPOINT}/${encodeURIComponent(provider.model)}:generateContent`;
-  return postJson({ label: provider.label, url, headers: { "x-goog-api-key": provider.apiKey }, body, secrets: [provider.apiKey] });
+  return postJson({ label: provider.label, url, headers: { "x-goog-api-key": provider.apiKey }, body, secrets: [provider.apiKey], signal });
 }
 
-async function chatGemini({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf }) {
+async function chatGemini({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf, signal }) {
   const contents = [];
   for (const entry of history) {
     const text = messageText(entry);
@@ -162,10 +168,11 @@ async function chatGemini({ provider, message, history, declared, byName, execut
   const usage = emptyUsage();
   let lastText = "";
   for (let step = 1; step <= MAX_TOOL_STEPS; step++) {
+    throwIfCancelled(signal);
     const body = { contents };
     if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
     if (declared.length) body.tools = [{ functionDeclarations: toGeminiDeclarations(declared, { nameOf }) }];
-    const data = await geminiRequest({ provider, body });
+    const data = await geminiRequest({ provider, body, signal });
     addUsage(usage, geminiUsage(data.usageMetadata));
 
     const content = data.candidates?.[0]?.content;
@@ -179,6 +186,7 @@ async function chatGemini({ provider, message, history, declared, byName, execut
     contents.push({ role: "model", parts }); // keep the model turn untouched (thought signatures)
     const responses = [];
     for (const part of calls) {
+      throwIfCancelled(signal);
       const { name, args, id } = part.functionCall;
       const run = await runTool({ name, args: args ?? {}, byName, executeTool, log });
       const response = run.ok ? { result: run.value } : run.value;
@@ -214,7 +222,7 @@ function parseArguments(raw) {
   }
 }
 
-async function chatOpenAI({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf }) {
+async function chatOpenAI({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf, signal }) {
   const messages = [];
   if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
   for (const entry of history) {
@@ -227,6 +235,7 @@ async function chatOpenAI({ provider, message, history, declared, byName, execut
   const usage = emptyUsage();
   let lastText = "";
   for (let step = 1; step <= MAX_TOOL_STEPS; step++) {
+    throwIfCancelled(signal);
     const body = { model: provider.model, messages };
     if (declared.length) body.tools = toOpenAITools(declared, { nameOf });
     const data = await postJson({
@@ -235,6 +244,7 @@ async function chatOpenAI({ provider, message, history, declared, byName, execut
       headers: { Authorization: `Bearer ${provider.apiKey}` },
       body,
       secrets: [provider.apiKey],
+      signal,
     });
     addUsage(usage, openaiUsage(data.usage));
 
@@ -247,6 +257,7 @@ async function chatOpenAI({ provider, message, history, declared, byName, execut
 
     messages.push({ role: "assistant", content: reply.content ?? null, tool_calls: calls });
     for (const call of calls) {
+      throwIfCancelled(signal);
       const name = call.function?.name;
       const parsed = parseArguments(call.function?.arguments);
       let content;
@@ -272,15 +283,18 @@ function stoppedText(lastText) {
  * Runs one user turn, including the tool loop (at most 8 model steps).
  * `history` is an array of `{ role: "user" | "assistant", text }`.
  * `executeTool(tool, args)` receives the original tool object that `nameOf(tool)` resolved to.
+ * `signal` (optional) cancels the turn: it is checked before each model call and before each tool, it cancels a request
+ * in flight, and the thrown error has `cancelled: true`. A tool call already running is not interrupted; no later one starts.
  * Returns `{ text, usage }`.
  */
 export async function sendChat({
-  settings, message, history = [], tools = [], executeTool, log, systemInstruction, nameOf = (tool) => tool.name,
+  settings, message, history = [], tools = [], executeTool, log, systemInstruction, nameOf = (tool) => tool.name, signal,
 }) {
+  throwIfCancelled(signal);
   const provider = describeProvider(settings);
   const { declared, byName } = buildToolIndex(tools, nameOf);
   if (declared.length && typeof executeTool !== "function") throw new Error("executeTool is required when tools are provided.");
-  const args = { provider, message: String(message ?? ""), history, declared, byName, executeTool, log, systemInstruction, nameOf };
+  const args = { provider, message: String(message ?? ""), history, declared, byName, executeTool, log, systemInstruction, nameOf, signal };
   return provider.id === "gemini" ? chatGemini(args) : chatOpenAI(args);
 }
 

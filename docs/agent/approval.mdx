@@ -5,7 +5,7 @@ description: The exact steps guardedExecute takes before a model-requested page 
 
 # Approval and the guard
 
-Source: `agent/guard.js`, `agent/approval.js`, `agent/tab-session.js`, and checks 24 to 30 in `PLAN.md` section 11. The tests are in `tests/agent.test.mjs`.
+Source: `agent/guard.js`, `shared/ui/approval.js`, `shared/approval/ask.js`, `agent/tab-session.js`, and checks 24 to 30 in `PLAN.md` section 11. The tests are in `tests/agent.test.mjs`.
 
 Every page tool the model asks for goes through one function, `guardedExecute`. This page lists what it checks and in what order. Manual **Execute** in the tools list skips it, because you chose that call yourself.
 
@@ -63,6 +63,8 @@ sequenceDiagram
 | **Deny** | The call fails, and the model is told you refused. |
 
 "Always allow" is stored in the tab's session, not in settings. It never survives a tab switch, a reload of the panel, or a browser restart.
+
+Switching tabs also closes the bar. The call on screen and any call waiting behind it are denied, so an approval for one tab cannot stay open over another.
 
 ## What the model is told
 

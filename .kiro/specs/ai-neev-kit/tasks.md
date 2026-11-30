@@ -185,7 +185,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Read the body inside the timed section in `shared/web/http.js` and `shared/llm/providers.js`, and in every other `fetch(` under `shared/`
     - Tests: a mock whose `text()` and `json()` never resolve and reject on abort. With a 50 ms timeout, assert the timeout error for `requestJson`, `postJson`, one Gemini call, and one decision adapter, and a 429-then-stall case
     - _Requirements: 14.3_
-  - [ ] 13.4 Move the approval bar to `shared/ui` and add `cancelAll` (S2)
+  - [x] 13.4 Move the approval bar to `shared/ui` and add `cancelAll` (S2)
     - Move `agent/approval.js` to `shared/ui/approval.js` and its styles to `shared/ui/approval.css`, add the stylesheet to `scripts/build.mjs`, and extract `askWithTimeout` from `agent/guard.js` into `shared/approval/ask.js`
     - Add the `kind` option and `cancelAll()`, and call it from the agent's `setTab`
     - Tests in `tests/ui.test.mjs`: `cancelAll` denies and hides the bar, a queued request is not blocked, and an `egress` bar shows full URLs and two buttons
@@ -194,7 +194,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Add `maxTools` and `maxTotalChars` options to `capTools`, add `buildToolsWithReport` in `agent/tools.js` (page tools 15 and 32,000 characters, built-ins 5 and 8,000, page tools first, no second cap), and show a chip when page tools were trimmed
     - Tests in `tests/agent.test.mjs`, `tests/schema.test.mjs`, and E2E-5: large page tools still leave both built-in sets declared, the totals never exceed 20 tools and 40,000 characters, and `executeTool` still receives the original object
     - _Requirements: 14.7_
-  - [ ] 13.6 Abort a turn on tab switch (B2)
+  - [x] 13.6 Abort a turn on tab switch (B2)
     - Add an optional `signal` to `sendChat`, add `shared/ui/turn.js`, and use it in both sidebars
     - Tests in `tests/providers.test.mjs` and a new turn-gate test: abort after step 1 gives no second model call and no further tool call, and a superseded turn does not touch the new turn's state
     - _Requirements: 14.6_

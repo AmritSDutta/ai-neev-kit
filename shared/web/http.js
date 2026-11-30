@@ -15,20 +15,35 @@ export function redact(text, secrets = []) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** The error thrown when a caller cancels a request or a turn. `err.cancelled` is true. It is not a timeout. */
+export function cancelledError(message = "The request was cancelled.") {
+  return Object.assign(new Error(message), { name: "AbortError", cancelled: true });
+}
+
 /**
  * Sends one request and reads the whole response body, all inside one timer. A server that sends headers
  * and then stalls fails with an `AbortError` when the timer runs out. Resolves to `{ ok, status, statusText, text }`.
  * A body that cannot be read (for a reason other than the timeout) comes back as an empty string.
+ * An optional `signal` cancels the request early; the error then has `cancelled: true`.
  */
-export async function fetchText(url, init, timeoutMs) {
+export async function fetchText(url, init, timeoutMs, signal) {
+  if (signal?.aborted) throw cancelledError();
   const controller = new AbortController();
   let timer;
-  // Rejects at the deadline even if the transport (or a test double) ignores the abort signal.
+  let onAbort;
+  // Rejects at the deadline, or on cancel, even if the transport (or a test double) ignores the abort signal.
   const deadline = new Promise((_, reject) => {
     timer = setTimeout(() => {
       controller.abort();
       reject(Object.assign(new Error("The request timed out."), { name: "AbortError" }));
     }, timeoutMs);
+    if (signal) {
+      onAbort = () => {
+        controller.abort();
+        reject(cancelledError());
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
   });
   deadline.catch(() => {});
   try {
@@ -43,6 +58,7 @@ export async function fetchText(url, init, timeoutMs) {
     return { ok: response.ok, status: response.status, statusText: response.statusText, text };
   } finally {
     clearTimeout(timer);
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
   }
 }
 
@@ -54,7 +70,7 @@ export async function fetchText(url, init, timeoutMs) {
  * - Any secret that appears in an error or in the response body is replaced by `[redacted]`.
  * - Redirects are not followed, so a key header is never sent to another host.
  */
-export async function requestJson({ provider, url, method = "GET", headers = {}, body, timeoutMs = webHttp.timeoutMs, secrets = [] }) {
+export async function requestJson({ provider, url, method = "GET", headers = {}, body, timeoutMs = webHttp.timeoutMs, secrets = [], signal }) {
   const init = { method, headers: { ...headers }, redirect: "error" };
   if (body !== undefined) {
     init.headers["Content-Type"] = "application/json";
@@ -62,12 +78,13 @@ export async function requestJson({ provider, url, method = "GET", headers = {},
   }
   let response;
   try {
-    response = await fetchText(url, init, timeoutMs);
+    response = await fetchText(url, init, timeoutMs, signal);
     if (response.status === 429 || response.status === 503) {
       await sleep(webHttp.retryDelayMs);
-      response = await fetchText(url, init, timeoutMs);
+      response = await fetchText(url, init, timeoutMs, signal);
     }
   } catch (err) {
+    if (err?.cancelled || signal?.aborted) throw cancelledError();
     if (err?.name === "AbortError") throw new Error(`${provider} request timed out after ${timeoutMs / 1000} s.`);
     throw new Error(`${provider} request failed: ${redact(err?.message || err, secrets)}`);
   }

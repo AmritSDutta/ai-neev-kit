@@ -46,7 +46,7 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | --- | --- | --- |
 | `Set up a language model first: open Settings and add an API key.` | No key for the selected provider | Open Settings, enter the key, and save. |
 | `There is no active tab to work with.` | The panel has no tab, for example in a detached window | Click a normal browser tab. |
-| `The active tab changed during this turn.` | You switched tabs while the model was working | Ask again on the tab you want. |
+| Nothing appears after you switch tabs mid-turn | The turn was cancelled, which is intended | Ask again on the tab you want. A message such as `The active tab changed during this turn.` can still reach the model if a tool call was already past its last check, but it is not shown on the new tab. |
 | The model never uses a page tool | The tool list is empty, or the page's descriptions are unclear | Check the **Page tools** list. Ask in terms of what the tool does. |
 | `[Stopped after 8 tool steps.]` | The model kept asking for tools | Rephrase the request so it needs fewer steps. |
 | A web tool is missing | Web search is off, no provider is chosen, or the key is empty | See [Web research](/web-research). All three must hold. |
