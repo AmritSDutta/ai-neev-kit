@@ -22,3 +22,19 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Type-checked settings.** A stored or saved value whose type differs from its default's type (for example a string for `maxWebResults`) is ignored: load falls back to the default, save skips the key.
 - **`saveSettings` takes a partial object** and returns the full decrypted settings. Unknown keys are dropped.
 - **Environment note.** `npm install` returned 403 for `esbuild` in this sandbox, so `npm run build`, `npm run check`, and `tests/scripts.test.mjs` could not run here. They failed with `Cannot find package 'esbuild'`.
+
+## Milestone 2
+
+- **Oversize schema.** A tool schema over 8,000 characters is replaced by `{ type: "object", additionalProperties: true }` instead of dropping the tool. The Gemini conversion then declares the tool without parameters.
+- **Total cap.** `capTools` stops at the first tool that would push the 40,000-character total over the limit, so earlier tools win. Size is name + description + schema JSON.
+- **`capTools` takes `nameOf`.** Duplicate detection uses `nameOf(tool)`, so the same tool name in two frames is kept. Capped tools are copies; `originalTool(copy)` returns the object passed in, and `sendChat` hands that object to `executeTool`.
+- **Step limit.** A step is one model call. If the 8th reply still requests tools, they are not executed and the text is the last model text plus `[Stopped after 8 tool steps.]`.
+- **History shape.** `history` is `[{ role: "user" | "assistant", text }]`. `content` is accepted as an alias for `text`. Tool turns are not kept between user turns.
+- **Tool result format.** OpenAI receives the serialized string. Gemini receives `{ result }` (object results stay objects; truncated results become the truncated string) or `{ error }`.
+- **Unknown tool or bad arguments.** The model gets `{ error }` and the loop continues without calling `executeTool`.
+- **`log` events.** `{ kind: "tool_call" | "tool_result" | "tool_error", name, tool, ... }`.
+- **Gemini usage.** `completionTokens` is candidate tokens plus thinking tokens. `cachedTokens` appears only when the API reports it.
+- **Gemini model turn.** The model's content is sent back unchanged on the next step so thought signatures survive.
+- **`suggestPrompt`.** It runs only when `llmProvider` is `gemini` and a Gemini key exists. Any failure returns `""`. It asks for a request under 15 words and keeps the first line, at most 120 characters.
+- **Test hooks.** `http.timeoutMs` and `http.retryDelayMs` are exported so tests can shorten waits. Defaults are 30,000 and 1,000.
+- **`assertSecureBaseUrl`** also rejects URLs that contain credentials, and applies to the OpenAI base URL as well as the custom one.

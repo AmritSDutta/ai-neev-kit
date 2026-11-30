@@ -21,7 +21,17 @@ Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The 
 ## Key functions
 
 - `sendChat({ settings, message, history, tools, executeTool, log, systemInstruction, nameOf })` returns `{ text, usage }`. It is the only entry point to the LLM.
-- `capTools(tools)` returns at most 20 tools within 40,000 characters.
+  - `history` is an array of `{ role: "user" | "assistant", text }`.
+  - Each tool is declared to the model as `nameOf(tool)` (default `tool.name`). When the model calls it, the loop looks the name up and calls `executeTool(tool, args)` with the original tool object. It never parses frame IDs out of names.
+  - If `executeTool` throws, the model receives `{ error }` and the loop continues. An unknown tool name also returns `{ error }`.
+  - The loop makes at most 8 model calls per turn. If the 8th still asks for tools, they are not run and the reply ends with `[Stopped after 8 tool steps.]`.
+  - `log` receives `{ kind: "tool_call" | "tool_result" | "tool_error", name, tool, ... }`.
+  - `usage` is `{ promptTokens, completionTokens, totalTokens, cachedTokens? }`, summed over all steps. For Gemini, thinking tokens count as completion tokens.
+- `suggestPrompt({ settings, tools })` returns one short example request from Gemini, or `""` when the selected provider is not Gemini, the key is missing, or the call fails.
+- `assertSecureBaseUrl(url)` returns the URL without a trailing slash. It throws unless the URL is `https`, or `http` on `localhost`, `127.0.0.1`, or `[::1]`.
+- `capTools(tools, { nameOf })` returns at most 20 tools within 40,000 characters. Descriptions are cut to 2,000 characters. A schema over 8,000 characters becomes an open object schema.
+- `toOpenAITools`, `toGeminiDeclarations`, `encodeToolName`, `decodeToolName`, and `generateTemplateFromSchema` live in `shared/llm/schema.js`. The Gemini conversion keeps only the schema keywords Gemini accepts.
+- `baseSystemInstruction()` returns the shared instruction. Each app appends its own role and rules.
 - `createSettingsStore({ encryption, defaults, storage, changeSource })` returns `{ loadSettings, saveSettings, providerReady, onChanged }`. Only `encryption` is required. See [Settings](/settings).
 - `createVault({ dbName, storeName, keyId, prefix })` returns `{ encryptString, decryptString, isEncrypted, getMasterKey }`.
 - `mountChat(...)` and `mountSettings(...)` mount the UI components into any app.
