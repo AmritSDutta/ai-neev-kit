@@ -173,3 +173,8 @@
 *.lz
 *.lzma
 *.iso
+
+# Build output (made by `npm run build` and `npm run package`)
+agent/dist/
+reader/dist/
+dist-packages/

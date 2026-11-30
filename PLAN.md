@@ -98,7 +98,7 @@ ai-neev-kit/
     options.html
     options.js
     app.css
-    dist/                   # committed build output
+    dist/                   # build output (gitignored)
   reader/
     manifest.json
     background.js
@@ -107,7 +107,7 @@ ai-neev-kit/
     options.html
     options.js
     app.css
-    dist/                   # committed build output
+    dist/                   # build output (gitignored)
   public/
     index.html
     agent-demo.html
@@ -153,11 +153,12 @@ ai-neev-kit/
 shared code into `agent/dist/*` and `reader/dist/*`. Chrome only loads each app's `dist/`, so
 there is one source of truth but two self-contained bundles.
 
-### Why `dist/` is committed
+### Why `dist/` is built, not committed
 
 Chrome loads an extension folder directly and cannot import files outside it. `dist/` is
-the self-contained output; committing it lets judges load `agent/` and `reader/` with zero
-setup. `npm run build` reproduces it deterministically.
+the self-contained output of `npm run build`, which reproduces it deterministically. It is
+gitignored (see `DECISIONS.md`), so run the build once after cloning and before loading
+`agent/` and `reader/` in Chrome.
 
 ---
 

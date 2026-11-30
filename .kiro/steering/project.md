@@ -30,7 +30,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - `shared/webmcp/`: `index.js`, `protocol.js`, `tool-model.js`, `page-runtime.js`, `content-client.js`.
 - `shared/data/`: `crypto.js` (AES-GCM vault), `settings.js` (store and defaults).
 - `shared/ui/`: `chat.js`, `settings.js`, `theme.js`, `theme.css`.
-- `agent/` and `reader/`: each has a manifest, source files, `app.css`, and committed `dist/` build output. Apps import `shared/` by relative path; esbuild inlines it into `dist/`.
+- `agent/` and `reader/`: each has a manifest, source files, `app.css`, and a `dist/` build output folder (gitignored; made by `npm run build`). Apps import `shared/` by relative path; esbuild inlines it into `dist/`.
 - `public/`: dependency-free playground pages and scripts. No build step.
 - `scripts/`: `build.mjs`, `package.mjs`, `check.mjs`.
 - `tests/`: `node --test` suites only. Mock `fetch`; never use live keys.

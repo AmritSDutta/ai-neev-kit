@@ -28,7 +28,7 @@ npm start
 ```
 
 1. `npm install` installs one dev dependency, `esbuild`. Nothing else is installed.
-2. `npm run build` bundles each extension into `agent/dist/` and `reader/dist/`. If those folders are already in your checkout, you can skip this step.
+2. `npm run build` bundles each extension into `agent/dist/` and `reader/dist/`. These folders are gitignored, so you must build before loading the extensions or running the tests. Run it again after you change any source file.
 3. `npm test` runs every test. It needs no network, browser, or key.
 4. `npm start` serves the demo pages at `http://127.0.0.1:8000/`.
 
