@@ -38,3 +38,19 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **`suggestPrompt`.** It runs only when `llmProvider` is `gemini` and a Gemini key exists. Any failure returns `""`. It asks for a request under 15 words and keeps the first line, at most 120 characters.
 - **Test hooks.** `http.timeoutMs` and `http.retryDelayMs` are exported so tests can shorten waits. Defaults are 30,000 and 1,000.
 - **`assertSecureBaseUrl`** also rejects URLs that contain credentials, and applies to the OpenAI base URL as well as the custom one.
+
+## Milestone 3
+
+- **Live API check.** The sandbox could not open the Firecrawl or TinyFish docs (HTTP 403). Search-engine snippets of the docs agree with `PLAN.md` on the Firecrawl search URL, `sources: [{ type: "web" }]`, and the `scrapeOptions` field, and on both TinyFish endpoint URLs and the `X-API-Key` header. The response fields (`description`, `markdown`, `text`, `errors[]`) and TinyFish `domain_type` were not confirmed. No difference from `PLAN.md` is recorded. Recheck against a live key before submission.
+- **Shared HTTP helper.** `shared/web/http.js` (`requestJson`) holds the timeout, the single 429/503 retry, redaction, and the error format. `webHttp.timeoutMs` and `webHttp.retryDelayMs` are exported for tests. Firecrawl scrape passes its own 60,000 ms timeout.
+- **No redirects.** Requests use `redirect: "error"`, so a key header cannot be forwarded to another host. If a provider starts redirecting, this will surface as a request failure.
+- **Redaction covers response bodies.** The key is replaced by `[redacted]` in the raw response text before it is parsed, so a key echoed in a result never reaches the model.
+- **`normalizeResults` returns an array** of plain `{ title, url, snippet?, score?, content? }` objects. `provider` is accepted for API parity and does not change the output. Entries without a URL are dropped, and `title` is cut to 300 characters. `limitResult` enforces the 12,000-character cap by dropping trailing results first, then shortening the longest string.
+- **Per-field cap versus single pages.** The 2,000-character cap applies to each `snippet` and `content` inside a result list (search results and TinyFish fetch pages). The `content` of one Firecrawl scrape is bounded only by the 12,000-character result cap.
+- **Argument validation.** Each module validates its arguments and throws `<Provider>: <reason>` before any request. `max_results` and `limit` must be integers from 1 to 10. When omitted they default to `maxWebResults`, clamped to 1..10 (default 5). TinyFish search has no count parameter, so results are cut to that number locally.
+- **`testConnection` return value.** It returns `{ ok, latencyMs, detail }` and never throws. A missing key gives `{ ok: false, latencyMs: 0, detail: "API key is missing." }`.
+- **TinyFish `errors[]`.** Each entry becomes `{ url, error }` with `error` cut to 300 characters. The list appears only when it is not empty.
+- **IP guard scope.** `assertPublicHttpUrl` blocks IP literals and `localhost` names. It does not resolve DNS, so a public hostname that points at a private address is not caught here. The remote provider performs the fetch, not the extension.
+- **Budget.** A call counts against the 10-call limit when it starts, including calls that fail. A result that would push the total past 60,000 characters is discarded and throws the budget error.
+- **Owner table.** The registry builds the tool-name to provider map once at load from each module's `listTools`, so `isWebTool` works for providers that are not active.
+- **`tests/web-helpers.mjs`** is a shared fetch mock, not a test file. `tests/web-helpers.test.mjs` covers the URL guard, result helpers, and HTTP helper. `PLAN.md` does not list them.
