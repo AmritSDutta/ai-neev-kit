@@ -1,28 +1,54 @@
 ---
 title: ai-neev-kit
-description: One shared AI library and two Chrome MV3 extensions, agent and reader.
+description: One shared AI library and two Chrome extensions. The agent uses page tools with your approval. The reader answers questions about the page you are on.
 ---
 
 # ai-neev-kit
 
-ai-neev-kit is a public, dependency-light Chrome extension kit. It has one shared AI library and two extensions that use it.
+ai-neev-kit is a public Chrome extension kit with one shared AI library and two extensions built on it. Plain JavaScript, Manifest V3, and one dev dependency (`esbuild`). Runtime code has no dependencies.
 
-**Status: the source is written and tested; the extensions are not built or loaded yet.** The shared library, both extensions, the demo site, and the tests are in the repository. The `dist/` folders have not been built and nothing has been loaded in Chrome. See [Acceptance status](/acceptance) for exactly what was verified and what is still open. Each page names the source it was written from.
+## What you get
 
-## The three code folders
+- **shared/** is one AI library: language models, web research, decision models, encrypted settings, WebMCP page-tool discovery, and the chat and settings UI.
+- **agent/** is an extension in which a model uses the tools a web page offers, with your approval for anything that changes the page.
+- **reader/** is an extension that answers questions about the page you are reading, with citations. It never changes the page.
 
-- `shared/` is one AI library. It holds LLM providers, web research, decision models, encrypted settings, WebMCP page-tool discovery, and UI components.
-- `agent/` is a Chrome extension. It finds tools on web pages (WebMCP), chats with an LLM, and runs a page tool only after approval when the tool changes the page.
-- `reader/` is a Chrome extension. It chats about the current page and searches the web. It never changes the page.
+| | Agent | Reader |
+| --- | --- | --- |
+| Best for | Driving a web app by chat | Understanding and fact-checking an article |
+| Changes the page | Only after you approve | Never |
+| Page access | Every site, always | One tab, when you click the icon |
+| Web search and decision models | Optional | Optional |
 
-Both extensions import the same `shared/` code. They differ in permissions, capabilities, and layout. They are not re-skins of each other.
+## Capabilities
+
+- **Language models.** Gemini, OpenAI, or any OpenAI-compatible endpoint. Pick one.
+- **Web research.** Tavily, Firecrawl, or TinyFish. One active provider at a time. See [Web research](/web-research).
+- **Decision models.** Jev, Gemini, or OpenAI return yes/no, a choice, or a score, never free text. See [Decision models](/decision-models).
+- **Page tools.** The agent finds tools that pages register through WebMCP and runs them under an approval gate. See [WebMCP](/webmcp).
+- **Encrypted keys.** API keys are encrypted with AES-GCM-256 before they reach storage. See [Settings](/settings).
+- **A demo site.** A local playground with sample tools and articles, so you can try both extensions without a real website. See [Playground](/playground).
 
 ## Where to start
 
 | If you want to | Read |
 | --- | --- |
-| Load the extensions in Chrome | [Installation](/installation) |
+| Get both extensions running in about ten minutes | [Quickstart](/quickstart) |
+| Use or test the agent (page tools, approval) | [Agent overview](/agent/overview) |
+| Use or test the reader (ask about a page) | [Reader overview](/reader/overview) |
+| Understand the vocabulary first | [Concepts](/concepts) |
+| Follow one message from your keyboard to a reply | [How it works](/how-it-works) |
+| Fix a problem | [Troubleshooting](/troubleshooting) |
 | Build, test, and package the repo | [Build and test](/build-and-test) |
-| Understand how the pieces fit | [Architecture](/architecture) |
+| See how the modules fit together | [Architecture](/architecture) |
 | Check the safety rules | [Security](/security) |
-| Find a limit or timeout | [Limits and timeouts](/limits) |
+| Find a limit or a timeout | [Limits and timeouts](/limits) |
+| See what has and has not been verified | [Acceptance status](/acceptance) |
+
+## Project status
+
+The shared library, both extensions, the demo site, and the test suite are written. `npm run build`, `npm run check`, and `npm run package` succeed, and the tests pass with no network access. The remaining work needs a person in Chrome: loading both extensions unpacked, checking the console, walking the agent approval flow and the reader flow, and recording the demo video. [Acceptance status](/acceptance) lists every criterion and how far it was verified.
+
+## License
+
+MIT. The repository is public, and `.kiro/` (steering, spec, and hooks) is committed. See [Kiro workflow](/kiro-workflow).

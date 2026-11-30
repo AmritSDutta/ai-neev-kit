@@ -1,0 +1,84 @@
+---
+title: Try it with the demo
+description: A hands-on test plan for the agent using the playground, with the expected result for each step.
+---
+
+# Try it with the demo
+
+Source: `public/agent-demo.html`, `public/js/webmcp-polyfill.js`, `public/js/agent-demo.js`, and checks 24 to 30, 37, and 38 in `PLAN.md` section 11.
+
+This page walks the agent through the playground's demo page. Do it once after installing, and again after any change to the agent. For the playground itself, see [Playground](/playground).
+
+## Before you start
+
+1. Run `npm run build`, then load the `agent` folder unpacked. See [Permissions and install](/agent/permissions).
+2. Add a language model key in Settings and run **Test connection**.
+3. Run `npm start`, and open `http://127.0.0.1:8000/agent-demo.html`.
+4. Click the agent icon. The toolbar badge should show `6`.
+
+## The six tools
+
+| Tool | Kind | Arguments | What it does |
+| --- | --- | --- | --- |
+| `get_page_info` | Read-only | none | Returns information about the page |
+| `list_notes` | Read-only | `limit` (1 to 50, optional) | Lists notes on the page, newest last |
+| `search_catalog` | Read-only | `query` (required), `max_results` (1 to 10, default 5) | Searches a sample outdoor-gear catalog of 12 items |
+| `append_note` | Changes the page | `text` (1 to 500 characters) | Adds a note to the Notes list |
+| `set_theme` | Changes the page | `theme`: `light`, `dark`, or `contrast` | Changes the page's color theme |
+| `increment_counter` | Changes the page | `amount` (1 to 100, default 1) | Adds to the counter |
+
+The page also lists every call it received, newest first. A denied call never appears there, which proves it never reached the page.
+
+## Test plan
+
+Each row is one test. Run them in order.
+
+| # | Do this | You should see |
+| --- | --- | --- |
+| 1 | Open the side panel on the demo page | `Page tools (6)`. Each tool has an origin badge of `http://127.0.0.1:8000`. Three show `read-only` and three show `can change the page`. |
+| 2 | Open the `search_catalog` row | The description, annotations (`readOnlyHint: true`), the schema, and a prefilled argument template. |
+| 3 | Ask: `Search the catalog for tents.` | A tool card for `search_catalog` appears with no approval bar. The reply names the Two-person tent. The model may search for `tent` instead of `tents`, because the catalog matches on words in the name or category. The page's call log shows an entry for the search. |
+| 4 | Ask: `Add a note saying hello.` | The approval bar shows **Tool** `append_note`, **From** `http://127.0.0.1:8000`, and **Arguments** with `"text": "hello"`. |
+| 5 | Choose **Deny** | The model says it was refused. The Notes list is unchanged, and the call log has no new entry. |
+| 6 | Ask the same again, and choose **Allow once** | The note appears on the page. The call log shows one `append_note` entry. |
+| 7 | Ask: `Switch to the dark theme.` and choose **Always allow from this origin** | The theme changes. |
+| 8 | Ask: `Add 5 to the counter.` | No approval bar. The counter reads `5`. |
+| 9 | Switch to another tab and back | The chat is empty and the list was rebuilt. "Always allow" is forgotten. |
+| 10 | Ask: `Add 1 to the counter.` again | The approval bar returns. |
+| 11 | Ask for a change and leave the bar for 60 seconds | The bar closes. The model reports `No approval within 60 seconds. The call was denied.` The page is unchanged. |
+
+## Safe rendering check
+
+The demo page has a checkbox: **Put HTML in the description of `get_page_info`**.
+
+1. Tick it, then press **Refresh tools** in the panel.
+2. Open the `get_page_info` row.
+
+The description must show as literal characters, including the `<b>` and `<img ...>` text. No alert may appear and no image may load. Open the DevTools console of the side panel and confirm there are no Content Security Policy errors.
+
+## Manual execute
+
+1. Open the `increment_counter` row and edit the template to `{ "amount": 2 }`.
+2. Choose **Execute**.
+
+The counter goes up by 2 with no approval bar, because manual execution is your own call. Try `[1, 2]` as the arguments to see `Invalid arguments: Arguments must be a JSON object.`
+
+## Cross-origin behavior
+
+The demo has no cross-origin frame, so this is a design check. In Settings, the toggle **Include tools from cross-origin frames** is off by default. With it off, a tool from an embedded frame on another origin is hidden, and the list says how many were hidden. See [Approval and the guard](/agent/approval).
+
+## Optional: web search and decision tools
+
+1. In Settings, turn on web search, choose a provider, enter its key, and save.
+2. Ask: `Search the web for the history of lighthouse keepers and cite sources.`
+
+A `builtin_…_search` card appears with `built-in` and `read-only` badges. No approval bar appears, and the reply cites URLs. Then turn on **Expose decision model to the LLM as a tool**, ask a yes or no question about the page, and watch for a `builtin_decide` card.
+
+## What to record
+
+If a test fails, note the step number, the panel's status line, and any console error from the side panel, the service worker, and the demo page. [Agent troubleshooting](/agent/troubleshooting) covers the common causes.
+
+## Next
+
+- [Agent troubleshooting](/agent/troubleshooting) if a step misbehaves.
+- [Acceptance status](/acceptance) shows which of these checks have been verified in a real browser.

@@ -1,0 +1,98 @@
+---
+title: Permissions and install
+description: Every permission and host in the reader manifest, how activeTab grants page access, and how custom endpoints are handled.
+---
+
+# Permissions and install
+
+Source: `reader/manifest.json`, `reader/background.js`, `reader/permissions.js`, and `reader/options.js`. For the build and load steps, see [Installation](/installation).
+
+## Install it
+
+```bash
+npm install
+npm run build
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the `reader` folder. The manifest is `reader/manifest.json`, and it points at bundled files in `reader/dist/`.
+
+## The manifest at a glance
+
+| Key | Value |
+| --- | --- |
+| `manifest_version` | `3` |
+| `minimum_chrome_version` | `116` |
+| `permissions` | `sidePanel`, `scripting`, `storage`, `activeTab` |
+| `host_permissions` | Seven API hosts, listed below |
+| `optional_host_permissions` | `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*` |
+| `content_scripts` | None |
+| `action` | `default_title` only. There is no popup. |
+| `background` | `dist/background.js`, a module service worker |
+
+The reader has no `<all_urls>`, no `webNavigation`, and no content scripts. This is the main difference from the agent.
+
+## Why each permission is there
+
+| Permission | Used for |
+| --- | --- |
+| `sidePanel` | Shows the chat beside the page. |
+| `activeTab` | Gives temporary access to the tab you clicked the icon on. See below. |
+| `scripting` | Runs `extractPage` inside that tab to copy the text. |
+| `storage` | Saves settings, encrypted keys, and notes in `chrome.storage.local`. |
+
+## How page access works
+
+`activeTab` is the reader's only way to see a page. Chrome grants it when you click the toolbar icon, for that tab only, until you navigate away or close the tab. The service worker sets the panel to open on an icon click, so one click opens the panel and grants access together.
+
+| You do | Result |
+| --- | --- |
+| Click the icon on a tab | The panel opens, and the reader can read that tab. |
+| Switch to another tab | The panel follows, but cannot read the new tab yet. It says `Click the extension icon to grant page access.` |
+| Click the icon on the new tab | Access is granted for that tab. |
+| Open `chrome://` pages and similar | Chrome refuses. The panel says `This kind of page cannot be read by extensions.` |
+
+The reader treats `http`, `https`, and `file` addresses as readable. Anything else gets the "cannot be read" message.
+
+## API hosts in the manifest
+
+| Host | Used by |
+| --- | --- |
+| `https://generativelanguage.googleapis.com/*` | Gemini chat and decisions |
+| `https://api.openai.com/*` | OpenAI chat and decisions |
+| `https://api.tavily.com/*` | Tavily search |
+| `https://api.firecrawl.dev/*` | Firecrawl search and scrape |
+| `https://api.search.tinyfish.ai/*` | TinyFish search |
+| `https://api.fetch.tinyfish.ai/*` | TinyFish fetch |
+| `https://jev-ai.org/*` | Jev decision model |
+
+`PLAN.md` listed six hosts. Jev was added so the decision adapter works from the reader. `DECISIONS.md` records this.
+
+## Custom endpoints
+
+An OpenAI-compatible base URL, or an OpenAI base URL other than `api.openai.com`, is not known in advance. The manifest lists three optional host patterns for this case.
+
+1. You enter a custom URL in Settings and choose **Save**.
+2. The options page works out the host pattern, in the form `https://host/*`, or `http://host/*` for a loopback address.
+3. It asks Chrome for that one host with `chrome.permissions.request`. Chrome shows its own prompt.
+4. If you decline, calls to that endpoint can fail. Save again to be asked again.
+
+Only the host you entered is requested, not every site. A base URL that fails the security rule (`https`, or `http` on `localhost`, `127.0.0.1`, `[::1]`) is rejected on save before any request is made.
+
+## What the reader does not request
+
+- No `<all_urls>` and no content scripts. It cannot watch pages in the background.
+- No `webNavigation` and no `tabs` permission.
+- No `web_accessible_resources`.
+
+## Content Security Policy
+
+```text
+script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'
+```
+
+Extension pages load only their own scripts and styles. See [Security](/security).
+
+## Next
+
+- [Page extraction](/reader/page-extraction) explains what the reader copies once it has access.
+- [Reader settings](/reader/settings) covers the options page.

@@ -2,7 +2,7 @@
 
 Each milestone ends with a checkpoint. A checkpoint means the listed commands pass and the demo works. Run `npm test` at every checkpoint. Tests use `node --test`, mock `fetch`, and never use live keys.
 
-- [ ] 1. Milestone 0: Repository skeleton and build tooling
+- [x] 1. Milestone 0: Repository skeleton and build tooling
   - [x] 1.1 Create `package.json` with the scripts and the single dev dependency `esbuild` (`^0.25.0`)
     - Scripts: `build`, `package`, `test`, `check`, `start`, `dev` exactly as in PLAN.md section 4
     - _Requirements: 1.2, 1.3_
@@ -15,10 +15,10 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 1.8_
   - [x] 1.5 Write `scripts/package.mjs` for the two zips
     - _Requirements: 1.7_
-  - [ ] 1.6 Checkpoint: `npm run build`, `npm test`, and `npm run check` pass
+  - [x] 1.6 Checkpoint: `npm run build`, `npm test`, and `npm run check` pass
     - _Requirements: 1.1_
 
-- [ ] 2. Milestone 1: Encrypted vault and settings store
+- [x] 2. Milestone 1: Encrypted vault and settings store
   - [x] 2.1 Implement `shared/data/crypto.js` (`createVault`, in-memory fallback, format and prefix)
     - Tests in `tests/crypto.test.mjs`: round trip, unique IVs, tampered value returns `""`, plain text passes through, no ciphertext in warnings
     - _Requirements: 3.4, 3.5, 3.6_
@@ -30,7 +30,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [x] 2.4 Checkpoint: `npm test` passes; a settings round trip stores only encrypted values
     - _Requirements: 3.2_
 
-- [ ] 3. Milestone 2: Shared LLM layer
+- [x] 3. Milestone 2: Shared LLM layer
   - [x] 3.1 Implement `shared/llm/schema.js` (`capTools`, OpenAI and Gemini mappings, `encodeToolName`, `decodeToolName`, `generateTemplateFromSchema`)
     - Tests in `tests/schema.test.mjs`: 20-tool cap, 2,000 / 8,000 / 40,000 caps, custom `nameOf`, encode and decode
     - _Requirements: 2.5, 2.11_
@@ -42,7 +42,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [x] 3.4 Checkpoint: `npm test` passes
     - _Requirements: 2.1_
 
-- [ ] 4. Milestone 3: Web research integrations
+- [x] 4. Milestone 3: Web research integrations
   - [x] 4.1 Implement `shared/web/url-guard.js` and `shared/web/result.js`
     - Tests: http and https only, loopback and private IP literals rejected, default 5 results, maximum 10, 2,000 / 12,000 caps, marker text
     - _Requirements: 4.5, 4.6_
@@ -64,7 +64,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [x] 4.7 Checkpoint: `npm test` passes; no other provider's tool name appears in any registry output
     - _Requirements: 5.4, 5.5_
 
-- [ ] 5. Milestone 4: Decision models
+- [x] 5. Milestone 4: Decision models
   - [x] 5.1 Implement `shared/decision/jev.js`, `gemini.js`, `openai.js` adapters with the same normalized shape
     - Tests in `tests/decision-adapters.test.mjs`: Jev `noul`, `choice`, and `score` mapping with `criteria`, trailing slash, model ID; Gemini `responseMimeType` and `responseSchema`; OpenAI `json_schema`, one `json_object` retry on 400; key redaction; timeout
     - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.11, 4.2_
@@ -77,7 +77,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [x] 5.4 Checkpoint: `npm test` passes; no decision code path returns free text
     - _Requirements: 6.11_
 
-- [ ] 6. Milestone 5: WebMCP shared runtime
+- [x] 6. Milestone 5: WebMCP shared runtime
   - [x] 6.1 Implement `shared/webmcp/protocol.js` and `tool-model.js` (envelopes, `sanitizeTool`, `normalizeTool`, exact-`true` annotations)
     - _Requirements: 7.3_
   - [x] 6.2 Implement `shared/webmcp/page-runtime.js` (`listTools`, `executeTool` with re-read and `expectReadOnly`, `resolveFrameId`, change events)
@@ -86,10 +86,10 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 7.7, 7.8_
   - [x] 6.4 Write `shared/webmcp/index.js` and `tests/webmcp.test.mjs` covering all of Requirement 7, including the no-`chrome.*` check
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.8_
-  - [ ] 6.5 Checkpoint: `npm test` and `npm run check` pass with `shared/webmcp/` included
+  - [x] 6.5 Checkpoint: `npm test` and `npm run check` pass with `shared/webmcp/` included
     - _Requirements: 7.1_
 
-- [ ] 7. Milestone 6: Shared UI
+- [x] 7. Milestone 6: Shared UI
   - [x] 7.1 Implement `shared/ui/theme.js` and `shared/ui/theme.css` (six themes, `applyTheme`, `mountThemePicker`)
     - Theme names are recorded in `DECISIONS.md`
     - _Requirements: 3.9_
@@ -97,7 +97,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 10.1, 10.3_
   - [x] 7.3 Implement `shared/ui/settings.js` (LLM section, Web search section with one active provider, Decision section with one active provider, connection tests, base URL validation on save)
     - _Requirements: 3.8, 3.10, 5.5, 6.7_
-  - [ ] 7.4 Checkpoint: UI modules import with no `innerHTML` and no inline style; `npm run check` passes
+  - [x] 7.4 Checkpoint: UI modules import with no `innerHTML` and no inline style; `npm run check` passes
     - _Requirements: 10.1, 10.2_
 
 - [ ] 8. Milestone 7: Agent extension
@@ -143,13 +143,13 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [ ] 10.5 Checkpoint: `npm start` serves the pages on `127.0.0.1:8000`; the agent and reader demos work in their extensions
     - _Requirements: 11.1, 11.5_
 
-- [ ] 11. Milestone 10: Hermetic end-to-end test
+- [x] 11. Milestone 10: Hermetic end-to-end test
   - [x] 11.1 Write `tests/hermetic-e2e.test.mjs` with the route table for `fetch`, a fake `chrome.storage.local`, and imports from source
     - Cases E2E-1 (chat loop), E2E-2 (one web provider), E2E-3 (three decision adapters and switching), E2E-4 (reader flow), E2E-5 (agent routing), E2E-6 (manifests and imports), E2E-7 (WebMCP runtime and client)
     - _Requirements: 12.3, 12.4, 12.5, 12.6, 12.7_
   - [x] 11.2 Confirm the suite runs in under 5 seconds with network access disabled
     - _Requirements: 12.3_
-  - [ ] 11.3 Checkpoint: `npm test`, `npm run build`, `npm run check`, and `npm run package` all succeed; both zips unpack and load
+  - [x] 11.3 Checkpoint: `npm test`, `npm run build`, `npm run check`, and `npm run package` all succeed; both zips unpack and load
     - _Requirements: 1.1, 1.7, 1.8_
 
 - [ ] 12. Milestone 11: Kiro artifacts, documentation, and submission

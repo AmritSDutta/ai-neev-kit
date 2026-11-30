@@ -85,3 +85,9 @@ The runtime lives in the page's own JavaScript world, so a hostile page can lie 
 - `listTools` resolves to an array of tools, or `{ error }`. A timeout rejects with `WebMCP list request timed out after 8 s.` or `WebMCP execute request timed out after 20 s.`
 - `destroy` also removes the message listener and rejects every pending request. Later calls reject.
 - `TOOLS_CHANGED` events are forwarded through `sendToBackground` as envelopes, so the app can refresh its list.
+
+## Next
+
+- [Agent](/agent/overview) is the extension that uses this runtime.
+- [Security](/security) explains why page tools are untrusted.
+- [How it works](/how-it-works) shows a page tool call crossing the bridge.

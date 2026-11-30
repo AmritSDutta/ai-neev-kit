@@ -9,9 +9,38 @@
   "filterSidebar": true,
   "navigation": {
     "groups": [
-      { "group": "Getting Started", "pages": ["index", "installation", "build-and-test"] },
-      { "group": "Architecture", "pages": ["architecture", "shared-library", "web-research", "decision-models", "webmcp", "settings"] },
-      { "group": "Apps", "pages": ["agent", "reader", "playground"] },
+      { "group": "Getting Started", "pages": ["index", "quickstart", "installation", "build-and-test", "troubleshooting"] },
+      { "group": "Concepts", "pages": ["concepts", "how-it-works"] },
+      {
+        "group": "Agent extension",
+        "pages": [
+          "agent/overview",
+          "agent/permissions",
+          "agent/internals",
+          "agent/side-panel",
+          "agent/approval",
+          "agent/tools-and-prompt",
+          "agent/settings",
+          "agent/try-it",
+          "agent/troubleshooting"
+        ]
+      },
+      {
+        "group": "Reader extension",
+        "pages": [
+          "reader/overview",
+          "reader/permissions",
+          "reader/page-extraction",
+          "reader/side-panel",
+          "reader/answers",
+          "reader/notes",
+          "reader/settings",
+          "reader/try-it",
+          "reader/troubleshooting"
+        ]
+      },
+      { "group": "Shared library", "pages": ["architecture", "shared-library", "web-research", "decision-models", "webmcp", "settings"] },
+      { "group": "Demo site", "pages": ["playground"] },
       { "group": "Safety and Limits", "pages": ["security", "limits"] },
       { "group": "Quality and Process", "pages": ["testing", "acceptance", "kiro-workflow"] }
     ]

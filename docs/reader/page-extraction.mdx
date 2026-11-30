@@ -1,0 +1,100 @@
+---
+title: Page extraction
+description: Exactly which text the reader copies from a page, what it leaves out, the size limits, and when it takes a snapshot.
+---
+
+# Page extraction
+
+Source: `reader/extract.js`, `reader/context-panel.js`, `reader/sidebar.js`, and `tests/reader-extract.test.mjs`.
+
+The reader works from a snapshot of the page, produced by one function, `extractPage`. It runs inside the page through `chrome.scripting.executeScript`, only reads, and returns plain data.
+
+## What a snapshot holds
+
+| Field | Contents | Limit |
+| --- | --- | --- |
+| `title` | The document title, whitespace collapsed | 300 characters |
+| `url` | The page address | none |
+| `description` | The `meta name="description"` text | 500 characters |
+| `headings` | The text of `h1`, `h2`, and `h3` headings, in order | 50 headings, 200 characters each |
+| `text` | The article text, one block per line | 40,000 characters |
+| `selection` | The text you selected | 10,000 characters |
+| `wordCount` | Words in the full article, counted before the cap | none |
+
+## How the text is chosen
+
+```mermaid
+flowchart TD
+  A["Pick a container"]
+  B["Walk its children"]
+  C{"Skipped tag or hidden?"}
+  D["Skip it and everything inside"]
+  E["Add its text to the current block"]
+  F{"Block-level tag?"}
+  G["Close the block"]
+  H["Join blocks with newlines and cap at 40,000"]
+  A --> B
+  B --> C
+  C -->|yes| D
+  C -->|no| E
+  E --> F
+  F -->|yes| G
+  F -->|no| B
+  G --> B
+  D --> B
+  B -->|done| H
+```
+
+1. **Container.** The first `article` on the page, else the first `main`, else the first `[role=main]`, else `body`.
+2. **Skipped.** The reader ignores `script`, `style`, `nav`, `footer`, `aside`, `noscript`, and `svg` elements, and any element with the `hidden` attribute. Everything inside a skipped element is ignored too.
+3. **Blocks.** Paragraphs, headings, list items, table rows, quotes, preformatted text, and similar tags end a block. Within a block, runs of whitespace become one space.
+4. **Result.** Blocks are joined with newlines, so `text` reads as a list of paragraphs.
+
+The walk reads at most about 1,000,000 characters of the page, so a huge page cannot stall the tab. The shipped `text` is then cut to 40,000 characters. `wordCount` is counted from the text before that cut, so it can exceed what the model receives.
+
+## What the reader leaves out
+
+- Navigation bars, footers, and sidebars.
+- Scripts, styles, and inline SVG graphics.
+- Elements marked `hidden`.
+- Anything outside the chosen container, such as a site header when the page has an `article` or `main`.
+
+Text hidden by CSS alone, without the `hidden` attribute, is still included. Pages without an `article` or `main` fall back to the whole `body` minus the skipped tags.
+
+## The selection
+
+If **Include my selection** is on, `selection` holds what you highlighted when the snapshot was taken, with whitespace collapsed. If it is off, `selection` is always empty. The selection is read with `window.getSelection()`, so it must be made on the page, not in the side panel.
+
+## When a snapshot is taken
+
+The reader takes a fresh snapshot:
+
+- When you open the panel, and when you switch tabs.
+- When the current tab finishes loading.
+- When you toggle **Include my selection**.
+- When you press **Refresh** in the Page context section.
+- Just before every answer, so a selection you made a moment ago is included.
+
+## Failures
+
+| Message | Meaning |
+| --- | --- |
+| `Click the extension icon to grant page access.` | `activeTab` has not been granted for this tab. Click the toolbar icon. |
+| `This kind of page cannot be read by extensions.` | The address is not `http`, `https`, or `file`. |
+| `The page returned nothing.` | The script ran but produced no result. |
+| `There is no active tab.` | The panel has no tab to read. |
+
+If the page is unreadable, the model is told that no page content is available and is instructed to say so.
+
+## It only reads
+
+`extractPage` does not modify the page. It does not add elements, change styles, or move the selection. A test runs it over a fake page and checks that the page is unchanged.
+
+## A function with no outside references
+
+Chrome sends `extractPage` to the page as source text. For that reason it uses no imports, no module-level constants, and no helper functions defined elsewhere. Its limits and tag tables are declared inside it. If you edit it, keep it self-contained, or it will fail with a reference error in the page.
+
+## Next
+
+- [Answers and citations](/reader/answers) shows how `text` becomes numbered sections.
+- [The side panel](/reader/side-panel) shows the snapshot in the Page context section.

@@ -1,0 +1,87 @@
+---
+title: The side panel
+description: Every control, status message, and per-tab behavior in the reader side panel.
+---
+
+# The side panel
+
+Source: `reader/sidebar.html`, `reader/sidebar.js`, `reader/context-panel.js`, and `reader/notes-view.js`.
+
+Click the reader's toolbar icon to open the panel. It stays open as you browse and follows the active tab.
+
+## Layout
+
+| Area | Contents |
+| --- | --- |
+| Header | The title `Reader` and a **Settings** button |
+| Chat | Your messages, answers, source chips, tool cards, and a text box |
+| Page context | A collapsible section, closed at first, with a summary line |
+| Saved notes | Your ten most recent notes |
+
+There is no tools list and no approval bar. The reader has no page tools to list and nothing to approve.
+
+## Page context
+
+The summary line reads `Page context: <title> (N words)`. Before a snapshot exists, it reads `Page context`. Open it to see:
+
+| Row | Meaning |
+| --- | --- |
+| Title | The page title |
+| URL | The page address |
+| Words | The article's word count, before the 40,000-character cap |
+| Selection | `none`, or the number of characters selected |
+
+Under the rows are two checkboxes and a button.
+
+| Control | Effect |
+| --- | --- |
+| **Include my selection** | Adds your selected text to the snapshot and the prompt. Turning it on or off takes a fresh snapshot. |
+| **Route with decision model** | Before each answer, asks the decision model whether to use the page, the web, or both. |
+| **Refresh** | Takes a fresh snapshot now. |
+
+Both checkboxes save at once. They are the same settings as on the options page.
+
+If routing is on but no decision provider is ready, the panel adds `No decision model is set up, so routing is skipped. Choose one in Settings.`
+
+When there is no snapshot, the section shows why, for example `Click the extension icon to grant page access.` See [Page extraction](/reader/page-extraction).
+
+## The chat
+
+- The empty chat says `Ask a question about this page. Answers cite the page as [p1] and the web as links.`
+- Enter sends, and Shift+Enter adds a line.
+- While an answer is being written, the send button is disabled and a thinking indicator shows. A message sent in that time is ignored.
+- Before each answer, the reader takes a fresh snapshot.
+- Each answer ends with a token badge. A **Save note** button sits under it. See [Saved notes](/reader/notes).
+- Source chips appear above an answer. See [Answers and citations](/reader/answers).
+
+### Tool cards
+
+When the model uses a web or decision tool, the chat shows a card for the call and one for the result.
+
+| Tool | Badges |
+| --- | --- |
+| A web search or fetch tool | `web`, `read-only` |
+| `builtin_decide` | `decision`, `read-only` |
+
+A failed call shows a red result card with the error. Cards open to show the arguments and the result. These tools never change anything, so none of them asks for approval.
+
+If no model is set up, the panel says `Set up a language model first: open Settings and add an API key.`
+
+## Per-tab behavior
+
+The reader follows the active tab, and clears its working state when you switch.
+
+| State | What happens on a tab switch |
+| --- | --- |
+| Chat | Cleared. |
+| History sent to the model | Cleared. |
+| Page snapshot | Cleared, then retaken. It needs `activeTab` for the new tab. |
+| An answer still being written | Its result is dropped instead of appearing in the new tab's chat. |
+| Saved notes | Kept. Notes are not tied to one tab. |
+
+The history sent to the model holds at most 30 entries, which is 15 exchanges. A page reload keeps the chat. When the tab finishes loading or changes address, the reader retakes the snapshot.
+
+## Next
+
+- [Page extraction](/reader/page-extraction) explains the snapshot behind the context section.
+- [Reader settings](/reader/settings) explains the two checkboxes' twins on the options page.

@@ -1,0 +1,70 @@
+---
+title: Agent overview
+description: What the agent extension does, who it is for, what it will never do, and a map of this section.
+---
+
+# Agent overview
+
+Source: `PLAN.md` sections 1.2, 6.1, and 6.2, `agent/manifest.json`, and `README.md`. The code is in `agent/` and `shared/webmcp/`.
+
+The agent is a Chrome side panel that lets a language model use the tools a web page offers. You describe what you want in chat. The model picks a page tool, and the agent runs it for you. If the tool changes the page, the agent stops and asks you first.
+
+## What it is for
+
+- **Driving a web app by chat.** "Add a note saying hello" becomes a call to the page's own `append_note` tool.
+- **Trying out WebMCP.** Pages that register tools through `document.modelContext` become usable by any model you configure.
+- **Mixing page tools with research.** The same chat can also search the web or ask a decision model, when you turn those on.
+
+## What you see
+
+| Part | What it does |
+| --- | --- |
+| Toolbar badge | The number of page tools found on the current tab. It is blank when there are none. |
+| Side panel | A tools list, a chat, and an approval bar. |
+| Options page | Model, keys, theme, web search, decision model, and the cross-origin toggle. |
+
+## What it will not do
+
+- **Change a page without approval.** Any tool that is not clearly read-only needs your choice every time, unless you chose "Always allow from this origin" in the current tab.
+- **Trust what a page says about itself.** The agent reads the real frame ID and origin from Chrome, and re-checks a tool's read-only flag in the page just before running it.
+- **Keep your permission across tabs.** "Always allow" is forgotten when you switch tabs.
+- **Run forever.** A chat turn makes at most 8 model calls. Each approval times out after 60 seconds and counts as a denial.
+
+## How it differs from the reader
+
+| | Agent | Reader |
+| --- | --- | --- |
+| Reads the page | Through tools the page registers | By copying the page text when you click its icon |
+| Changes the page | Yes, with approval | Never |
+| Page access | All sites, all the time | One tab, one click at a time |
+| Page tools | Yes | None |
+
+See [Reader overview](/reader/overview) for the other extension.
+
+## A quick example
+
+1. Open `http://127.0.0.1:8000/agent-demo.html` (run `npm start` first).
+2. Click the agent icon. The side panel lists six tools.
+3. Type: `Add 5 to the counter.`
+4. The approval bar shows `increment_counter`, the origin `http://127.0.0.1:8000`, and the arguments `{ "amount": 5 }`.
+5. Choose **Allow once**. The counter on the page changes, and the model confirms.
+
+The full walkthrough is in [Try it with the demo](/agent/try-it).
+
+## In this section
+
+| Page | Read it to learn |
+| --- | --- |
+| [Permissions and install](/agent/permissions) | What Chrome asks for, and why each item is there |
+| [How the agent is built](/agent/internals) | Files, the three JavaScript worlds, and how a tool call reaches the page |
+| [The side panel](/agent/side-panel) | Every control, status message, and per-tab behavior |
+| [Approval and the guard](/agent/approval) | The exact steps that protect a page from the model |
+| [Tools, routing, and the prompt](/agent/tools-and-prompt) | What the model sees and how its calls are routed |
+| [Agent settings](/agent/settings) | The options page and the agent's own toggles |
+| [Try it with the demo](/agent/try-it) | A hands-on test plan with expected results |
+| [Agent troubleshooting](/agent/troubleshooting) | Symptoms and fixes |
+
+## Next
+
+- New to the vocabulary? Read [Concepts](/concepts).
+- Want the runtime underneath? Read [WebMCP](/webmcp).

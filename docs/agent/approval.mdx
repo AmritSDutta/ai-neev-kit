@@ -1,0 +1,100 @@
+---
+title: Approval and the guard
+description: The exact steps guardedExecute takes before a model-requested page tool runs, and what the model is told when it stops.
+---
+
+# Approval and the guard
+
+Source: `agent/guard.js`, `agent/approval.js`, `agent/tab-session.js`, and checks 24 to 30 in `PLAN.md` section 11. The tests are in `tests/agent.test.mjs`.
+
+Every page tool the model asks for goes through one function, `guardedExecute`. This page lists what it checks and in what order. Manual **Execute** in the tools list skips it, because you chose that call yourself.
+
+## The short version
+
+- A tool that is clearly read-only runs without a prompt.
+- Everything else asks you first.
+- Nothing runs if the frame, the origin, or the tab changed in the meantime.
+- No answer within 60 seconds is a "no".
+
+## The decision flow
+
+```mermaid
+sequenceDiagram
+  participant M as Model
+  participant G as guardedExecute
+  participant U as You
+  participant P as Page
+  M->>G: call tool with arguments
+  G->>P: read each frame's real origin
+  alt frame gone or origin changed
+    G-->>M: error
+  else cross-origin and toggle off
+    G-->>M: error
+  else read-only
+    G->>P: run with expectReadOnly
+    P-->>G: result
+  else mutating
+    G->>U: Tool, From, Arguments
+    U-->>G: allow once, always, or deny
+    alt denied or 60 s passed
+      G-->>M: error
+    else allowed
+      G->>P: read origins again, then run
+      P-->>G: result
+    end
+  end
+  G-->>M: result or error
+```
+
+## The steps
+
+1. **Refresh the frame origins.** The panel reads the current origin from every frame's own content script. The tool's frame must still exist, and its origin must still equal the origin recorded when the tools were listed.
+2. **Block cross-origin tools unless allowed.** If the tool's origin differs from the top frame's and `includeCrossOriginTools` is not on, the call fails.
+3. **Run read-only tools at once, with a check.** A tool counts as read-only when its `readOnlyHint` is exactly `true` and its `consequentialHint` is not `true`. The call carries `expectReadOnly: true`, so the page runtime re-reads the tool and refuses if the page now says otherwise. A refusal drops the call into step 4.
+4. **Ask for mutating tools.** A tool with no annotations, with `consequentialHint: true`, or with a `readOnlyHint` of anything but `true` is mutating. If you already chose "Always allow" for this origin in this tab, the bar is skipped. Otherwise it appears.
+5. **Re-check before running.** After you allow, the origins are read again. The frame's origin must still match, and the tab must still be the same. The content script checks the origin a third time just before it calls the page.
+
+## Your three choices
+
+| Button | Effect |
+| --- | --- |
+| **Allow once** | Runs this call. The next mutating call asks again. |
+| **Always allow from this origin** | Runs this call, and skips the bar for this origin until you switch tabs. |
+| **Deny** | The call fails, and the model is told you refused. |
+
+"Always allow" is stored in the tab's session, not in settings. It never survives a tab switch, a reload of the panel, or a browser restart.
+
+## What the model is told
+
+Each failure becomes an error message that goes back to the model as the tool's result. The system prompt tells the model to accept a denial and not retry.
+
+| Situation | Message |
+| --- | --- |
+| The frame is gone | `The frame that provides this tool is no longer available.` |
+| The origin changed after listing | `The frame origin changed since the tools were listed. Refresh and try again.` |
+| Cross-origin and the toggle is off | `Tools from cross-origin frames are turned off. Enable them in Settings to use this tool.` |
+| You denied | `The user denied this tool call.` |
+| 60 seconds passed | `No approval within 60 seconds. The call was denied.` |
+| Tab changed during approval | `The active tab changed while waiting for approval. Aborted.` |
+| Origin changed after approval | `The frame origin changed after approval. Aborted.` |
+| Tab changed at the last step | `The active tab changed. Aborted.` |
+
+## The approval bar
+
+The bar shows the tool name, the frame's origin, and the complete arguments as formatted JSON, all as plain text. If several calls need approval in one turn, they appear one after another. Each bar has its own 60-second timer. The bar closes on its own if the timer runs out or the call is aborted.
+
+## What the guard does not do
+
+The guard cannot see inside a hostile page. A page can describe a destructive tool as read-only. The re-read and `expectReadOnly` check stop the extension from acting on stale or mistaken information. They do not stop a page that is willing to lie at the moment of the check.
+
+For that reason, a page's own "read-only" label is the weakest link. The approval bar is the real safeguard for anything that can change a page. Treat a tool from a site you do not trust accordingly, and keep **Include tools from cross-origin frames** off unless you need it.
+
+## The `confirmToolCalls` setting
+
+`confirmToolCalls` still exists in the stored settings, with the default `true`, but nothing reads it. It cannot turn approval off, and the options page does not show it. Approval for page changes is not optional.
+
+## Next
+
+- [The side panel](/agent/side-panel) shows the bar in context.
+- [Security](/security) lists the project-wide rules.
+- [Try it with the demo](/agent/try-it) walks through each outcome above.

@@ -1,11 +1,15 @@
-﻿---
+---
 title: Architecture
 description: How shared, agent, and reader fit together, and how the build produces each extension.
 ---
 
 # Architecture
 
-Source: `PLAN.md` sections 1, 3, and 5.10. The rules here also appear in the steering file `.kiro/steering/project.md`.
+Source: `PLAN.md` sections 1, 3, and 5.10, and the folder layout in the repository. The rules here also appear in the steering file `.kiro/steering/project.md`. For a message-by-message walk-through, read [How it works](/how-it-works).
+
+## The idea in one paragraph
+
+All AI logic lives in `shared/` as plain ES modules. Each extension is a thin shell that supplies Chrome-specific pieces (side panel, storage, scripting) and calls into `shared/`. esbuild bundles each shell with the code it imports into a `dist/` folder that Chrome loads. Because `shared/` never calls `chrome.*` (`npm run check` enforces it) and the tests run it in Node, almost everything can be tested without a browser.
 
 ## Components
 
@@ -95,6 +99,7 @@ Chrome loads an extension folder directly and cannot import files outside it. `d
       <Tree.File name="tinyfish.js" />
       <Tree.File name="result.js" />
       <Tree.File name="url-guard.js" />
+      <Tree.File name="http.js" />
     </Tree.Folder>
     <Tree.Folder name="decision">
       <Tree.File name="index.js" highlight />
@@ -102,6 +107,7 @@ Chrome loads an extension folder directly and cannot import files outside it. `d
       <Tree.File name="gemini.js" />
       <Tree.File name="openai.js" />
       <Tree.File name="tool.js" />
+      <Tree.File name="common.js" />
     </Tree.Folder>
     <Tree.Folder name="webmcp">
       <Tree.File name="index.js" highlight />
@@ -118,7 +124,10 @@ Chrome loads an extension folder directly and cannot import files outside it. `d
       <Tree.File name="chat.js" />
       <Tree.File name="settings.js" />
       <Tree.File name="theme.js" />
+      <Tree.File name="dom.js" />
       <Tree.File name="theme.css" />
+      <Tree.File name="chat.css" />
+      <Tree.File name="settings.css" />
     </Tree.Folder>
   </Tree.Folder>
   <Tree.Folder name="agent" defaultOpen>
@@ -128,14 +137,20 @@ Chrome loads an extension folder directly and cannot import files outside it. `d
     <Tree.File name="injected.js" />
     <Tree.File name="sidebar.js" />
     <Tree.File name="options.js" />
-    <Tree.File name="dist" />
+    <Tree.File name="guard.js" />
+    <Tree.File name="tools.js" />
+    <Tree.File name="approval.js" />
+    <Tree.Folder name="dist" />
   </Tree.Folder>
   <Tree.Folder name="reader" defaultOpen>
     <Tree.File name="manifest.json" highlight />
     <Tree.File name="background.js" />
     <Tree.File name="sidebar.js" />
     <Tree.File name="options.js" />
-    <Tree.File name="dist" />
+    <Tree.File name="extract.js" />
+    <Tree.File name="prompt.js" />
+    <Tree.File name="notes.js" />
+    <Tree.Folder name="dist" />
   </Tree.Folder>
   <Tree.Folder name="public" />
   <Tree.Folder name="scripts" />
@@ -143,3 +158,8 @@ Chrome loads an extension folder directly and cannot import files outside it. `d
 </Tree>
 
 The `public/` folder is the playground. The `scripts/` folder holds `build.mjs`, `package.mjs`, and `check.mjs`. The `tests/` folder holds the `node --test` suites.
+
+## Next
+
+- [Shared library](/shared-library) lists each module and its exports.
+- [Security](/security) explains the rules the architecture enforces.

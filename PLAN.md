@@ -221,8 +221,8 @@ Shared defaults (all apps):
 {
   llmProvider: "gemini",
   geminiApiKey: "", geminiModel: "<first GEMINI_MODELS entry>",
-  openaiApiKey: "", openaiBaseUrl: "https://api.openai.com/v1", openaiModel: "gpt-4o-mini",
-  customApiKey: "", customBaseUrl: "", customModel: "gpt-4o-mini",
+  openaiApiKey: "", openaiBaseUrl: "https://api.openai.com/v1", openaiModel: "gpt-6-luna",
+  customApiKey: "", customBaseUrl: "", customModel: "gpt-6-luna",
   theme: "aurora",
   webSearchEnabled: false,          // master include flag; false = no web tools at all
   webSearchProvider: "none",        // exactly one: "none" | "tavily" | "firecrawl" | "tinyfish"
@@ -230,7 +230,7 @@ Shared defaults (all apps):
   decisionProvider: "none",         // exactly one: "none" | "jev" | "gemini" | "openai"
   jevApiKey: "", jevDecisionModel: "jev-1.14",
   decisionGeminiModel: "<first GEMINI_MODELS entry>",
-  decisionOpenaiModel: "gpt-4o-mini",
+  decisionOpenaiModel: "gpt-6-luna",
   decisionAsTool: false,            // expose the active decision model to the text LLM
   maxWebResults: 5
 }

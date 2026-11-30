@@ -1,0 +1,86 @@
+---
+title: Quickstart
+description: Go from a fresh clone to a working agent and reader in about ten minutes.
+---
+
+# Quickstart
+
+Source: `README.md` "Set up in about five minutes", `package.json` scripts, and the demo pages in `public/`.
+
+This page takes you from a clone to one working conversation in each extension. It skips the explanations. Each step links to the page that has them.
+
+## What you need
+
+- Google Chrome 116 or later.
+- Node.js 21 or later. Development used Node 22.
+- An API key for one language model: Gemini, OpenAI, or any OpenAI-compatible endpoint.
+
+## 1. Get the code running
+
+```bash
+git clone https://github.com/AmritSDutta/ai-neev-kit.git
+cd ai-neev-kit
+npm install
+npm run build
+npm test
+npm start
+```
+
+| Step | Result |
+| --- | --- |
+| `npm install` | Installs `esbuild`, the only dependency. |
+| `npm run build` | Writes `agent/dist/` and `reader/dist/`. Chrome cannot load the extensions until this has run. |
+| `npm test` | Runs every test with no network and no key. |
+| `npm start` | Serves the demo pages at `http://127.0.0.1:8000`. Leave it running. |
+
+On Windows PowerShell, `npm` can fail with "running scripts is disabled on this system". Use `npm.cmd` instead, for example `npm.cmd run build`. See [Troubleshooting](/troubleshooting).
+
+## 2. Load both extensions
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked** and select the `agent` folder.
+3. Choose **Load unpacked** again and select the `reader` folder.
+
+Pin both icons to the toolbar so they are easy to find.
+
+## 3. Add a key
+
+Each extension keeps its own settings, so repeat this in both.
+
+1. Click the extension's toolbar icon to open the side panel.
+2. Choose **Settings**.
+3. Under **Language model**, pick a provider, enter its key, and choose a model.
+4. Choose **Test connection**. A line with the provider, `OK`, and a latency means the key works.
+5. Choose **Save**.
+
+Your key is encrypted before it is stored. See [Settings](/settings).
+
+## 4. Try the agent
+
+1. Open `http://127.0.0.1:8000/agent-demo.html`.
+2. Click the agent icon. The side panel lists six page tools, each with its origin. Three carry a **read-only** badge.
+3. Ask: `Search the catalog for tents.` A read-only tool runs with no prompt.
+4. Ask: `Add a note saying hello.` An approval bar shows the tool, its origin, and its arguments. Choose **Deny** and confirm the page did not change. Ask again and choose **Allow once**.
+
+The six tools are `get_page_info`, `list_notes`, and `search_catalog` (read-only), and `append_note`, `set_theme`, and `increment_counter` (they change the page). See [Agent](/agent/overview) for how approval works.
+
+## 5. Try the reader
+
+1. Open `http://127.0.0.1:8000/reader-demo.html`.
+2. Click the reader icon. This lets the reader see this one tab.
+3. Ask a question about the article. The answer cites page sections as `[p1]` and says so when the page has no answer.
+4. Select a sentence on the page and ask about it. Turn off **Include my selection** under **Page context** and ask again to see the difference.
+5. Choose **Save note** under an answer. Your ten most recent notes appear below the chat.
+
+After you switch to another tab, click the reader icon again. Chrome grants page access one tab at a time. See [Reader](/reader/overview).
+
+## 6. Optional: add web search and a decision model
+
+- **Web search.** In Settings, turn on **Enable web search tools**, choose one of Tavily, Firecrawl, or TinyFish, and enter that provider's key. The model can then search and fetch pages. See [Web research](/web-research).
+- **Decision model.** Choose Jev, Gemini, or OpenAI. It returns yes/no, a choice, or a score, never free text. See [Decision models](/decision-models).
+
+## Next
+
+- Not working? See [Troubleshooting](/troubleshooting).
+- New to the terms? See [Concepts](/concepts).
+- Want the story of one message? See [How it works](/how-it-works).

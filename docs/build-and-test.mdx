@@ -5,7 +5,12 @@ description: The npm scripts for building, testing, checking, and packaging the 
 
 # Build and test
 
-Source: `PLAN.md` sections 4 and 9. The scripts are in `package.json` and `scripts/`. `npm install` needs network access to fetch `esbuild`.
+Source: `PLAN.md` sections 4 and 9, and `DECISIONS.md`. The scripts are in `package.json` and `scripts/`. `npm install` needs network access to fetch `esbuild`.
+
+## Before you run anything
+
+- **Node.js 21 or later.** `npm test` runs `node --test "tests/**/*.test.mjs"`. Node expands that glob from version 21. The form in `PLAN.md`, `node --test tests/`, fails on Node 22. Development used Node 22.18.
+- **Windows PowerShell.** If `npm` fails with "running scripts is disabled on this system", call `npm.cmd` instead (for example `npm.cmd run build`), or use Command Prompt.
 
 ## Commands
 
@@ -27,10 +32,26 @@ From a fresh clone, these three commands must succeed in order:
 npm install && npm run build && npm test
 ```
 
+A passing run prints `agent: bundled 5 entries` and `reader: bundled 3 entries` from the build, then `# fail 0` from the tests. On Windows without Developer Mode, one test reports as skipped because the account cannot create symlinks. See [Testing](/testing).
+
 ## Build output is not committed
 
 `agent/dist/`, `reader/dist/`, and `dist-packages/` are gitignored. Run `npm run build` after cloning and after any change under `shared/`, `agent/`, or `reader/`. The Kiro hook `.kiro/hooks/build.json` runs the build when you save a file under `shared/`. The test `E2E-6 build output` fails when a file a manifest or page refers to is missing, so run the build before `npm test`.
 
+## What `npm run package` produces
+
+| File | Contents |
+| --- | --- |
+| `dist-packages/agent-v1.0.0.zip` | The agent manifest, pages, and bundled files, with `manifest.json` at the root |
+| `dist-packages/reader-v1.0.0.zip` | The same for the reader |
+
+The version comes from `package.json`. The zip writer is part of `scripts/package.mjs` and uses only `node:zlib`, so the build adds no dependency. Output is deterministic: file names are sorted and timestamps are fixed. See [Installation](/installation) for loading a packaged build.
+
 ## Milestone checkpoints
 
 The spec runs `npm test` at the end of every milestone. See [Testing](/testing) for what the suites cover.
+
+## Next
+
+- [Quickstart](/quickstart) loads the built extensions in Chrome.
+- [Troubleshooting](/troubleshooting) covers build and test failures.

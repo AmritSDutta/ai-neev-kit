@@ -1,0 +1,151 @@
+---
+title: How it works
+description: Follow one message through the agent and through the reader, step by step.
+---
+
+# How it works
+
+Source: `PLAN.md` sections 5.3 to 5.10, 6.2, and 7.2. The code is in `shared/llm/providers.js`, `agent/sidebar.js`, `agent/guard.js`, and `reader/sidebar.js`. Terms are defined in [Concepts](/concepts).
+
+## The chat loop
+
+Both extensions use one function, `sendChat`, in `shared/llm/providers.js`. It sends your message and a list of tools to the model. If the model asks for a tool, `sendChat` runs it through a callback the app supplies, sends the result back, and asks the model again.
+
+```mermaid
+flowchart TD
+  Send["Send message, history, and tool list"]
+  Model["Model replies"]
+  Asked{"Did it ask for tools?"}
+  Run["App runs each tool"]
+  Cap{"Fewer than 8 steps so far?"}
+  Done["Return text and token usage"]
+  Stop["Return text ending with Stopped after 8 tool steps"]
+  Send --> Model
+  Model --> Asked
+  Asked -->|no| Done
+  Asked -->|yes| Cap
+  Cap -->|yes| Run
+  Cap -->|no| Stop
+  Run --> Model
+```
+
+Three details matter.
+
+- **The app decides what a tool call means.** `sendChat` hands the original tool object to `executeTool`. It never parses a name to find out where a tool lives.
+- **A failure goes back to the model.** If a tool throws, or the model names a tool that does not exist, the model receives `{ error }` and can try something else.
+- **Results are capped.** Anything over 32,000 characters is cut and marked `[truncated N chars]` before the model sees it.
+
+## One agent message
+
+You type: `Add a note saying hello.` on a page that registers `append_note`.
+
+```mermaid
+flowchart TD
+  A["You send a message"]
+  B["Panel builds one tool list: page tools, web tools, decision tool"]
+  C["List is capped at 20 tools and 40,000 characters"]
+  D["Model asks to call append_note"]
+  E["guardedExecute refreshes frame origins"]
+  F{"Read-only and verified?"}
+  G["Approval bar: tool, origin, arguments"]
+  H{"Your choice"}
+  I["Origin checked again, then the page runs the tool"]
+  J["Model gets an error: denied"]
+  K["Model writes the final reply"]
+  A --> B
+  B --> C
+  C --> D
+  D --> E
+  E --> F
+  F -->|yes| I
+  F -->|no| G
+  G --> H
+  H -->|allow| I
+  H -->|deny or 60 s| J
+  I --> K
+  J --> K
+```
+
+1. **Tool list.** The panel gathers page tools from every frame of the active tab, adds the active web provider's tools and `builtin_decide` when they are enabled, and applies the caps from [Limits and timeouts](/limits).
+2. **Routing.** A `builtin_` web tool goes to the web registry. `builtin_decide` goes to the decision module. Any other name goes to the page, through the bridge.
+3. **Guard.** Every model-requested page call goes through `guardedExecute`. A read-only tool runs only if the page's own runtime confirms the flag at execution time. Everything else needs your approval. See [Agent](/agent/overview) for the eight guard steps.
+4. **Result.** The page's answer returns through the bridge as plain JSON. The panel shows a tool card, and the model continues.
+
+A web search or a decision call in the same message follows the same loop but skips approval. Those tools are read-only and counted against a per-turn budget.
+
+## How a page tool reaches the page
+
+A page's own JavaScript cannot be called directly from an extension. The call crosses three boundaries.
+
+```mermaid
+flowchart TD
+  SP["Side panel"]
+  BG["Service worker"]
+  CS["Content script - isolated world"]
+  IN["injected.js - page world"]
+  PG["Page tool via document.modelContext"]
+  SP -->|"chrome.tabs.sendMessage"| CS
+  CS -->|"window.postMessage"| IN
+  IN -->|"execute"| PG
+  PG -->|"plain JSON result"| IN
+  IN -->|"window.postMessage"| CS
+  CS -->|"response"| SP
+  BG -.->|"badge and bridge setup"| CS
+```
+
+Each step is checked. The content client matches replies to requests by ID and ignores messages whose `event.source` is not its own window. A request times out after 8 seconds for a list and 20 seconds for an execute. See [WebMCP](/webmcp).
+
+## One reader message
+
+You open an article, click the reader icon, and ask: `What does the author recommend?`
+
+```mermaid
+flowchart TD
+  A["Click icon grants activeTab for this tab"]
+  B["extractPage reads the article"]
+  C{"Routing on and decision model ready?"}
+  D["Decision model picks page, web, or both"]
+  E["Prompt: numbered sections p1, p2, and your selection"]
+  F["Model answers, optionally calling the active web tool"]
+  G["Reply with citations, source chips, token badge"]
+  H["Save note stores the answer"]
+  A --> B
+  B --> C
+  C -->|yes| D
+  C -->|no| E
+  D --> E
+  E --> F
+  F --> G
+  G -.-> H
+```
+
+1. **Snapshot.** `extractPage` runs inside the page through `chrome.scripting.executeScript`. It drops scripts, navigation, footers, and asides, prefers `article` or `main`, collapses whitespace, and caps the text at 40,000 characters. It reads the page and never edits it.
+2. **Routing (optional).** If the **Route with decision model** toggle is on and a decision provider is ready, a `choice` question asks whether the answer lives on the page, on the web, or in both. The answer is shown as a chip and added to the system prompt as a hint.
+3. **Prompt.** The text is split into sections of about 1,200 characters, numbered `[p1]`, `[p2]`, and so on. Your selection, if included, is `[selection]`. The prompt marks all of it as untrusted data.
+4. **Answer.** The model can call the active web provider's tools. It cites page sections by number and web results by URL, and says so when neither has the answer.
+5. **Notes.** **Save note** stores `{ title, url, answer, createdAt }` locally. The list shows the ten most recent.
+
+The reader has no page tools, no approval bar, and no content scripts. It cannot change a page even if a model asks.
+
+## Where your key goes
+
+```mermaid
+flowchart TD
+  A["You type a key in Settings"]
+  B["Vault encrypts it with AES-GCM-256"]
+  C["chrome.storage.local holds enc:v1 text only"]
+  D["Request is built in memory with the decrypted key"]
+  E["Key travels only in its documented header"]
+  A --> B
+  B --> C
+  C --> D
+  D --> E
+```
+
+The decrypted key exists in memory while a request is built. It is never put in a URL, a log line, a tool card, or an error. If a provider echoes it back, the error shows `[redacted]`. See [Security](/security) and [Settings](/settings).
+
+## Next
+
+- Read the full guard rules in [Agent](/agent/overview).
+- See how extraction and prompts work in [Reader](/reader/overview).
+- Check any number in [Limits and timeouts](/limits).

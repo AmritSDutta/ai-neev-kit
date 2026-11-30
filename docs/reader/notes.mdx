@@ -1,0 +1,58 @@
+---
+title: Saved notes
+description: What a saved note holds, how many are kept, where they are stored, and the privacy trade-off.
+---
+
+# Saved notes
+
+Source: `reader/notes.js`, `reader/notes-view.js`, and `reader/sidebar.js`.
+
+A note is an answer you chose to keep, together with the page it came from.
+
+## Save a note
+
+1. Ask a question and wait for the answer.
+2. Choose **Save note** under the answer.
+3. The button changes to **Saved**, and the note appears in the **Saved notes** list.
+
+A failed save shows `Could not save: …` on the button, and you can try again. An empty answer is never saved.
+
+## What a note holds
+
+| Field | Contents | Limit |
+| --- | --- | --- |
+| `title` | The page title at the time | 300 characters |
+| `url` | The page address | 2,000 characters |
+| `answer` | The reader's reply, as text | 20,000 characters |
+| `createdAt` | A timestamp in ISO 8601 form | none |
+
+Your question is not stored, only the answer.
+
+## The notes list
+
+The list below the chat shows the 10 most recent notes, newest first. Each is a collapsed row with the title (or the address, if the title is empty), the save timestamp, and the first 140 characters of the answer. Open a row to see the page address and the full answer. All values are shown as plain text.
+
+An empty list reads `No saved notes yet. Use Save note under an answer.`
+
+## How many are kept
+
+The reader stores up to 100 notes. Saving the 101st removes the oldest. Only the newest 10 are shown, so the rest are stored but not reachable in the panel.
+
+## Where they are stored
+
+Notes live in `chrome.storage.local` under the key `readerNotes`, on your device. The reader sends them nowhere.
+
+Notes are not encrypted. Only API keys go through the vault. Anything in a saved answer is readable by anyone with access to your Chrome profile. Do not save answers that quote sensitive pages if that matters to you.
+
+Notes are not tied to a tab. They stay when you switch tabs or close the panel. Removing the extension, or clearing its storage in Chrome, deletes them.
+
+## What is not there
+
+- No export, search, edit, or delete control. The list is a view of the last 10.
+- No sync between devices.
+- No link back to the exact section of the page that was cited.
+
+## Next
+
+- [Reader settings](/reader/settings) lists the other data the reader stores.
+- [Security](/security) explains how keys are protected.

@@ -1,0 +1,102 @@
+---
+title: The side panel
+description: Every control, status message, and per-tab behavior in the agent side panel.
+---
+
+# The side panel
+
+Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/tool-list.js`, `agent/approval.js`, and `agent/tab-session.js`.
+
+Click the agent's toolbar icon to open the panel. It stays open as you browse and follows the active tab.
+
+## Layout
+
+| Area | Contents |
+| --- | --- |
+| Header | The title, a status line, a **Refresh tools** button, and a **Settings** button |
+| Tools | A collapsible list headed `Page tools (N)` |
+| Chat | Your messages, replies, tool cards, and a text box |
+| Approval bar | Appears in the panel only when a tool needs your answer |
+
+## The status line
+
+| Text | Meaning |
+| --- | --- |
+| `Looking for page tools…` | The panel is asking each frame for its tools. |
+| `Tab origin: https://example.com` | The top frame's origin. The listed tools come from it. |
+| `Tab origin unknown.` | The top frame did not answer. |
+| `No active tab.` | There is no tab to work with. |
+| `Could not list tools: …` | Listing failed. The reason follows. |
+
+## The tools list
+
+Each tool is a collapsed row. The row shows the tool name, an origin badge, and either a green `read-only` badge or an amber `can change the page` badge. Open a row to see:
+
+- **Description.** Shown as plain text, exactly as the page wrote it.
+- **Annotations.** `readOnlyHint` and `consequentialHint`, each shown as `true` or `false`. Only an exact `true` counts.
+- **Input schema.** The JSON schema, cut to 8,000 characters for display.
+- **Run manually.** A text box prefilled with a template built from the schema, and an **Execute** button.
+
+### Manual execute
+
+Manual execution calls the page tool directly and shows the result below the button. It does not go through the approval bar, because you chose that exact call yourself.
+
+- The arguments must be a JSON object. Anything else shows `Invalid arguments: …` and nothing is sent.
+- The result is pretty-printed and cut to 20,000 characters.
+- A failure shows `Error: …` in red.
+
+### When the list is empty
+
+The panel explains why instead of showing a blank space.
+
+| Message | Meaning |
+| --- | --- |
+| `This page has not registered any tools.` | The page loaded, but registered none. |
+| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Try **Refresh tools** after the page loads. |
+| `N tools from cross-origin frames are hidden. Turn them on in Settings.` | Frames from other origins offered tools, and the toggle is off. |
+
+## The chat
+
+- Enter sends, and Shift+Enter adds a line.
+- While a turn runs, the send button is disabled and a thinking indicator shows.
+- Each page tool call appears as a card with the tool name, an origin badge, and a read-only or `can change the page` badge. Web and decision calls show `built-in` and `read-only`. Cards open to show arguments and results.
+- Each reply ends with a token badge such as `15 total · 10 in · 5 out`, plus the model name.
+- A message sent while a turn is still running is ignored. Wait for the reply.
+
+If no model is set up, the panel replies `Set up a language model first: open Settings and add an API key.`
+
+## The approval bar
+
+When the model asks for a tool that can change the page, the bar shows:
+
+- `This tool can change the page. Allow it?`
+- **Tool**, **From** (the frame's origin), and **Arguments** (the full JSON).
+- Three buttons: **Allow once**, **Always allow from this origin**, and **Deny**. Deny has the keyboard focus, so pressing Enter denies.
+
+If you do nothing for 60 seconds, the call is denied and the bar closes. Several requests in one turn appear one at a time. The rules behind it are in [Approval and the guard](/agent/approval).
+
+## Per-tab behavior
+
+The agent keeps a separate session for each tab you work in, and clears it when you switch.
+
+| State | What happens on a tab switch |
+| --- | --- |
+| Chat history | Cleared. The chat window is emptied. |
+| Page tool list | Cleared, then rebuilt for the new tab. |
+| "Always allow" origins | Forgotten. |
+| A turn in progress | Its tool calls fail with `The active tab changed during this turn.` |
+
+The history sent to the model holds at most 30 entries, which is 15 exchanges. Older entries drop off.
+
+## When the panel refreshes tools
+
+- You open the panel or switch tabs.
+- The current tab finishes loading or changes URL.
+- The page announces that its tools changed.
+- You change settings.
+- You press **Refresh tools**.
+
+## Next
+
+- [Approval and the guard](/agent/approval) explains the buttons in the approval bar.
+- [Tools, routing, and the prompt](/agent/tools-and-prompt) explains what the model can call.

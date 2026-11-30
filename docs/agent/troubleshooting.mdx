@@ -1,0 +1,77 @@
+---
+title: Agent troubleshooting
+description: Symptoms, causes, and fixes for the agent extension, grouped by where the problem shows up.
+---
+
+# Agent troubleshooting
+
+Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/frames.js`, and `agent/tools.js`. The messages below are the ones the code produces. For build and provider problems, see [Troubleshooting](/troubleshooting).
+
+## Loading the extension
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Chrome says `Could not load javascript` | `agent/dist/` has not been built | Run `npm run build`, then choose **Reload** on the extension card. |
+| Chrome cannot find `manifest.json` | You selected `agent/dist` | Select the `agent` folder. |
+| An edit has no effect | The extension runs the bundled copy | Run `npm run build` and reload the extension. |
+| The side panel does not open | The icon is hidden in the toolbar menu | Pin the extension, then click it. |
+
+## No tools, or the wrong tools
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `This page has not registered any tools.` | The page offers none, or loaded before the extension | Reload the tab. For the demo, open `http://127.0.0.1:8000/agent-demo.html`. |
+| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Pages such as `chrome://` and the Web Store refuse content scripts. | Use a normal `http`, `https`, or `file` page and press **Refresh tools**. |
+| The badge is blank but the panel lists tools | The badge updates on a short delay, and clears on navigation | Wait a second, or reload the tab. |
+| `N tools from cross-origin frames are hidden.` | An embedded frame from another origin registered tools | Turn on **Include tools from cross-origin frames** in Settings, if you trust that site. |
+| A tool vanished after the page changed | The page removed it, or its description changed | Press **Refresh tools**. The list follows the page. |
+| The tab was open before you installed the agent | Content scripts did not load there | Reload the tab. |
+
+## Approval
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| The approval bar never appears for a change | The tool is marked read-only by the page, and the runtime confirmed it, or you chose "Always allow" earlier in this tab | This is intended. Switch tabs to clear "Always allow". |
+| A read-only tool asks for approval | The page runtime could not confirm `readOnlyHint` is exactly `true` | This is intended. Approve it, or fix the page's annotations. |
+| `The user denied this tool call.` | You chose Deny | Ask again and choose **Allow once**. |
+| `No approval within 60 seconds. The call was denied.` | The bar sat unanswered | Ask again, and answer within a minute. |
+| `The active tab changed while waiting for approval. Aborted.` | You switched tabs with the bar open | Stay on the tab, or ask again after switching back. |
+| `The frame origin changed since the tools were listed. Refresh and try again.` | The page navigated, or a frame was replaced | Press **Refresh tools** and ask again. |
+| `The frame that provides this tool is no longer available.` | The frame closed | Press **Refresh tools**. |
+| `Tools from cross-origin frames are turned off. Enable them in Settings to use this tool.` | The model called a tool from another origin | Enable the toggle, or use a tool from the page itself. |
+
+## Chat and models
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Set up a language model first: open Settings and add an API key.` | No key for the selected provider | Open Settings, enter the key, and save. |
+| `There is no active tab to work with.` | The panel has no tab, for example in a detached window | Click a normal browser tab. |
+| `The active tab changed during this turn.` | You switched tabs while the model was working | Ask again on the tab you want. |
+| The model never uses a page tool | The tool list is empty, or the page's descriptions are unclear | Check the **Page tools** list. Ask in terms of what the tool does. |
+| `[Stopped after 8 tool steps.]` | The model kept asking for tools | Rephrase the request so it needs fewer steps. |
+| A web tool is missing | Web search is off, no provider is chosen, or the key is empty | See [Web research](/web-research). All three must hold. |
+| `Built-in web tool budget exceeded for this turn.` | More than 10 web calls, or 60,000 characters, in one message | Ask a narrower question. |
+
+## Manual execute
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Invalid arguments: …` | The text is not a JSON object | Fix the JSON. Arrays and strings are not accepted. |
+| `Error: WebMCP execute request timed out after 20 s.` | The page tool took too long | Check the page. The tool may be waiting for input. |
+| `Error: The frame origin changed. Aborted.` | The frame navigated after listing | Press **Refresh tools**. |
+
+## Where to look
+
+Errors show up in different consoles.
+
+| What failed | Open |
+| --- | --- |
+| The side panel | Right-click the panel and choose **Inspect** |
+| The options page | DevTools on the options tab |
+| The service worker and badge | The **service worker** link on the extension card in `chrome://extensions` |
+| The page and `injected.js` | DevTools on the page itself |
+
+## Next
+
+- [The side panel](/agent/side-panel) explains each status message.
+- [Approval and the guard](/agent/approval) explains each approval error.

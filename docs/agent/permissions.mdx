@@ -1,0 +1,78 @@
+---
+title: Permissions and install
+description: Every permission, content script, and policy in the agent manifest, and why each one is there.
+---
+
+# Permissions and install
+
+Source: `agent/manifest.json` and `agent/background.js`. For the build and load steps, see [Installation](/installation).
+
+## Install it
+
+```bash
+npm install
+npm run build
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the `agent` folder. The manifest is `agent/manifest.json`. It points at bundled files in `agent/dist/`, so the extension will not load until the build has run.
+
+## The manifest at a glance
+
+| Key | Value |
+| --- | --- |
+| `manifest_version` | `3` |
+| `minimum_chrome_version` | `116` |
+| `permissions` | `sidePanel`, `scripting`, `webNavigation`, `storage` |
+| `host_permissions` | `<all_urls>` |
+| `action` | `default_title` only. There is no popup. |
+| `background` | `dist/background.js`, a module service worker |
+| `side_panel` | `sidebar.html` |
+| `options_ui` | `options.html`, opened in its own tab |
+
+## Why each permission is there
+
+| Permission | Used for |
+| --- | --- |
+| `sidePanel` | Shows the chat and tools list beside the page. The toolbar icon opens it. |
+| `scripting` | Injects the page bridge into tabs that were already open when you installed or updated the extension. |
+| `webNavigation` | Lists every frame in a tab, so the panel can ask each frame for its tools. |
+| `storage` | Saves settings and encrypted keys in `chrome.storage.local`. |
+| `<all_urls>` | Lets the content scripts run on any site, and lets the panel message any frame. The agent cannot know in advance which site will offer tools. |
+
+The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `PLAN.md` does not list it, and `DECISIONS.md` records the addition.
+
+## Content scripts
+
+The agent registers two scripts, both on every URL, in every frame, at `document_start`. Both also run in `about:blank` frames.
+
+| Script | World | Job |
+| --- | --- | --- |
+| `dist/content.js` | Isolated | Talks to the extension. Wraps the shared content client. |
+| `dist/injected.js` | MAIN (the page's own world) | Installs the shared page runtime, so it can see `document.modelContext`. Uses no extension API. |
+
+The two worlds cannot share objects, so they exchange plain messages. See [How the agent is built](/agent/internals).
+
+## Pages that were open before you installed
+
+Content scripts only load on pages that open after installation. So the service worker, on install or update, goes through every open tab whose URL starts with `http`, `https`, or `file`. It injects both scripts into all frames, then refreshes the badge. Pages that refuse injection, such as the Chrome Web Store, are skipped quietly.
+
+If a tab was open before an install and still shows no tools, reload that tab.
+
+## Content Security Policy
+
+```text
+script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'
+```
+
+Extension pages load only their own scripts and styles. They allow no inline script, no inline `style=`, no frames, and no remote resources. See [Security](/security).
+
+## What the agent does not request
+
+- No `tabs` permission. The agent can read tab URLs only because of `<all_urls>`, and it uses them just to skip pages that refuse injection.
+- No `web_accessible_resources`. Pages cannot load the extension's files.
+- No network permission beyond `<all_urls>`. API calls go only to the provider you select.
+
+## Next
+
+- Read [How the agent is built](/agent/internals) for the message path between worlds.
+- Read [Security](/security) for the rules the permissions support.

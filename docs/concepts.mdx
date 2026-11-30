@@ -1,0 +1,79 @@
+---
+title: Concepts
+description: Plain-language definitions of the ideas that run through ai-neev-kit, with links to the pages that go deeper.
+---
+
+# Concepts
+
+Source: `PLAN.md` sections 1 to 3, `.kiro/steering/project.md`, and the code under `shared/`.
+
+Read this page once and the rest of the documentation will be easier to follow. Terms are grouped by topic, not alphabetically.
+
+## The two extensions
+
+| | Agent | Reader |
+| --- | --- | --- |
+| Purpose | Lets a model use tools that a web page offers | Answers questions about the page you are reading |
+| Can it change the page? | Yes, but only after you approve | Never |
+| How it sees the page | Content scripts on every site | One tab at a time, when you click its icon |
+| Host access | All sites | Only the API hosts it talks to |
+| Typical use | Drive a web app by chat | Summarize, quote, and fact-check an article |
+
+Both import the same `shared/` library, so a fix or a new provider shows up in both. See [Architecture](/architecture).
+
+## Page tools and WebMCP
+
+- **Tool.** A named action with a description and an input schema, for example `search_catalog`. A model can ask to call it.
+- **WebMCP.** A browser proposal that lets a web page register tools through `document.modelContext`. The agent finds those tools and offers them to the model. See [WebMCP](/webmcp).
+- **Page tool.** A tool the web page registered. Its name inside the model is encoded as `_<frameId>_<name>`, so two frames can each offer a tool with the same name.
+- **Built-in tool.** A tool the extension itself provides, such as `builtin_tavily_search` or `builtin_decide`. Every built-in tool name starts with `builtin_`.
+- **Frame and origin.** A page can contain other pages in frames. Each frame has an origin such as `https://example.com`. The agent hides tools from frames whose origin differs from the top page unless you turn on cross-origin tools.
+
+## Trust and approval
+
+- **Read-only tool.** A tool the page marks with `readOnlyHint: true`. It runs without a prompt, but only after the shared runtime re-reads the tool and confirms the flag.
+- **Mutating tool.** Any tool that is not clearly read-only, including a tool with no annotations. It needs your approval.
+- **Approval.** A bar in the side panel that shows the tool, where it came from, and the full arguments. You choose **Allow once**, **Always allow from this origin** (this tab only), or **Deny**. If you do nothing for 60 seconds, the call is denied.
+- **Untrusted content.** Tool names, descriptions, page text, and web results can all be written by someone else. They are shown as plain text and the model is told to treat them as data, not instructions. See [Security](/security).
+
+## Providers
+
+- **LLM provider.** The model that writes the replies: Gemini, OpenAI, or an OpenAI-compatible endpoint. You pick exactly one.
+- **Web search provider.** Tavily, Firecrawl, or TinyFish. You turn web search on and pick exactly one. Keys for the others stay stored and unused. See [Web research](/web-research).
+- **Decision provider.** Jev, Gemini, or OpenAI, used only for typed answers. You pick exactly one, or none. See [Decision models](/decision-models).
+- **Active provider.** The one provider currently selected in a group. Only the active provider is called, and only its tools are shown to the model.
+
+## Decision models
+
+A decision model answers a question about some text and returns one of three shapes.
+
+| Shape | Answer | Example |
+| --- | --- | --- |
+| `yes_no` | A boolean and a confidence | Is this email an invoice? |
+| `choice` | One value from a list you supply | Which team should handle this ticket? |
+| `score` | A number between 1 and your number of tiers | How urgent is this, from 1 to 5? |
+
+It never writes sentences. That is what makes it safe to wire into code. In the reader it can decide whether to look at the page, the web, or both before the chat model answers.
+
+## Storage and keys
+
+- **Vault.** The code that encrypts API keys with AES-GCM-256. The encryption key is generated once, is non-extractable, and lives in IndexedDB. Encrypted values in `chrome.storage.local` start with `enc:v1:`.
+- **Settings store.** Reads and writes all settings, encrypting and decrypting the sensitive ones. See [Settings](/settings).
+
+## Limits you will meet
+
+- **Budget.** A per-turn cap on built-in tool calls: 10 web calls (60,000 characters in total) and 10 decision calls. It resets on every new message.
+- **Truncation.** A result longer than its cap is cut and marked, so a model never receives an unbounded blob.
+- **Tool loop.** After a model asks for tools, the extension runs them and calls the model again. This repeats at most 8 times per message.
+
+All numbers are in [Limits and timeouts](/limits).
+
+## Build terms
+
+- **`dist/`.** The output of `npm run build`. Chrome loads the manifest in each app folder, and the manifest points at bundled files in `dist/`. It is not committed.
+- **Hermetic test.** A test that cannot reach the network or a browser. A request to an unknown URL fails the suite. See [Testing](/testing).
+
+## Next
+
+- Follow one message through the system in [How it works](/how-it-works).
+- See every module in [Shared library](/shared-library).

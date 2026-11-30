@@ -5,18 +5,22 @@ description: The modules in shared/ and what each one exports.
 
 # Shared library
 
-Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The full contracts are on the linked pages.
+Source: `PLAN.md` sections 5.1 to 5.10 and the files under `shared/`. This page lists the public surface. The full contracts are on the linked pages. If you are new to the terms, read [Concepts](/concepts) first.
+
+## How to read this page
+
+Start with the module table to find the folder you need. The key functions below it are the ones apps call. Everything else is an internal helper. `http.js` is the shared HTTP helper (timeout, one retry, key redaction) used by web research and by the decision adapters, and `common.js` holds the question validation the three decision adapters share.
 
 ## Modules
 
 | Folder | Modules | Purpose |
 | --- | --- | --- |
 | `shared/llm/` | `providers.js`, `schema.js`, `prompt.js` | Gemini and OpenAI-compatible chat, the tool loop, tool declaration caps, and base system instructions. |
-| `shared/web/` | `registry.js`, `tavily.js`, `firecrawl.js`, `tinyfish.js`, `result.js`, `url-guard.js` | Web research with one active provider. See [Web research](/web-research). |
-| `shared/decision/` | `index.js`, `jev.js`, `gemini.js`, `openai.js`, `tool.js` | Typed decisions with one active provider. See [Decision models](/decision-models). |
+| `shared/web/` | `registry.js`, `tavily.js`, `firecrawl.js`, `tinyfish.js`, `result.js`, `url-guard.js`, `http.js` | Web research with one active provider. See [Web research](/web-research). |
+| `shared/decision/` | `index.js`, `jev.js`, `gemini.js`, `openai.js`, `tool.js`, `common.js` | Typed decisions with one active provider. See [Decision models](/decision-models). |
 | `shared/webmcp/` | `index.js`, `protocol.js`, `tool-model.js`, `page-runtime.js`, `content-client.js` | Page tool discovery and guarded execution. See [WebMCP](/webmcp). |
 | `shared/data/` | `crypto.js`, `settings.js` | AES-GCM vault and the settings store. See [Settings](/settings). |
-| `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `theme.css` | Chat window, settings panel, themes, and shared styles. |
+| `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `dom.js`, `theme.css`, `chat.css`, `settings.css` | Chat window, settings panel, themes, a small DOM helper, and shared styles. |
 
 ## Key functions
 
@@ -57,3 +61,9 @@ Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The 
 - Every value from a page, a bridge, or a web API is rendered with `textContent`, never `innerHTML`.
 - Every network call has a timeout, and every tool result has a size cap. See [Limits and timeouts](/limits).
 - Keys never appear in a URL, an error, a log, or a committed file.
+
+## Next
+
+- [How it works](/how-it-works) shows these modules working together.
+- [Settings](/settings) covers the store, vault, and panel.
+- [Limits and timeouts](/limits) lists every cap the modules enforce.

@@ -1,0 +1,69 @@
+---
+title: Agent settings
+description: The agent's options page, its own toggles and defaults, and how settings reach the side panel.
+---
+
+# Agent settings
+
+Source: `agent/options.js`, `agent/store.js`, `agent/options.html`, and `shared/ui/settings.js`. The shared fields are described on [Settings](/settings).
+
+## Open the page
+
+Click **Settings** in the side panel, or open the extension's options from `chrome://extensions`. The page opens in its own tab, titled `ai-neev-kit agent settings`.
+
+## What is on it
+
+The page is the shared settings panel with one agent-specific toggle. All sections save together with one **Save** button.
+
+| Section | What you set |
+| --- | --- |
+| Language model | Provider (Gemini, OpenAI, or OpenAI-compatible), model, key, and base URL where needed. Theme and the toggle below it. |
+| Web search | A master switch, one provider, that provider's key, and results per search. |
+| Decision model | One provider (Jev, Gemini, or OpenAI) and whether to expose it to the model as a tool. |
+
+A notice at the top says that keys are encrypted on this device and sent only to the provider you select, and that you approve each page change before it runs.
+
+## The agent's toggle
+
+| Label | Key | Default | Effect |
+| --- | --- | --- | --- |
+| Include tools from cross-origin frames | `includeCrossOriginTools` | Off | When off, tools from frames whose origin differs from the top frame are hidden in the list, left out of the model's tool list, and refused if called. When on, they are listed and go through the same approval flow. |
+
+Turn it on only for pages you trust. An embedded frame from another site can register tools too.
+
+`confirmToolCalls` also exists in the stored data, defaulting to `true`. It has no effect and no control. See [Approval and the guard](/agent/approval).
+
+## Defaults that matter here
+
+| Key | Default |
+| --- | --- |
+| `llmProvider` | `gemini` |
+| `theme` | `aurora` |
+| `webSearchEnabled` | `false` |
+| `webSearchProvider` | `none` |
+| `decisionProvider` | `none` |
+| `decisionAsTool` | `false` |
+| `includeCrossOriginTools` | `false` |
+
+The full table is on [Settings](/settings).
+
+## Where keys live
+
+The agent has its own encrypted store. Its vault is named `ai_neev_kit_agent`, with one non-extractable AES-GCM key in IndexedDB. Encrypted values in `chrome.storage.local` start with `enc:v1:`.
+
+The reader keeps a separate vault and separate settings. Entering a key in one extension does not set it in the other.
+
+## How changes reach the panel
+
+- The panel reloads settings at the start of every message, so a new key or model applies to the next turn.
+- The panel also listens for stored changes. When settings change, it applies the new theme and refreshes the tool list, which makes the cross-origin toggle take effect at once.
+- Provider switches are atomic. One **Save** writes the whole form, so you never get tools from two web providers.
+
+## Testing the connection
+
+**Test connection** checks the selected language model. It also checks the active web provider when web search is enabled and has a key, and the active decision provider when it is ready. It uses the values in the form, saved or not, and shows the provider, `OK` or `Failed`, the latency, and a detail.
+
+## Next
+
+- [Settings](/settings) lists every field and default.
+- [Agent troubleshooting](/agent/troubleshooting) covers key and provider errors.

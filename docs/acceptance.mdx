@@ -11,19 +11,19 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 
 ## Summary
 
-- **Automated:** the logic behind almost every criterion, in 341 passing tests.
-- **Open, needs a build:** criteria 1 to 3, and the `dist/` part of H4. `esbuild` could not be installed in the environment that wrote the code, so `npm run build`, `npm run check`, and `npm run package` never ran, and no `dist/` folder exists.
-- **Open, needs Chrome:** criteria 2, 24 to 31 and 33 as seen by a person, 37, and 38 in a real browser. Nothing was loaded in Chrome.
+- **Verified in the build environment:** `npm run build`, `npm run check`, `npm run package`, and `npm test` all succeed. The last run reported 350 passing tests, 1 skipped, and 0 failing. Both zips unpack with `manifest.json` at the root.
+- **Automated:** the logic behind almost every other criterion, with mocked services and fake pages.
+- **Open, needs Chrome:** loading both extensions with no console errors (2), the side panel wiring, the approval flow in a real browser (24 to 31, 33), and CSP and hostile-metadata checks in a real browser (37, 38).
 - **Open, needs live keys:** whether the real Gemini, OpenAI, Tavily, Firecrawl, TinyFish, and Jev services accept the requests as written (5, 6, 14, 23, D3), and whether models follow the citation rules (32).
-- **Open, needs the owner:** criterion 42 (video), and a stranger's timing for 41.
+- **Open, needs the owner:** the demo video (42), and a stranger's timing for the setup (41).
 
 ## Repository and build
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 1 | `npm install && npm run build && npm test` succeeds from a clean clone | **Open.** `npm test` passes except `tests/scripts.test.mjs`, which imports `esbuild`. Install and build were not possible here. |
-| 2 | Both extensions load unpacked in Chrome 116+ with no console errors | **Open.** Needs `dist/` and Chrome. |
-| 3 | Manifests reference only existing `dist/` files | **Open.** `E2E-6 build output` checks it. It fails until `npm run build` has been run, so it cannot pass in the environment that wrote the code. |
+| 1 | `npm install && npm run build && npm test` succeeds from a clean clone | **Mostly verified.** `npm run build`, `npm test`, `npm run check`, and `npm run package` all passed in a working tree on Windows (Node 22.18). A literal fresh clone with `npm install` has not been timed. |
+| 2 | Both extensions load unpacked in Chrome 116+ with no console errors | **Open.** `dist/` now builds, but nobody has loaded the extensions in Chrome yet. |
+| 3 | Manifests reference only existing `dist/` files | **Verified.** `npm run build` fails on a missing reference, and `E2E-6 build output` passes against the built `dist/`. |
 | 4 | MIT license, `.kiro/` tracked, no `.env*` or secrets | **Checked.** `LICENSE` is MIT, GitHub reports the repo as public with an MIT license, `git ls-files .kiro` lists the steering, spec, and hook files, no `.env*` file is tracked, and a search for key-like strings found none. |
 
 ## Shared LLM layer
@@ -109,13 +109,13 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | H1 | `npm test` runs it with no network, browser, key, or DOM | **Verified,** including with the network turned off (`unshare -rn`). |
 | H2 | Covers chat, web, decision, reader, and agent routing in one run | Verified (E2E-1 to E2E-7) |
 | H3 | An unmatched URL fails the suite | Verified by removing a route in a scratch copy. |
-| H4 | Asserts manifests, `dist/` references, and shared imports | Manifests and imports verified. The `dist/` part is a to-do until `dist/` exists. |
+| H4 | Asserts manifests, `dist/` references, and shared imports | **Verified.** The `dist/` check passes now that `dist/` exists. |
 
 ## WebMCP
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| W1 | `shared/webmcp/` has no `chrome.*`, enforced by `check.mjs` | Enforced by tests (`webmcp.test.mjs`, E2E-6). `scripts/check.mjs` itself could not run because it imports `esbuild` through `build.mjs`. |
+| W1 | `shared/webmcp/` has no `chrome.*`, enforced by `check.mjs` | **Verified.** `npm run check` passes, and tests enforce it too (`webmcp.test.mjs`, E2E-6, `scripts.test.mjs`). |
 | W2 | Normalization and exact-`true` annotations | Automated (`webmcp.test.mjs`) |
 | W3 | `executeTool` re-reads and refuses `expectReadOnly` for unannotated or consequential tools | Automated (`webmcp.test.mjs`, E2E-7) |
 | W4 | Content client timeouts, `destroy`, and source filtering | Automated (`webmcp.test.mjs`) |
@@ -135,15 +135,20 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 
 | Item | Status |
 | --- | --- |
-| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Open.** Only `npm test` runs here, and one suite in it needs `esbuild`. |
-| Both packaged zips load unpacked | **Open.** |
+| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** All four pass. `npm test` reports 350 passing, 1 skipped (the symlink test, which Windows blocks without Developer Mode), 0 failing. |
+| Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is **open.** |
 | `.kiro/` has steering, one spec, and two hooks, committed | **Done.** |
 | One web provider and one decision provider at a time | Done and tested. |
 | The repository uses three top-level code names | Done. The extra top-level files are `server.js`, `public/`, `scripts/`, `tests/`, and `docs/`, which `PLAN.md` lists. |
 
 ## What to do next
 
-1. On a machine with network access: `npm install`, `npm run build`, `npm run check`, `npm test`, `npm run package`. `dist/` is gitignored, so there is nothing to commit; `E2E-6 build output` should then pass.
-2. Load both extensions in Chrome and walk the steps in `README.md`. Look at the console of the side panel, the options page, the service worker, and a demo page.
-3. Try each provider once with a real key. Compare the Firecrawl, TinyFish, and Jev response fields with `DECISIONS.md` and fix any difference.
+1. Load both extensions in Chrome from the `agent` and `reader` folders, and walk the steps in the [Quickstart](/quickstart). Check the console of the side panel, the options page, the service worker, and a demo page.
+2. Try each provider once with a real key. Compare the Firecrawl, TinyFish, and Jev response fields with `DECISIONS.md` and fix any difference.
+3. Time a fresh clone with `npm install`, `npm run build`, and `npm test` for criterion 41.
 4. Record the video and add the link to `SUBMISSION.md`.
+
+## Next
+
+- [Testing](/testing) explains the automated suites behind these rows.
+- [Troubleshooting](/troubleshooting) helps when a manual check fails.

@@ -1,0 +1,99 @@
+---
+title: Troubleshooting
+description: Symptoms, causes, and fixes for install, build, extension loading, providers, tools, and tests.
+---
+
+# Troubleshooting
+
+Source: the code under `shared/`, `agent/`, `reader/`, `scripts/`, `server.js`, and `tests/`, plus `DECISIONS.md`. Each row names the place in the code or docs where the message or rule comes from.
+
+## Install and build
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| PowerShell says `npm.ps1 cannot be loaded because running scripts is disabled` | The Windows execution policy blocks `npm.ps1` | Run `npm.cmd run build`, `npm.cmd test`, and so on. Or run the commands from Command Prompt. |
+| `npm test` fails with `Cannot find module '...\tests'` | Node older than 21 does not expand the glob in the test script | Use Node 21 or later. Development used Node 22. See [Build and test](/build-and-test). |
+| `npm run build` exits with a message about a missing file | A manifest references a file the build did not produce | Read the file name in the message. Check `scripts/build.mjs` entries and the manifest path. The build is meant to fail here. |
+| `npm run check` reports missing files | `dist/` was not built | Run `npm run build` first. |
+| The test `E2E-6 build output` fails | Same cause: `dist/` is missing or stale | Run `npm run build`, then `npm test`. |
+
+## Loading the extensions
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Chrome says `Could not load manifest` or `Could not load javascript` | The `dist/` folder does not exist | Run `npm run build`. Then choose **Reload** on the extension card. |
+| You loaded `agent/dist` and Chrome cannot find `manifest.json` | The manifest lives in `agent/`, not `agent/dist/` | Select the `agent` folder. Chrome reads `agent/manifest.json`, which points into `dist/`. |
+| You changed a source file and nothing changed | The extension runs the bundled copy in `dist/` | Run `npm run build`, then reload the extension. |
+| The side panel does not open | The toolbar icon is hidden | Pin the extension, then click its icon. |
+| Chrome version error on install | Both manifests need Chrome 116 or later | Update Chrome. |
+
+## The reader
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| The panel says `Click the extension icon to grant page access.` | `activeTab` is granted per tab, when you click the icon | Click the reader's toolbar icon while the page tab is active. Repeat after switching tabs. |
+| The panel says it cannot read the page | Chrome does not let extensions read pages such as `chrome://` URLs and the Chrome Web Store | Open a normal `http` or `https` page. |
+| The answer ignores your selection | **Include my selection** is off, or the selection is empty | Turn the toggle on under **Page context**, select text, and ask again. |
+| Calls to a custom endpoint fail after you saved it | You declined Chrome's host permission prompt | Save again and accept the prompt. See [Reader](/reader/overview). |
+
+## The agent
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| The tool list is empty | The page registers no WebMCP tools, or the page loaded before the extension | Open the playground demo. Reload the page after installing or updating the extension. |
+| A tool you expect is missing | It comes from a frame with a different origin | Turn on **Include tools from cross-origin frames** in Settings. |
+| A tool call fails with `denied` | You chose Deny, or 60 seconds passed | Ask again and choose Allow once. |
+| A read-only tool asks for approval | The runtime could not confirm the page's `readOnlyHint` is exactly `true` | This is intended. Approve it, or fix the page's annotation. |
+| An approved call is aborted | You switched tabs, or the frame's origin changed while the prompt was open | Ask again on the tab you want. |
+
+## Providers and keys
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Test connection` shows `Failed` with `401` or `403` | The key is wrong, expired, or lacks access to the model | Paste the key again and check the model name. |
+| The status line says the key is missing | The selected provider has no key | Enter the key for the provider in the select, not for another one. |
+| Save is rejected with a base URL message | A base URL does not use `https`, and is not `localhost`, `127.0.0.1`, or `[::1]` | Use an `https` URL. Plain `http` is allowed only for a loopback host on a custom LLM endpoint. |
+| A model name is rejected by the provider | The model fields are free text for OpenAI, and the defaults come from `DECISIONS.md` and are unverified | Enter a model ID your account can use. |
+| Errors show `[redacted]` | The provider echoed your key in its error body | Expected. The key is replaced before the error is shown. |
+| `429` or `503` errors | The provider is rate limiting or overloaded | The call retries once after 1,000 ms. Wait and try again. |
+
+## Tools that do not appear
+
+| You expect | Check |
+| --- | --- |
+| A web search tool | **Enable web search tools** is on, a provider other than `None` is selected, and that provider has a key. The three conditions must all hold. |
+| `builtin_decide` | A decision provider other than `None` is selected, it has a key, and **Expose decision model to the LLM as a tool** is on. |
+| Tools from two web providers | Not possible. Exactly one provider is active at a time. |
+| Page tools in the reader | Not possible. The reader never declares page tools. |
+
+## Budget and limit errors
+
+| Message | Meaning |
+| --- | --- |
+| `Built-in web tool budget exceeded for this turn.` | More than 10 web calls, or more than 60,000 returned characters, in one message. Ask a narrower question. |
+| `<Provider> is not the active web search provider.` | The model called a tool of a provider that is not selected. Switch the provider in Settings. |
+| `[Stopped after 8 tool steps.]` | The model kept asking for tools. Rephrase the request so it needs fewer steps. |
+| `Decision: <reason>` | The decision question was malformed, for example fewer than 2 options. See [Decision models](/decision-models). |
+| `WebMCP list request timed out after 8 s.` | The page did not answer in time. Reload the page. |
+
+All numbers are in [Limits and timeouts](/limits).
+
+## Playground server
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `EADDRINUSE` | Port 8000 is taken | Run with another port, for example `$env:PORT=8001; npm.cmd start` in PowerShell. |
+| The server stops with a port error | `PORT` is not a whole number from 0 to 65535 | Set a valid `PORT`. |
+| A page returns 404 | The path is outside `public/`, contains `..`, or starts with a dot | Use the links on `http://127.0.0.1:8000`. |
+| You cannot reach it from another device | The server binds `127.0.0.1` only | Set `HOST` if you accept the exposure. |
+
+## Tests
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| The symlink test is reported as skipped on Windows | Windows blocks symlink creation without Developer Mode or admin rights | Expected. The test skips on `EPERM`. Turn on Developer Mode to run it. |
+| A test fails with an unmatched URL | Code made a request that no mock covers | The hermetic suite fails on purpose. Add a route, or remove the request. See [Testing](/testing). |
+
+## Still stuck
+
+Open the console for the part that failed: the side panel (right-click, **Inspect**), the options page, the service worker link on `chrome://extensions`, or the demo page. Errors from providers start with the provider name and status.

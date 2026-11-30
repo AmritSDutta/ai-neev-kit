@@ -73,3 +73,9 @@ All three modules use `shared/web/http.js`.
 ## Normalization
 
 `shared/web/result.js` returns plain objects only. It returns at most 5 results by default and at most 10 when `maxWebResults` is raised. Each snippet or content in a result list is capped at 2,000 characters. The content of a single Firecrawl scrape is limited only by the 12,000-character result cap. The whole tool result is capped at 12,000 characters. Truncated text ends with ` …[truncated]`. TinyFish per-URL failures appear in an `errors` list. They do not throw.
+
+## Next
+
+- [Settings](/settings) shows where to pick the provider and enter its key.
+- [Security](/security) explains the URL checks and key handling.
+- [Troubleshooting](/troubleshooting) covers tools that do not appear.

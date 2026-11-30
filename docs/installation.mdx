@@ -1,27 +1,50 @@
 ---
 title: Installation
-description: Load the agent and reader extensions in Chrome, and run the playground.
+description: Requirements, loading the agent and reader in Chrome, first-run settings, and the permissions each extension asks for.
 ---
 
 # Installation
 
-Source: `PLAN.md` sections 6.1, 7.1, and 8.
+Source: `PLAN.md` sections 6.1, 7.1, and 8, `README.md`, and both `manifest.json` files. For the short path, use the [Quickstart](/quickstart).
 
 ## Requirements
 
-- Google Chrome 116 or later (`minimum_chrome_version` is `116` in both manifests).
-- Node.js with npm, to run the playground server. `PLAN.md` does not pin a Node version. Record the chosen version in `DECISIONS.md`.
+| Need | Detail |
+| --- | --- |
+| Google Chrome | Version 116 or later. Both manifests set `minimum_chrome_version` to `116`. |
+| Node.js | Version 21 or later, with npm. The `npm test` script uses a glob that Node expands from version 21. Development used Node 22. |
+| An API key | One language model key: Gemini, OpenAI, or an OpenAI-compatible endpoint. |
+
+## Build the extensions
+
+`agent/dist/` and `reader/dist/` are not committed. Chrome loads each extension from its app folder, and the manifest points into `dist/`, so build first.
+
+```bash
+npm install
+npm run build
+```
+
+Run `npm run build` again after you change anything under `shared/`, `agent/`, or `reader/`.
 
 ## Load the extensions
 
-`agent/dist/` and `reader/dist/` are not in the repository. Run `npm install` and `npm run build` first. Chrome loads the extensions from those folders.
-
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode**.
-3. Select **Load unpacked** and choose the `agent` folder. Chrome reads `agent/manifest.json`.
+3. Select **Load unpacked** and choose the `agent` folder.
 4. Select **Load unpacked** again and choose the `reader` folder.
 
-Each extension opens its side panel from the toolbar action. The options page holds the API keys and settings. See [Settings](/settings).
+Choose the app folder, not `dist/`. The manifest is `agent/manifest.json`, and it references the bundled files in `agent/dist/`.
+
+To install from a packaged zip instead, run `npm run package`. It writes `dist-packages/agent-v1.0.0.zip` and `dist-packages/reader-v1.0.0.zip`. Each zip has `manifest.json` at its root. Unzip one and load the unzipped folder.
+
+## First run
+
+1. Click the toolbar icon to open the side panel.
+2. Choose **Settings**.
+3. Pick a language model provider, enter its key, and choose **Test connection**.
+4. Choose **Save**.
+
+The agent and the reader keep separate settings and separate encryption keys. Enter your key in each extension you use. Optional web search and decision settings are on the same page. See [Settings](/settings).
 
 ## Run the playground
 
@@ -29,15 +52,29 @@ Each extension opens its side panel from the toolbar action. The options page ho
 npm start
 ```
 
-The server binds `127.0.0.1` on port `8000` by default. Open `http://127.0.0.1:8000`. The page links to the agent and reader demos. See [Playground](/playground).
+The server binds `127.0.0.1` on port `8000`. Open `http://127.0.0.1:8000`. The page links to the agent and reader demos. See [Playground](/playground).
 
 ## Permissions at install time
 
-Chrome asks for different permissions for each extension. The difference is intentional.
+The two extensions ask for different permissions on purpose.
 
 | Extension | Permissions | Host access |
 | --- | --- | --- |
-| agent | `sidePanel`, `scripting`, `webNavigation`, `storage` | All URLs |
-| reader | `sidePanel`, `scripting`, `storage`, `activeTab` | Only the LLM, web, and decision API hosts |
+| agent | `sidePanel`, `scripting`, `webNavigation`, `storage` | All URLs, because it must find page tools on any site |
+| reader | `sidePanel`, `scripting`, `storage`, `activeTab` | Only the language model, web, and decision API hosts. Custom endpoints are requested when you save them. |
 
-Read [Agent](/agent) and [Reader](/reader) for what each permission is used for.
+The reader has no content scripts and does not use `<all_urls>`. See [Agent](/agent/overview) and [Reader](/reader/overview) for how each permission is used.
+
+## Check your install
+
+- The extension card shows no errors on `chrome://extensions`.
+- The side panel opens from the toolbar icon.
+- **Test connection** reports `OK` with a latency.
+- On `http://127.0.0.1:8000/agent-demo.html`, the agent lists six tools.
+
+If something fails, see [Troubleshooting](/troubleshooting).
+
+## Next
+
+- [Quickstart](/quickstart) walks through a first conversation in each extension.
+- [Concepts](/concepts) explains the terms used on every page.

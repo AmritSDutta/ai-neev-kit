@@ -1,0 +1,124 @@
+---
+title: How the agent is built
+description: The files in agent/, the three places code runs, and how a tool call travels from the side panel to the page and back.
+---
+
+# How the agent is built
+
+Source: the files in `agent/`, and `shared/webmcp/`. Read [Concepts](/concepts) first if the terms are new.
+
+## The files
+
+<Tree>
+  <Tree.Folder name="agent" defaultOpen>
+    <Tree.File name="manifest.json" highlight />
+    <Tree.File name="background.js" />
+    <Tree.File name="content.js" />
+    <Tree.File name="injected.js" />
+    <Tree.File name="bridge.js" />
+    <Tree.File name="sidebar.html" />
+    <Tree.File name="sidebar.js" highlight />
+    <Tree.File name="guard.js" highlight />
+    <Tree.File name="tools.js" />
+    <Tree.File name="frames.js" />
+    <Tree.File name="tab-session.js" />
+    <Tree.File name="approval.js" />
+    <Tree.File name="tool-list.js" />
+    <Tree.File name="options.html" />
+    <Tree.File name="options.js" />
+    <Tree.File name="store.js" />
+    <Tree.File name="app.css" />
+  </Tree.Folder>
+</Tree>
+
+| File | Runs in | Job |
+| --- | --- | --- |
+| `injected.js` | The page (MAIN world) | Creates the shared page runtime once per frame. It sees `document.modelContext`. |
+| `content.js` | Each frame (isolated world) | Wraps the shared content client and answers messages from the extension. |
+| `bridge.js` | Content script | The pure handler behind `content.js`. It has three operations: `origin`, `list`, and `execute`. |
+| `background.js` | Service worker | Badge, side panel behavior, and injection into already-open tabs. |
+| `sidebar.js` | Side panel | Wires everything together and runs each chat turn. |
+| `guard.js` | Side panel (and tests) | `guardedExecute`, the approval logic. See [Approval and the guard](/agent/approval). |
+| `tools.js` | Side panel (and tests) | Builds the tool list, routes calls, and writes the system prompt. |
+| `frames.js` | Side panel and background | Asks every frame for its tools, origin, or to run a tool. |
+| `tab-session.js` | Side panel | Per-tab history, tool list, and allowed origins. |
+| `approval.js`, `tool-list.js` | Side panel | The approval bar and the tools list. DOM only. |
+| `options.js`, `store.js` | Options page | The settings page and the agent's own store. |
+
+Files that decide something (`guard.js`, `tools.js`, `frames.js`, `tab-session.js`, `bridge.js`) never touch `chrome.*`. They receive the Chrome calls as arguments, so the tests run them in Node with fakes. Only `sidebar.js`, `background.js`, and `content.js` call Chrome APIs.
+
+## Three places code runs
+
+```mermaid
+flowchart TD
+  P["Page world - injected.js and the page's own tools"]
+  C["Isolated world - content.js"]
+  E["Extension - side panel and service worker"]
+  P <-->|"window.postMessage"| C
+  C <-->|"chrome.runtime and chrome.tabs messages"| E
+```
+
+- The **page world** is the page's own JavaScript. It can see `document.modelContext`, but a hostile page controls it.
+- The **isolated world** belongs to the extension and shares only the DOM with the page. It cannot see the page's variables.
+- The **extension** is the side panel and the service worker. It holds the keys and decides what is allowed.
+
+Nothing crosses a boundary except plain JSON.
+
+## A tool call, end to end
+
+```mermaid
+flowchart TD
+  A["Side panel: executeInFrame"]
+  B["content.js: bridge handler"]
+  C["Shared content client"]
+  D["injected.js: page runtime"]
+  E["Page tool execute"]
+  A -->|"op execute, expectedOrigin"| B
+  B -->|"origin check, then executeTool"| C
+  C -->|"postMessage EXECUTE_TOOL"| D
+  D -->|"re-read tool, check annotations"| E
+  E -->|"plain JSON result"| D
+  D -->|"postMessage RESPONSE"| C
+  C --> B
+  B --> A
+```
+
+Each hop adds a check.
+
+1. **The side panel** names the tool, its frame, and the origin it expects.
+2. **The bridge** compares the frame's real origin with `expectedOrigin`. If they differ, it replies `The frame origin changed. Aborted.`
+3. **The content client** sends a request with a unique ID and ignores any message whose source is not its own window.
+4. **The page runtime** reads the tool again from the page, checks its annotations, and, when `expectReadOnly` is true, refuses anything not read-only.
+5. **The result** is reduced to plain JSON and returned along the same path.
+
+## How tools are found
+
+The side panel asks every frame of the active tab for its tools.
+
+1. `chrome.webNavigation.getAllFrames` lists the frames. The agent keeps at most 50.
+2. It sends `op: "list"` to each frame's content script. A frame that does not answer in 10 seconds is skipped.
+3. It keeps at most 100 tools per frame and cleans each one with `sanitizeTool`.
+4. It overwrites `frameId` with the real Chrome frame ID, and `origin` with the origin the content script reports. Whatever the page claimed is discarded.
+
+The service worker does the same with a 5-second timeout to update the toolbar badge.
+
+## When the tool list changes
+
+A page can add or remove tools while you are on it. The page runtime watches `modelContext` for change events and posts `TOOLS_CHANGED`. The content script forwards that as a `WEBMCP_TOOLS_CHANGED` runtime message. The service worker refreshes the badge, and the side panel refreshes its list after a short delay. The panel also refreshes when you switch tabs, when a tab finishes loading, and when settings change.
+
+## Timeouts at each layer
+
+| Layer | Timeout |
+| --- | --- |
+| List one frame (side panel) | 10 seconds |
+| List one frame (badge) | 5 seconds |
+| Read one frame's origin | 3 seconds |
+| Run a tool, from the side panel | 25 seconds |
+| Shared content client: list / execute | 8 seconds / 20 seconds |
+
+The shared client's shorter execute limit usually fires first. The 25-second panel limit is a backstop in case the content script never answers.
+
+## Next
+
+- [Approval and the guard](/agent/approval) explains what runs between the model's request and step 1 above.
+- [WebMCP](/webmcp) describes the shared runtime in detail.

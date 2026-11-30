@@ -1,0 +1,80 @@
+---
+title: Reader troubleshooting
+description: Symptoms, causes, and fixes for the reader extension, grouped by where the problem shows up.
+---
+
+# Reader troubleshooting
+
+Source: `reader/sidebar.js`, `reader/extract.js`, `reader/permissions.js`, `reader/options.js`, and `reader/tools.js`. The messages below are the ones the code produces. For build and provider problems, see [Troubleshooting](/troubleshooting).
+
+## Loading the extension
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Chrome says `Could not load javascript` | `reader/dist/` has not been built | Run `npm run build`, then choose **Reload** on the extension card. |
+| Chrome cannot find `manifest.json` | You selected `reader/dist` | Select the `reader` folder. |
+| An edit has no effect | The extension runs the bundled copy | Run `npm run build` and reload the extension. |
+| The side panel does not open | The icon is hidden in the toolbar menu | Pin the extension, then click it. |
+
+## Page access
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Click the extension icon to grant page access.` | `activeTab` is granted per tab, when you click the icon | Click the reader's toolbar icon while that tab is active. Repeat after switching tabs. |
+| `This kind of page cannot be read by extensions.` | The address is not `http`, `https`, or `file` | Open a normal web page. |
+| `The page returned nothing.` | The extraction script ran but returned no result | Press **Refresh** in Page context. Reload the page if it persists. |
+| `There is no active tab.` | The panel has no tab, for example in a detached window | Click a normal browser tab. |
+| The panel shows the old page after you navigate | The snapshot retakes when the tab finishes loading | Wait for the load to finish, or press **Refresh**. |
+| The title shows but the word count is tiny | The page puts its text outside `article` and `main`, or inside hidden elements | See [Page extraction](/reader/page-extraction). Some single-page apps render text late, so press **Refresh** once the page has loaded. |
+| A page that clearly has text gives `0 words` | It is rendered as an image or canvas | The reader copies text only. |
+
+## The answers
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Set up a language model first: open Settings and add an API key.` | No key for the selected provider | Open Settings, enter the key, and save. |
+| The answer ignores your selection | **Include my selection** is off, or the selection is empty or was made after sending | Turn the box on, select text on the page, and ask again. |
+| The answer says the page does not cover something that is on the page | The page's text was cut at 40,000 characters, or the text sits outside the chosen container | Ask about a part near the top, or select the passage and ask. |
+| The answer contains no citations | The model did not follow the instructions | Ask again and request citations by section. Citation behavior depends on the model. |
+| A reply for another tab never appears | You switched tabs during the turn, and the late result was dropped | Ask again on the tab you want. |
+| `[Stopped after 8 tool steps.]` | The model kept calling tools | Rephrase the question so it needs fewer searches. |
+
+## Web search and routing
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| No `web` tool cards ever appear | Web search is off, no provider is chosen, or its key is empty | All three must hold. See [Web research](/web-research). |
+| `Built-in web tool budget exceeded for this turn.` | More than 10 web calls, or 60,000 characters, in one message | Ask a narrower question. |
+| `Routing: unavailable` | The decision call failed | Open Settings, run **Test connection**, and check the decision provider's key. |
+| No `Routing:` chip appears | Routing is off, or no decision provider is ready | Turn on **Route with decision model** and choose a provider. The panel also says when none is set up. |
+| `Decision: <reason>` | A decision question was malformed | This should not happen from the reader. Report it. |
+
+## Custom endpoints
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Calls to a custom base URL fail | You declined Chrome's host permission prompt | Press **Save** again and accept the prompt. |
+| Save is rejected with a base URL message | The URL is not `https`, and is not `localhost`, `127.0.0.1`, or `[::1]` | Use an `https` URL. Plain `http` is allowed only for loopback. |
+| A local server works in the agent but not the reader | The reader needs host permission for `http://localhost/*` or `http://127.0.0.1/*` | Save the URL in Settings and accept Chrome's prompt. |
+
+## Saved notes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Could not save: …` on the button | `chrome.storage.local` rejected the write | Try again. If it repeats, check available storage. |
+| A saved note is missing from the list | Only the 10 newest are shown | Older notes are stored but not listed. See [Saved notes](/reader/notes). |
+| Notes vanished | The extension was removed, or its storage was cleared | Notes live only in `chrome.storage.local`. |
+
+## Where to look
+
+| What failed | Open |
+| --- | --- |
+| The side panel | Right-click the panel and choose **Inspect** |
+| The options page | DevTools on the options tab |
+| The service worker | The **service worker** link on the extension card in `chrome://extensions` |
+| Extraction inside a page | DevTools on that page |
+
+## Next
+
+- [Page extraction](/reader/page-extraction) explains why text is included or left out.
+- [Answers and citations](/reader/answers) explains the prompt and the chips.

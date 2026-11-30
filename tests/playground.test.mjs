@@ -100,13 +100,19 @@ test("only GET and HEAD are allowed; HEAD sends no body", async () => {
   assert.equal((await request("/missing", { method: "HEAD" })).status, 404);
 });
 
-test("a symlink that points outside the root is refused", async () => {
+test("a symlink that points outside the root is refused", async (t) => {
   const outer = mkdtempSync(join(tmpdir(), "playground-"));
   const root = join(outer, "public");
   mkdirSync(root);
   writeFileSync(join(root, "ok.html"), "<p>ok</p>");
   writeFileSync(join(outer, "secret.txt"), "secret");
-  symlinkSync(join(outer, "secret.txt"), join(root, "link.txt"));
+  try {
+    symlinkSync(join(outer, "secret.txt"), join(root, "link.txt"));
+  } catch (error) {
+    // Windows without Developer Mode or admin rights cannot create symlinks.
+    if (error.code === "EPERM") return t.skip("symlinks not permitted on this OS account");
+    throw error;
+  }
   assert.ok((await resolveFile("/ok.html", root)).endsWith("ok.html"));
   assert.equal(await resolveFile("/link.txt", root), null);
   assert.equal(await resolveFile("/../secret.txt", root), null);
