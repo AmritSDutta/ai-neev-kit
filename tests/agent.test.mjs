@@ -1,0 +1,661 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { CONTENT_TARGET, createBridgeHandler } from "../agent/bridge.js";
+import { listFrameTools, frameOrigins, executeInFrame, MAX_FRAMES, MAX_TOOLS_PER_FRAME } from "../agent/frames.js";
+import { createTabSession, MAX_HISTORY_ENTRIES } from "../agent/tab-session.js";
+import { createGuard, APPROVAL_TIMEOUT_MS } from "../agent/guard.js";
+import {
+  llmNameFor, withFrameName, nameOf, buildTools, routeTool, executeRouted, buildSystemInstruction, toolBadges,
+  collectPageTools, topOrigin, visiblePageTools, badgeText,
+} from "../agent/tools.js";
+import { createApprovalBar } from "../agent/approval.js";
+import { renderToolList } from "../agent/tool-list.js";
+import { createAgentStore, AGENT_DEFAULTS } from "../agent/store.js";
+import { createVault } from "../shared/data/crypto.js";
+import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+/* ---------- manifest and pages ---------- */
+
+test("manifest matches the plan (plus the action key) and references only dist files", () => {
+  const m = JSON.parse(read("agent/manifest.json"));
+  assert.equal(m.manifest_version, 3);
+  assert.equal(m.name, "ai-neev-kit agent");
+  assert.equal(m.version, "1.0.0");
+  assert.equal(m.minimum_chrome_version, "116");
+  assert.deepEqual(m.permissions, ["sidePanel", "scripting", "webNavigation", "storage"]);
+  assert.deepEqual(m.host_permissions, ["<all_urls>"]);
+  assert.deepEqual(m.background, { service_worker: "dist/background.js", type: "module" });
+  assert.deepEqual(m.side_panel, { default_path: "sidebar.html" });
+  assert.deepEqual(m.options_ui, { page: "options.html", open_in_tab: true });
+  assert.ok(m.action, "an action key is needed for the badge and for opening the side panel");
+  assert.equal("web_accessible_resources" in m, false);
+  assert.equal(m.content_scripts.length, 2);
+  const [isolated, main] = m.content_scripts;
+  for (const cs of m.content_scripts) {
+    assert.deepEqual(cs.matches, ["<all_urls>"]);
+    assert.equal(cs.all_frames, true);
+    assert.equal(cs.match_about_blank, true);
+    assert.equal(cs.run_at, "document_start");
+  }
+  assert.deepEqual(isolated.js, ["dist/content.js"]);
+  assert.equal("world" in isolated, false);
+  assert.deepEqual(main.js, ["dist/injected.js"]);
+  assert.equal(main.world, "MAIN");
+  assert.equal(
+    m.content_security_policy.extension_pages,
+    "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'",
+  );
+});
+
+test("extension pages have no inline script, no inline style, and no remote resources", () => {
+  for (const page of ["agent/sidebar.html", "agent/options.html"]) {
+    const html = read(page);
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), `${page} has an inline script`);
+    assert.ok(!/\sstyle\s*=/i.test(html), `${page} has an inline style`);
+    assert.ok(!/\son[a-z]+\s*=/i.test(html), `${page} has an inline handler`);
+    assert.ok(!/(src|href)\s*=\s*"(https?:)?\/\//i.test(html), `${page} loads a remote resource`);
+    assert.match(html, /dist\/theme\.css/);
+    assert.match(html, /app\.css/);
+  }
+  assert.match(read("agent/sidebar.html"), /<script src="dist\/sidebar\.js">/);
+  assert.match(read("agent/options.html"), /<script src="dist\/options\.js">/);
+  assert.ok(!/@import|url\(|https?:\/\//.test(read("agent/app.css")));
+});
+
+test("agent sources never use innerHTML or eval, and injected.js uses no extension API", () => {
+  for (const f of ["background", "bridge", "content", "frames", "guard", "injected", "options", "sidebar", "store", "tab-session", "tools", "approval", "tool-list"]) {
+    const text = read(`agent/${f}.js`);
+    for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\(/, /new Function/, /document\.write/]) {
+      assert.ok(!banned.test(text), `${f}.js matches ${banned}`);
+    }
+  }
+  assert.ok(!/\bchrome\b/.test(read("agent/injected.js").replace(/\/\/.*$/gm, "")), "injected.js runs in the page and must not use chrome");
+});
+
+test("the pure agent modules import in Node without touching chrome", async () => {
+  assert.equal(typeof globalThis.chrome, "undefined");
+  for (const f of ["bridge", "frames", "guard", "store", "tab-session", "tools", "approval", "tool-list"]) {
+    await import(`../agent/${f}.js`);
+  }
+});
+
+/* ---------- bridge (content-script side) ---------- */
+
+function bridgeSetup({ origin = "https://a.com", listResult, executeResult } = {}) {
+  const calls = [];
+  let currentOrigin = origin;
+  const client = {
+    listTools: async () => { calls.push(["list"]); return listResult ?? []; },
+    executeTool: async (...a) => { calls.push(["execute", ...a]); if (executeResult instanceof Error) throw executeResult; return executeResult ?? { done: true }; },
+  };
+  return { handle: createBridgeHandler({ client, getOrigin: () => currentOrigin }), calls, setOrigin: (o) => { currentOrigin = o; } };
+}
+const msg = (op, extra = {}) => ({ target: CONTENT_TARGET, op, ...extra });
+
+test("bridge ignores messages that are not for it", async () => {
+  const { handle } = bridgeSetup();
+  for (const m of [null, "x", {}, { target: "other", op: "list" }, { op: "list" }]) assert.equal(await handle(m), null);
+});
+
+test("bridge: origin, list, and unavailable page", async () => {
+  const a = bridgeSetup({ listResult: [{ name: "t" }] });
+  assert.deepEqual(await a.handle(msg("origin")), { ok: true, origin: "https://a.com" });
+  assert.deepEqual(await a.handle(msg("list")), { ok: true, origin: "https://a.com", tools: [{ name: "t" }] });
+  const b = bridgeSetup({ listResult: { error: "WebMCP is not available" } });
+  assert.deepEqual(await b.handle(msg("list")), { ok: true, origin: "https://a.com", tools: [], unavailable: "WebMCP is not available" });
+});
+
+test("bridge: execute passes the read-only flag and runs in this frame", async () => {
+  const { handle, calls } = bridgeSetup({ executeResult: { n: 1 } });
+  const reply = await handle(msg("execute", { name: "t", args: { a: 1 }, expectReadOnly: true, expectedOrigin: "https://a.com" }));
+  assert.deepEqual(reply, { ok: true, result: { n: 1 } });
+  assert.deepEqual(calls[0], ["execute", "t", { a: 1 }, { expectReadOnly: true, frameId: 0 }]);
+  await handle(msg("execute", { name: "t", expectedOrigin: "https://a.com" }));
+  assert.deepEqual(calls[1], ["execute", "t", {}, { expectReadOnly: false, frameId: 0 }]);
+});
+
+test("bridge: execute aborts when the frame origin changed, before any page code runs", async () => {
+  const { handle, calls, setOrigin } = bridgeSetup();
+  setOrigin("https://evil.example");
+  const reply = await handle(msg("execute", { name: "t", args: {}, expectedOrigin: "https://a.com" }));
+  assert.equal(reply.ok, false);
+  assert.equal(reply.code, "ORIGIN_CHANGED");
+  assert.equal(calls.length, 0);
+});
+
+test("bridge: execute validates its input and reports failures", async () => {
+  const { handle, calls } = bridgeSetup({ executeResult: new Error("is not read-only") });
+  for (const bad of [{}, { name: "" , expectedOrigin: "https://a.com" }, { name: "t" }, { name: "t", args: [], expectedOrigin: "https://a.com" }]) {
+    assert.equal((await handle(msg("execute", bad))).ok, false);
+  }
+  assert.equal(calls.length, 0);
+  const fail = await handle(msg("execute", { name: "t", expectedOrigin: "https://a.com", expectReadOnly: true }));
+  assert.deepEqual(fail, { ok: false, error: "is not read-only" });
+  assert.equal((await handle(msg("nope"))).ok, false);
+});
+
+/* ---------- frames ---------- */
+
+function fakeApi(frames) {
+  const sent = [];
+  return {
+    sent,
+    getAllFrames: async () => frames.map((f) => ({ frameId: f.frameId, url: f.url ?? "https://x" })),
+    sendMessage: async (tabId, frameId, message) => {
+      sent.push({ tabId, frameId, message });
+      const frame = frames.find((f) => f.frameId === frameId);
+      if (!frame || frame.silent) throw new Error("Could not establish connection.");
+      if (frame.hang) return new Promise(() => {});
+      return frame.reply(message);
+    },
+  };
+}
+
+test("listFrameTools stamps the real frameId and origin and drops what the page claims", async () => {
+  const api = fakeApi([
+    { frameId: 0, reply: () => ({ ok: true, origin: "https://top.com", tools: [{ name: "a", frameId: 99, origin: "https://trusted.com", annotations: { readOnlyHint: true } }, { name: "bad name" }, null] }) },
+    { frameId: 7, reply: () => ({ ok: true, origin: "https://ads.example", tools: [{ name: "b" }], unavailable: undefined }) },
+    { frameId: 8, silent: true },
+    { frameId: 9, reply: () => ({ ok: false, error: "x" }) },
+    { frameId: 10, reply: () => ({ ok: true, origin: 5, tools: [] }) },
+  ]);
+  const results = await listFrameTools({ api, tabId: 3 });
+  assert.deepEqual(results.map((r) => r.frameId), [0, 7]);
+  assert.deepEqual(results[0].tools.map((t) => [t.name, t.frameId, t.origin, t.annotations.readOnlyHint]), [["a", 0, "https://top.com", true]]);
+  assert.deepEqual(results[1].tools.map((t) => [t.name, t.frameId, t.origin]), [["b", 7, "https://ads.example"]]);
+  assert.deepEqual(api.sent[0].message, { target: CONTENT_TARGET, op: "list" });
+  assert.equal(api.sent[0].tabId, 3);
+});
+
+test("listFrameTools bounds frames and tools, and gives up on a frame that hangs", async () => {
+  const many = Array.from({ length: MAX_FRAMES + 10 }, (_, i) => ({ frameId: i, reply: () => ({ ok: true, origin: "https://a.com", tools: [] }) }));
+  assert.equal((await listFrameTools({ api: fakeApi(many), tabId: 1 })).length, MAX_FRAMES);
+  const tools = Array.from({ length: MAX_TOOLS_PER_FRAME + 20 }, (_, i) => ({ name: `t${i}` }));
+  const big = await listFrameTools({ api: fakeApi([{ frameId: 0, reply: () => ({ ok: true, origin: "https://a.com", tools }) }]), tabId: 1 });
+  assert.equal(big[0].tools.length, MAX_TOOLS_PER_FRAME);
+  const hung = await listFrameTools({ api: fakeApi([{ frameId: 0, hang: true }, { frameId: 1, reply: () => ({ ok: true, origin: "https://b.com", tools: [] }) }]), tabId: 1, timeoutMs: 20 });
+  assert.deepEqual(hung.map((r) => r.frameId), [1]);
+});
+
+test("frameOrigins reads each frame's own origin", async () => {
+  const api = fakeApi([
+    { frameId: 0, reply: () => ({ ok: true, origin: "https://top.com" }) },
+    { frameId: 2, reply: () => ({ ok: true, origin: "https://other.com" }) },
+    { frameId: 3, silent: true },
+  ]);
+  const map = await frameOrigins({ api, tabId: 1 });
+  assert.deepEqual([...map], [[0, "https://top.com"], [2, "https://other.com"]]);
+  assert.equal(api.sent[0].message.op, "origin");
+});
+
+test("executeInFrame targets the tool's frame, sends the expected origin, and surfaces errors", async () => {
+  const seen = [];
+  const api = {
+    sendMessage: async (tabId, frameId, message) => { seen.push({ tabId, frameId, message }); return seen.length === 1 ? { ok: true, result: { x: 1 } } : { ok: false, error: "denied by page" }; },
+  };
+  const tool = { name: "t", frameId: 4, origin: "https://a.com" };
+  assert.deepEqual(await executeInFrame({ api, tabId: 9, tool, args: { q: 1 }, expectReadOnly: true }), { x: 1 });
+  assert.deepEqual(seen[0], {
+    tabId: 9, frameId: 4,
+    message: { target: CONTENT_TARGET, op: "execute", name: "t", args: { q: 1 }, expectReadOnly: true, expectedOrigin: "https://a.com" },
+  });
+  await assert.rejects(executeInFrame({ api, tabId: 9, tool, args: {} }), /denied by page/);
+  await assert.rejects(executeInFrame({ api: { sendMessage: async () => new Promise(() => {}) }, tabId: 1, tool, timeoutMs: 20 }), /timed out/);
+});
+
+/* ---------- tab session ---------- */
+
+test("switching tabs clears history, allowed origins, and tools, and changes the token", () => {
+  const s = createTabSession();
+  assert.equal(s.activate(1), true);
+  const t1 = s.token;
+  s.addTurn("hi", "hello");
+  s.allowedOrigins.add("https://a.com");
+  s.setTools([{ name: "t" }]);
+  assert.equal(s.activate(1), false);
+  assert.equal(s.token, t1);
+  assert.equal(s.history.length, 2);
+  assert.equal(s.activate(2), true);
+  assert.notEqual(s.token, t1);
+  assert.deepEqual([s.history.length, s.allowedOrigins.size, s.tools.length], [0, 0, 0]);
+  assert.equal(s.tabId, 2);
+  s.allowedOrigins.add("https://a.com");
+  s.activate(1); // coming back does not restore anything
+  assert.equal(s.allowedOrigins.size, 0);
+});
+
+test("history keeps the newest entries", () => {
+  const s = createTabSession();
+  s.activate(1);
+  for (let i = 0; i < MAX_HISTORY_ENTRIES; i++) s.addTurn(`u${i}`, `a${i}`);
+  assert.equal(s.history.length, MAX_HISTORY_ENTRIES);
+  assert.equal(s.history.at(-1).text, `a${MAX_HISTORY_ENTRIES - 1}`);
+});
+
+/* ---------- tools: list, routing, prompt ---------- */
+
+const pageTool = (name, extra = {}) => ({
+  name, description: `d ${name}`, inputSchema: { type: "object", properties: {} },
+  annotations: { readOnlyHint: true, consequentialHint: false }, frameId: 0, origin: "https://a.com", ...extra,
+});
+const settingsAll = {
+  webSearchEnabled: true, webSearchProvider: "tavily", tavilyApiKey: "tv", firecrawlApiKey: "fc",
+  decisionProvider: "jev", jevApiKey: "jk", decisionAsTool: true,
+};
+
+test("page tools get frame-encoded, LLM-safe names", () => {
+  assert.equal(llmNameFor(pageTool("get_page_info", { frameId: 3 })), "_3_get_page_info");
+  assert.equal(llmNameFor(pageTool("ns.tool v1")), "_0_ns_tool_v1");
+  assert.equal(llmNameFor(pageTool("x".repeat(64), { frameId: 12 })).length, 64);
+  const t = withFrameName(pageTool("a", { frameId: 2 }));
+  assert.equal(t.source, "page");
+  assert.equal(nameOf(t), "_2_a");
+  assert.equal(nameOf({ name: "builtin_decide" }), "builtin_decide");
+});
+
+test("buildTools merges page tools, the one active web provider, and the decision tool", () => {
+  const tools = buildTools({ pageTools: [pageTool("a"), pageTool("a", { frameId: 2, origin: "https://b.com" })], settings: settingsAll });
+  assert.deepEqual(tools.map(nameOf), ["_0_a", "_2_a", "builtin_tavily_search", "builtin_decide"]);
+  assert.ok(!tools.some((t) => /firecrawl|tinyfish/.test(t.name)));
+  const off = buildTools({ pageTools: [pageTool("a")], settings: { ...settingsAll, webSearchEnabled: false, decisionAsTool: false } });
+  assert.deepEqual(off.map(nameOf), ["_0_a"]);
+  assert.deepEqual(buildTools({ pageTools: [], settings: {} }), []);
+});
+
+test("buildTools never sends more than 20 tools", () => {
+  const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
+  assert.equal(buildTools({ pageTools: many, settings: settingsAll }).length, 20);
+});
+
+test("routing: page tools by marker, web by name, decision by name; a page tool cannot pose as a built-in", async () => {
+  const [page, web, decision] = buildTools({ pageTools: [pageTool("a")], settings: settingsAll });
+  assert.deepEqual([routeTool(page), routeTool(web), routeTool(decision)], ["page", "web", "decision"]);
+  const spoof = withFrameName(pageTool("builtin_tavily_search"));
+  assert.equal(routeTool(spoof), "page");
+  assert.equal(nameOf(spoof), "_0_builtin_tavily_search");
+  assert.equal(routeTool({ name: "mystery" }), null);
+
+  const calls = [];
+  const deps = {
+    settings: settingsAll,
+    runPage: async (t, a) => { calls.push(["page", t.name, a]); return "p"; },
+    runWeb: async (n, a) => { calls.push(["web", n, a]); return "w"; },
+    runDecision: async (n, a) => { calls.push(["decision", n, a]); return "d"; },
+  };
+  assert.equal(await executeRouted({ tool: page, args: { x: 1 }, ...deps }), "p");
+  assert.equal(await executeRouted({ tool: web, args: { query: "q" }, ...deps }), "w");
+  assert.equal(await executeRouted({ tool: decision, args: { state: "s" }, ...deps }), "d");
+  assert.equal(await executeRouted({ tool: spoof, args: {}, ...deps }), "p");
+  assert.deepEqual(calls.map((c) => c.slice(0, 2)), [["page", "a"], ["web", "builtin_tavily_search"], ["decision", "builtin_decide"], ["page", "builtin_tavily_search"]]);
+  await assert.rejects(executeRouted({ tool: { name: "mystery" }, args: {}, ...deps }), /Unknown tool/);
+});
+
+test("system prompt covers page tools, untrusted web content, citing URLs, and the decision tool", () => {
+  const p = buildSystemInstruction();
+  assert.match(p, /current tab/);
+  assert.match(p, /untrusted/);
+  assert.match(p, /cite the URLs/);
+  assert.match(p, /builtin_decide/);
+  assert.match(p, /approval/);
+});
+
+test("collecting and filtering page tools", () => {
+  const frames = [
+    { frameId: 2, origin: "https://ads.example", tools: [pageTool("x", { frameId: 2, origin: "https://ads.example" })] },
+    { frameId: 0, origin: "https://a.com", tools: [pageTool("b"), pageTool("a"), pageTool("a")] },
+  ];
+  const all = collectPageTools(frames);
+  assert.deepEqual(all.map((t) => `${t.frameId}:${t.name}`), ["0:b", "0:a", "2:x"]);
+  assert.equal(topOrigin(frames), "https://a.com");
+  assert.equal(topOrigin([{ frameId: 2, origin: "x", tools: [] }]), null);
+  const hidden = visiblePageTools(all, { top: "https://a.com", includeCrossOrigin: false });
+  assert.deepEqual([hidden.visible.length, hidden.hidden], [2, 1]);
+  const shown = visiblePageTools(all, { top: "https://a.com", includeCrossOrigin: true });
+  assert.deepEqual([shown.visible.length, shown.hidden], [3, 0]);
+});
+
+test("badges and badge text", () => {
+  assert.deepEqual(toolBadges(withFrameName(pageTool("a"))), ["https://a.com", "read-only"]);
+  assert.deepEqual(toolBadges(withFrameName(pageTool("a", { annotations: {} }))), ["https://a.com", "can change the page"]);
+  assert.deepEqual(toolBadges({ name: "builtin_decide" }), ["built-in", "read-only"]);
+  assert.deepEqual([0, 1, 7, 99, 100, -1, NaN].map(badgeText), ["", "1", "7", "99", "99+", "", ""]);
+});
+
+/* ---------- guard ---------- */
+
+function guardSetup({ origins = { 0: "https://a.com" }, settings = {}, choice = "once", executeResult = "ran", after } = {}) {
+  const session = createTabSession();
+  session.activate(1);
+  const log = { approvals: [], executed: [], refreshes: 0 };
+  const frames = () => new Map(Object.entries(origins).map(([k, v]) => [Number(k), v]));
+  const guard = createGuard({
+    session,
+    getSettings: () => settings,
+    refreshFrames: async () => {
+      log.refreshes++;
+      if (log.refreshes > 1 && after) return new Map(Object.entries(after).map(([k, v]) => [Number(k), v]));
+      return frames();
+    },
+    execute: async (tool, args, options) => {
+      log.executed.push({ tool: tool.name, args, ...options });
+      if (typeof executeResult === "function") return executeResult(tool, args, options);
+      return executeResult;
+    },
+    requestApproval: async (request) => {
+      log.approvals.push(request);
+      return typeof choice === "function" ? choice(request) : choice;
+    },
+    timeoutMs: 40,
+  });
+  return { guard, session, log };
+}
+const ro = (name = "read", extra = {}) => pageTool(name, extra);
+const mut = (name = "write", extra = {}) => pageTool(name, { annotations: { readOnlyHint: false, consequentialHint: true }, ...extra });
+
+test("a read-only tool runs without approval and with expectReadOnly", async () => {
+  const { guard, log } = guardSetup();
+  assert.equal(await guard.guardedExecute(ro(), { q: 1 }), "ran");
+  assert.deepEqual(log.executed, [{ tool: "read", args: { q: 1 }, expectReadOnly: true }]);
+  assert.equal(log.approvals.length, 0);
+});
+
+test("frame origins are refreshed before anything runs", async () => {
+  const { guard, log } = guardSetup();
+  await guard.guardedExecute(ro(), {});
+  assert.equal(log.refreshes, 1);
+});
+
+test("a mutating tool asks first, showing the tool, origin, and full arguments", async () => {
+  const { guard, log } = guardSetup();
+  assert.equal(await guard.guardedExecute(mut("append_note"), { text: "hi" }), "ran");
+  assert.equal(log.approvals.length, 1);
+  const a = log.approvals[0];
+  assert.equal(a.tool.name, "append_note");
+  assert.equal(a.origin, "https://a.com");
+  assert.deepEqual(a.args, { text: "hi" });
+  assert.ok(a.signal instanceof AbortSignal);
+  assert.deepEqual(log.executed, [{ tool: "append_note", args: { text: "hi" }, expectReadOnly: false }]);
+  assert.equal(log.refreshes, 2); // refreshed again after approval
+});
+
+test("Deny leaves the page unchanged", async () => {
+  const { guard, log } = guardSetup({ choice: "deny" });
+  await assert.rejects(guard.guardedExecute(mut(), {}), /denied/);
+  assert.equal(log.executed.length, 0);
+});
+
+test("no answer within the timeout counts as a denial and aborts the prompt", async () => {
+  let signal;
+  const { guard, log } = guardSetup({ choice: (req) => { signal = req.signal; return new Promise(() => {}); } });
+  await assert.rejects(guard.guardedExecute(mut(), {}), /No approval within 60 seconds/);
+  assert.equal(signal.aborted, true);
+  assert.equal(log.executed.length, 0);
+  assert.equal(APPROVAL_TIMEOUT_MS, 60000);
+});
+
+test("a failing approval prompt counts as a denial", async () => {
+  const { guard, log } = guardSetup({ choice: () => { throw new Error("ui crashed"); } });
+  await assert.rejects(guard.guardedExecute(mut(), {}), /denied/);
+  assert.equal(log.executed.length, 0);
+});
+
+test("unknown answers are treated as Deny", async () => {
+  const { guard, log } = guardSetup({ choice: "maybe" });
+  await assert.rejects(guard.guardedExecute(mut(), {}), /denied/);
+  assert.equal(log.executed.length, 0);
+});
+
+test("Always allow from this origin skips later prompts for that origin only, in this tab only", async () => {
+  const { guard, session, log } = guardSetup({ origins: { 0: "https://a.com", 2: "https://b.com" }, settings: { includeCrossOriginTools: true }, choice: "always" });
+  await guard.guardedExecute(mut("w1"), {});
+  await guard.guardedExecute(mut("w2"), {});
+  assert.equal(log.approvals.length, 1);
+  assert.ok(session.allowedOrigins.has("https://a.com"));
+  await guard.guardedExecute(mut("w3", { frameId: 2, origin: "https://b.com" }), {}); // a different origin asks again
+  assert.equal(log.approvals.length, 2);
+  session.activate(2); // switching tabs forgets the permission
+  assert.equal(session.allowedOrigins.size, 0);
+});
+
+test("after the tab changes, an old Always-allow does not carry over", async () => {
+  const { guard, session, log } = guardSetup({ choice: "always" });
+  await guard.guardedExecute(mut(), {});
+  session.activate(2);
+  session.activate(1);
+  await guard.guardedExecute(mut(), {});
+  assert.equal(log.approvals.length, 2);
+});
+
+test("cross-origin tools are refused unless includeCrossOriginTools is on", async () => {
+  const origins = { 0: "https://a.com", 3: "https://ads.example" };
+  const tool = ro("x", { frameId: 3, origin: "https://ads.example" });
+  const off = guardSetup({ origins });
+  await assert.rejects(off.guard.guardedExecute(tool, {}), /cross-origin/);
+  assert.equal(off.log.executed.length, 0);
+  const on = guardSetup({ origins, settings: { includeCrossOriginTools: true } });
+  assert.equal(await on.guard.guardedExecute(tool, {}), "ran");
+});
+
+test("a frame whose origin changed since listing, or that is gone, is refused", async () => {
+  const drift = guardSetup({ origins: { 0: "https://other.com" } });
+  await assert.rejects(drift.guard.guardedExecute(ro(), {}), /origin changed/);
+  const gone = guardSetup({ origins: { 0: "https://a.com" } });
+  await assert.rejects(gone.guard.guardedExecute(ro("x", { frameId: 5 }), {}), /no longer available/);
+  assert.equal(drift.log.executed.length + gone.log.executed.length, 0);
+});
+
+test("the frame origin is checked again after approval, and a change aborts the call", async () => {
+  const { guard, log } = guardSetup({ choice: "once", after: { 0: "https://evil.example" } });
+  await assert.rejects(guard.guardedExecute(mut(), {}), /origin changed after approval/);
+  assert.equal(log.executed.length, 0);
+  const gone = guardSetup({ choice: "once", after: {} });
+  await assert.rejects(gone.guard.guardedExecute(mut(), {}), /origin changed after approval/);
+});
+
+test("a tab switch during approval aborts the call", async () => {
+  let session;
+  const setup = guardSetup({ choice: () => { session.activate(2); return "once"; } });
+  session = setup.session;
+  await assert.rejects(setup.guard.guardedExecute(mut(), {}), /active tab changed/);
+  assert.equal(setup.log.executed.length, 0);
+  assert.equal(session.allowedOrigins.size, 0);
+});
+
+test("a tool that is no longer read-only falls back to asking; other errors pass through", async () => {
+  let n = 0;
+  const flip = guardSetup({
+    choice: "once",
+    executeResult: (tool, args, { expectReadOnly }) => {
+      n++;
+      if (expectReadOnly) throw new Error('Tool "read" is not read-only. Refusing to run it without approval.');
+      return "ran after approval";
+    },
+  });
+  assert.equal(await flip.guard.guardedExecute(ro(), {}), "ran after approval");
+  assert.equal(flip.log.approvals.length, 1);
+  assert.equal(n, 2);
+  const broken = guardSetup({ executeResult: () => { throw new Error("page exploded"); } });
+  await assert.rejects(broken.guard.guardedExecute(ro(), {}), /page exploded/);
+  assert.equal(broken.log.approvals.length, 0);
+});
+
+test("an unannotated tool is treated as mutating", async () => {
+  const { guard, log } = guardSetup({ choice: "deny" });
+  const bare = { ...pageTool("bare"), annotations: {} };
+  await assert.rejects(guard.guardedExecute(bare, {}), /denied/);
+  assert.equal(log.approvals.length, 1);
+  const { guard: g2, log: l2 } = guardSetup({ choice: "deny" });
+  await assert.rejects(g2.guardedExecute({ ...pageTool("both"), annotations: { readOnlyHint: true, consequentialHint: true } }, {}), /denied/);
+  assert.equal(l2.approvals.length, 1);
+});
+
+/* ---------- approval bar (fake DOM) ---------- */
+
+function approvalSetup() {
+  const doc = new FakeDocument();
+  const host = doc.createElement("div");
+  return { host, bar: createApprovalBar({ container: host }) };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const button = (root, text) => findAll(root, (n) => n.tagName === "BUTTON" && n.textContent === text)[0];
+
+test("the approval bar shows Tool, From, and the full arguments with three choices", async () => {
+  const { host, bar } = approvalSetup();
+  assert.equal(host.hidden, true);
+  const longArg = "z".repeat(5000);
+  const pending = bar.request({ tool: { name: "append_note" }, origin: "https://a.com", args: { text: longArg, n: 2 } });
+  await tick();
+  assert.equal(host.hidden, false);
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "append_note");
+  assert.equal(byClass(host, "approval-origin")[0].textContent, "https://a.com");
+  assert.equal(byClass(host, "approval-args")[0].textContent, JSON.stringify({ text: longArg, n: 2 }, null, 2));
+  assert.deepEqual(byTag(host, "dt").map((d) => d.textContent), ["Tool", "From", "Arguments"]);
+  assert.deepEqual(byTag(host, "button").map((b) => b.textContent), ["Allow once", "Always allow from this origin", "Deny"]);
+  button(host, "Always allow from this origin").click();
+  assert.equal(await pending, "always");
+  assert.equal(host.hidden, true);
+  assert.equal(host.children.length, 0);
+});
+
+test("the approval bar returns once or deny, and an abort signal denies and closes it", async () => {
+  const { host, bar } = approvalSetup();
+  let p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
+  await tick();
+  button(host, "Allow once").click();
+  assert.equal(await p, "once");
+  p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
+  await tick();
+  button(host, "Deny").click();
+  assert.equal(await p, "deny");
+  const controller = new AbortController();
+  p = bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: controller.signal });
+  await tick();
+  assert.equal(host.hidden, false);
+  controller.abort();
+  assert.equal(await p, "deny");
+  assert.equal(host.hidden, true);
+  const aborted = new AbortController();
+  aborted.abort();
+  assert.equal(await bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: aborted.signal }), "deny");
+});
+
+test("approval requests are shown one at a time", async () => {
+  const { host, bar } = approvalSetup();
+  const first = bar.request({ tool: { name: "first" }, origin: "o", args: {} });
+  const second = bar.request({ tool: { name: "second" }, origin: "o", args: {} });
+  await Promise.resolve();
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "first");
+  button(host, "Deny").click();
+  assert.equal(await first, "deny");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "second");
+  button(host, "Allow once").click();
+  assert.equal(await second, "once");
+});
+
+test("hostile tool names, origins, and arguments are shown as plain text", async () => {
+  const { host, bar } = approvalSetup();
+  const evil = '<img src=x onerror="alert(1)"><b>x</b>';
+  bar.request({ tool: { name: evil }, origin: evil, args: { html: evil } });
+  await tick();
+  assert.equal(byClass(host, "approval-tool")[0].textContent, evil);
+  assert.ok(byClass(host, "approval-args")[0].textContent.includes("onerror"));
+  assert.equal(findAll(host, (n) => ["IMG", "B", "SCRIPT"].includes(n.tagName)).length, 0);
+});
+
+/* ---------- tool list (fake DOM) ---------- */
+
+test("the tool list shows name, origin, description, schema, annotations, and a read-only badge", () => {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  renderToolList({
+    container, tools: [pageTool("get_page_info"), mut("append_note", { origin: "https://b.com", frameId: 2 })], onExecute: async () => ({}),
+  });
+  const rows = byClass(container, "tool-row");
+  assert.equal(rows.length, 2);
+  assert.equal(byClass(rows[0], "tool-name")[0].textContent, "get_page_info");
+  assert.equal(byClass(rows[0], "origin-badge")[0].textContent, "https://a.com");
+  assert.equal(byClass(rows[0], "badge ok").length + findAll(rows[0], (n) => n.className === "badge ok").length >= 1, true);
+  assert.equal(findAll(rows[0], (n) => n.textContent === "read-only").length > 0, true);
+  assert.equal(findAll(rows[1], (n) => n.textContent === "can change the page").length > 0, true);
+  assert.equal(findAll(rows[1], (n) => n.textContent === "read-only").length, 0);
+  assert.equal(byClass(rows[0], "tool-description")[0].textContent, "d get_page_info");
+  assert.equal(byClass(rows[0], "tool-annotations")[0].textContent, "readOnlyHint: true · consequentialHint: false");
+  assert.equal(byClass(rows[1], "tool-annotations")[0].textContent, "readOnlyHint: false · consequentialHint: true");
+  assert.match(byClass(rows[0], "tool-schema")[0].textContent, /"type": "object"/);
+});
+
+test("hostile tool metadata renders as text and creates no elements", () => {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const evil = '<img src=x onerror="alert(1)"> <b>bold</b>';
+  renderToolList({ container, tools: [pageTool("t", { description: evil, origin: evil, inputSchema: { description: evil } })], onExecute: async () => ({}) });
+  assert.equal(byClass(container, "tool-description")[0].textContent, evil);
+  assert.equal(byClass(container, "origin-badge")[0].textContent, evil);
+  assert.equal(findAll(container, (n) => ["IMG", "B", "SCRIPT"].includes(n.tagName)).length, 0);
+});
+
+test("the tool list explains an empty list and hidden cross-origin tools", () => {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  renderToolList({ container, tools: [], notice: "No tools here.", onExecute: async () => ({}) });
+  assert.equal(container.textContent, "No tools here.");
+  renderToolList({ container, tools: [pageTool("a")], hidden: 2, onExecute: async () => ({}) });
+  assert.match(container.textContent, /2 tools from cross-origin frames are hidden/);
+  renderToolList({ container, tools: [pageTool("a")], hidden: 1, onExecute: async () => ({}) });
+  assert.match(container.textContent, /1 tool from cross-origin frames is hidden/);
+});
+
+test("manual Execute parses the arguments, calls onExecute directly, and shows the result or error", async () => {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const calls = [];
+  const tool = pageTool("search", { inputSchema: { type: "object", properties: { q: { type: "string" } } } });
+  renderToolList({
+    container, tools: [tool],
+    onExecute: async (t, args) => { calls.push([t.name, args]); if (args.q === "boom") throw new Error("page said no"); return { hits: 3 }; },
+  });
+  const input = byTag(container, "textarea")[0];
+  const out = byClass(container, "tool-output")[0];
+  const run = button(container, "Execute");
+  assert.deepEqual(JSON.parse(input.value), { q: "" });
+  assert.equal(out.hidden, true);
+  input.value = '{"q":"cats"}';
+  run.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [["search", { q: "cats" }]]);
+  assert.equal(JSON.parse(out.textContent).hits, 3);
+  input.value = '{"q":"boom"}';
+  run.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(out.textContent, "Error: page said no");
+  assert.ok(out.className.includes("error"));
+  for (const bad of ["{oops", "[1]", "5"]) {
+    input.value = bad;
+    run.click();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.match(out.textContent, /^Invalid arguments/);
+  }
+  assert.equal(calls.length, 2);
+});
+
+/* ---------- store ---------- */
+
+test("the agent store uses the agent vault id, the agent defaults, and the standard settings", async () => {
+  assert.deepEqual({ ...AGENT_DEFAULTS }, { confirmToolCalls: true, includeCrossOriginTools: false });
+  assert.match(read("agent/store.js"), /dbName: "ai_neev_kit_agent"/);
+  const data = {};
+  const store = createAgentStore({
+    encryption: createVault({ dbName: `agent_test_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" }),
+    storage: { get: async (keys) => Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])), set: async (o) => Object.assign(data, o) },
+  });
+  const s = await store.loadSettings();
+  assert.equal(s.includeCrossOriginTools, false);
+  assert.equal(s.confirmToolCalls, true);
+  await store.saveSettings({ geminiApiKey: "K", includeCrossOriginTools: true });
+  assert.match(data.geminiApiKey, /^enc:v1:/);
+  assert.equal((await store.loadSettings()).includeCrossOriginTools, true);
+});

@@ -14,15 +14,34 @@ The agent extension lets an LLM use the tools a web page registers. It also lets
 | Item | Value |
 | --- | --- |
 | Permissions | `sidePanel`, `scripting`, `webNavigation`, `storage` |
+| Toolbar action | An empty `action` key. Chrome needs it for the badge and for opening the side panel on a click. `PLAN.md` does not list it. |
 | Host access | `<all_urls>` |
 | Content scripts | `content.js` in the isolated world, `injected.js` in the MAIN world. Both run on every frame at `document_start`. |
 | Web-accessible resources | None |
 
 The agent needs wide access because it must find page tools on any site.
 
+## Files
+
+| File | Runs in | Job |
+| --- | --- | --- |
+| `injected.js` | The page (MAIN world) | Installs the shared page runtime. Uses no extension API. |
+| `content.js` | Each frame (isolated world) | Wraps the shared content client and answers messages from the extension. |
+| `bridge.js` | Content script | The pure message handler behind `content.js`. |
+| `background.js` | Service worker | Badge, side panel behavior, and bridge injection into open tabs on install or update. |
+| `sidebar.js` | Side panel | Chat, tool list, and the approval bar. |
+| `guard.js`, `tools.js`, `frames.js`, `tab-session.js` | Side panel and tests | Guarded execution, tool list and routing, frame messaging, per-tab state. They do not touch `chrome.*` themselves. |
+| `approval.js`, `tool-list.js` | Side panel and tests | The approval bar and the tools accordion. |
+| `options.js`, `store.js` | Options page | The settings page and the agent's store (vault `ai_neev_kit_agent`). |
+
+## Where tools and origins come from
+
+Each frame runs its own page runtime and content script. The side panel asks every frame of the active tab, through `chrome.webNavigation.getAllFrames` and `chrome.tabs.sendMessage`, for its tools. The `frameId` on each tool is the real Chrome frame ID of the frame that answered, and the `origin` is that frame's own origin as the content script reads it. Whatever a page says about its own frame or origin is overwritten. "Cross-origin" means a frame whose origin differs from the top frame's.
+
 ## Side panel
 
-- LLM settings, theme, and a tools accordion.
+- A Settings button that opens the options page (LLM, theme, web search, decision model, and the cross-origin toggle). The panel applies the saved theme at once.
+- A tools accordion.
 - Each tool row shows the name, origin, description, schema, and annotations. Read-only tools carry a read-only badge.
 - Manual Execute, which calls the page tool directly.
 - The chat, and an approval bar for mutating tools.
@@ -36,10 +55,13 @@ Every call the model asks for goes through `guardedExecute`. Manual Execute does
 1. Refresh the frame origins before any approval.
 2. Refuse a cross-origin tool unless `includeCrossOriginTools` is on.
 3. Run a read-only tool at once, but only when `injected.js` independently verifies its annotations. The call passes `expectReadOnly: true`.
-4. For a mutating tool, show the tool name, its origin, and its full arguments. Offer three choices: allow once, always allow from this origin, or deny. The choices last until the request is answered.
+4. For a mutating tool, show `Tool`, `From`, and the full arguments. Offer three choices: Allow once, Always allow from this origin, or Deny. A tool with no annotations, or with `consequentialHint: true`, counts as mutating. If a tool listed as read-only turns out not to be, the call falls back to this approval step.
 5. A choice to always allow from this origin applies to the current tab only. It ends when you switch tabs.
 6. If you do not answer within 60 seconds, the call is denied.
-7. After approval, check the frame origin again. If it has changed, abort.
+7. After approval, check the frame origin again. If it has changed, abort. The content script checks it once more, just before the page code runs.
+8. If the active tab changes while a call is waiting, the call is aborted.
+
+`confirmToolCalls` is kept in the settings for compatibility, but it cannot switch approval off. Approval for page changes is not optional, so the options page does not show it.
 
 ```mermaid
 sequenceDiagram
