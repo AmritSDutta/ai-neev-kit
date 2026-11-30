@@ -13,15 +13,12 @@ import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
-import { listFrameTools, frameOrigins, executeInFrame } from "./frames.js";
+import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
 import {
   buildToolsWithReport, PAGE_TOOL_LIMITS, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
 } from "./tools.js";
 
-const api = {
-  getAllFrames: (tabId) => chrome.webNavigation.getAllFrames({ tabId }),
-  sendMessage: (tabId, frameId, message) => chrome.tabs.sendMessage(tabId, message, { frameId }),
-};
+const api = makeFrameApi(chrome);
 
 const $ = (id) => document.getElementById(id);
 

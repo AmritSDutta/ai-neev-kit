@@ -569,7 +569,8 @@ test("E2E-6 app contract: permission profiles, source files, and imports that re
   // agent
   assert.ok(agent.content_scripts.length >= 1);
   assert.ok(agent.content_scripts.some((c) => c.world === "MAIN"));
-  assert.ok(agent.permissions.includes("webNavigation"));
+  assert.ok(!agent.permissions.includes("webNavigation") && !agent.permissions.includes("history"), "the agent must not trigger the browsing-history warning");
+  assert.ok(agent.permissions.includes("scripting"));
   assert.deepEqual(agent.host_permissions, ["<all_urls>"]);
   // reader
   assert.equal("content_scripts" in reader, false);

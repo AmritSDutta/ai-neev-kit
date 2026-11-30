@@ -1,9 +1,36 @@
 // Talks to the content script in each frame of a tab. `api` supplies the chrome calls, so this runs in Node too.
-//   api.getAllFrames(tabId) -> [{ frameId, url }]
+//   api.getAllFrames(tabId) -> [{ frameId, url }]   (see `makeFrameApi`)
 //   api.sendMessage(tabId, frameId, message) -> reply from that frame's content script
 
 import { CONTENT_TARGET } from "./bridge.js";
 import { sanitizeTool } from "../shared/webmcp/index.js";
+
+/**
+ * Runs in every frame of the tab, through `chrome.scripting.executeScript`. It only reads the frame's address.
+ * Each result carries the `frameId` of the frame it ran in, which is how the agent learns which frames exist
+ * without the `webNavigation` permission (whose install warning reads "Read your browsing history").
+ */
+export const FRAME_PROBE = () => location.href;
+
+/**
+ * Builds the `api` object the functions below expect, from the extension's `chrome` object.
+ * A tab that does not allow extensions (such as a chrome:// page) gives no frames instead of an error.
+ */
+export function makeFrameApi(chromeApi) {
+  return {
+    async getAllFrames(tabId) {
+      try {
+        const results = await chromeApi.scripting.executeScript({ target: { tabId, allFrames: true }, func: FRAME_PROBE });
+        return (Array.isArray(results) ? results : [])
+          .filter((r) => Number.isInteger(r?.frameId))
+          .map((r) => ({ frameId: r.frameId, url: typeof r.result === "string" ? r.result : "" }));
+      } catch {
+        return [];
+      }
+    },
+    sendMessage: (tabId, frameId, message) => chromeApi.tabs.sendMessage(tabId, message, { frameId }),
+  };
+}
 
 export const MAX_FRAMES = 50;
 export const MAX_TOOLS_PER_FRAME = 100;

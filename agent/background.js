@@ -1,12 +1,9 @@
 // Service worker: toolbar badge, side panel behavior, and bridge injection into open tabs.
 
-import { listFrameTools } from "./frames.js";
+import { listFrameTools, makeFrameApi } from "./frames.js";
 import { badgeText } from "./tools.js";
 
-const api = {
-  getAllFrames: (tabId) => chrome.webNavigation.getAllFrames({ tabId }),
-  sendMessage: (tabId, frameId, message) => chrome.tabs.sendMessage(tabId, message, { frameId }),
-};
+const api = makeFrameApi(chrome);
 
 const timers = new Map();
 
@@ -55,14 +52,12 @@ chrome.runtime.onStartup?.addListener(() => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, info) => {
+  // A tab that starts loading drops the old badge, so a count from the last page is never shown on the next one.
+  if (info.status === "loading") chrome.action.setBadgeText({ tabId, text: "" }).catch(() => {});
   if (info.status === "complete") scheduleBadge(tabId);
 });
 
 chrome.tabs.onActivated.addListener(({ tabId }) => scheduleBadge(tabId, 100));
-
-chrome.webNavigation.onBeforeNavigate.addListener((details) => {
-  if (details.frameId === 0) chrome.action.setBadgeText({ tabId: details.tabId, text: "" }).catch(() => {});
-});
 
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id != null) {

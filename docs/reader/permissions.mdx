@@ -29,7 +29,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | `action` | `default_title` only. There is no popup. |
 | `background` | `dist/background.js`, a module service worker |
 
-The reader has no `<all_urls>`, no `webNavigation`, and no content scripts. This is the main difference from the agent.
+The reader has no `<all_urls>` and no content scripts. This is the main difference from the agent. Neither app has `webNavigation` or `history`, so Chrome does not show a "Read your browsing history" warning for either.
 
 ## Why each permission is there
 

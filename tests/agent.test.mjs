@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONTENT_TARGET, createBridgeHandler } from "../agent/bridge.js";
-import { listFrameTools, frameOrigins, executeInFrame, MAX_FRAMES, MAX_TOOLS_PER_FRAME } from "../agent/frames.js";
+import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi, FRAME_PROBE, MAX_FRAMES, MAX_TOOLS_PER_FRAME } from "../agent/frames.js";
 import { createTabSession, MAX_HISTORY_ENTRIES } from "../agent/tab-session.js";
 import { createGuard, APPROVAL_TIMEOUT_MS } from "../agent/guard.js";
 import {
@@ -26,7 +26,9 @@ test("manifest matches the plan (plus the action key) and references only dist f
   assert.equal(m.name, "ai-neev-kit agent");
   assert.equal(m.version, "1.0.0");
   assert.equal(m.minimum_chrome_version, "116");
-  assert.deepEqual(m.permissions, ["sidePanel", "scripting", "webNavigation", "storage"]);
+  assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage"]);
+  assert.ok(!m.permissions.includes("webNavigation"), "webNavigation would show Chrome's \"Read your browsing history\" warning");
+  assert.ok(!m.permissions.includes("history") && !m.permissions.includes("tabs"));
   assert.deepEqual(m.host_permissions, ["<all_urls>"]);
   assert.deepEqual(m.background, { service_worker: "dist/background.js", type: "module" });
   assert.deepEqual(m.side_panel, { default_path: "sidebar.html" });
@@ -780,4 +782,68 @@ test("S1 and B3: the agent sidebar builds an egress guard per turn, reads the ta
   assert.match(runTurn, /buildToolsWithReport/);
   assert.match(runTurn, /droppedPageTools > 0/);
   assert.match(text, /session\.setTopHost\(hostOfUrl\(top\)\)/);
+});
+
+/* ---------- frames without the webNavigation permission ---------- */
+
+test("the agent uses no webNavigation API anywhere, and lists frames through scripting instead", () => {
+  for (const f of ["background", "sidebar", "frames", "content", "injected", "options", "tools", "guard"]) {
+    assert.ok(!/webNavigation/.test(read(`agent/${f}.js`).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), `${f}.js uses webNavigation`);
+  }
+  for (const f of ["background", "sidebar"]) assert.match(read(`agent/${f}.js`), /makeFrameApi\(chrome\)/);
+  assert.match(read("agent/frames.js"), /chromeApi\.scripting\.executeScript/);
+});
+
+test("makeFrameApi lists the frames from the results of one script run in every frame", async () => {
+  const seen = [];
+  const fakeChrome = {
+    scripting: {
+      executeScript: async (options) => {
+        seen.push(options);
+        return [{ frameId: 0, result: "https://a.com/" }, { frameId: 7, result: "https://ads.example/x" }, { frameId: 9 }, { result: "no frame id" }, null];
+      },
+    },
+    tabs: { sendMessage: async (tabId, message, options) => ({ tabId, message, options }) },
+  };
+  const api = makeFrameApi(fakeChrome);
+  assert.deepEqual(await api.getAllFrames(5), [{ frameId: 0, url: "https://a.com/" }, { frameId: 7, url: "https://ads.example/x" }, { frameId: 9, url: "" }]);
+  assert.deepEqual(seen[0].target, { tabId: 5, allFrames: true });
+  assert.equal(seen[0].func, FRAME_PROBE);
+  assert.equal("files" in seen[0] || "world" in seen[0], false, "the probe runs in the isolated world and loads no file");
+  assert.deepEqual(await api.sendMessage(5, 7, { op: "list" }), { tabId: 5, message: { op: "list" }, options: { frameId: 7 } });
+});
+
+test("makeFrameApi gives no frames, not an error, for a tab that does not allow extensions", async () => {
+  const blocked = makeFrameApi({ scripting: { executeScript: async () => { throw new Error("Cannot access a chrome:// URL"); } }, tabs: {} });
+  assert.deepEqual(await blocked.getAllFrames(1), []);
+  assert.deepEqual(await listFrameTools({ api: blocked, tabId: 1 }), []);
+  assert.equal((await frameOrigins({ api: blocked, tabId: 1 })).size, 0);
+  const odd = makeFrameApi({ scripting: { executeScript: async () => undefined }, tabs: {} });
+  assert.deepEqual(await odd.getAllFrames(1), []);
+});
+
+test("the frame probe only reads the frame's address and needs nothing outside itself", () => {
+  const rebuilt = new Function("location", `return (${FRAME_PROBE.toString()})();`);
+  assert.equal(rebuilt({ href: "https://frame.example/page" }), "https://frame.example/page");
+  assert.ok(!/chrome|document|fetch|eval/.test(FRAME_PROBE.toString()));
+});
+
+test("the agent finds tools through the frames the probe reports, end to end", async () => {
+  const replies = {
+    0: { ok: true, origin: "https://a.com", tools: [{ name: "top_tool", annotations: { readOnlyHint: true } }] },
+    4: { ok: true, origin: "https://ads.example", tools: [{ name: "ad_tool" }] },
+  };
+  const api = makeFrameApi({
+    scripting: { executeScript: async () => [{ frameId: 0, result: "https://a.com/" }, { frameId: 4, result: "https://ads.example/" }, { frameId: 6, result: "about:blank" }] },
+    tabs: { sendMessage: async (tabId, message, { frameId }) => { if (!replies[frameId]) throw new Error("no content script"); return replies[frameId]; } },
+  });
+  const frames = await listFrameTools({ api, tabId: 1 });
+  assert.deepEqual(frames.map((f) => [f.frameId, f.origin, f.tools.map((t) => t.name)]), [[0, "https://a.com", ["top_tool"]], [4, "https://ads.example", ["ad_tool"]]]);
+  assert.equal(frames[0].url, "https://a.com/");
+});
+
+test("the badge is cleared when a tab starts loading, without webNavigation", () => {
+  const text = read("agent/background.js");
+  assert.match(text, /info\.status === "loading"\) chrome\.action\.setBadgeText\(\{ tabId, text: "" \}\)/);
+  assert.match(text, /info\.status === "complete"\) scheduleBadge/);
 });
