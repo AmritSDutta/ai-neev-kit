@@ -96,3 +96,22 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **`mountSettings` extras.** It takes an optional `deps` argument that replaces the network checks (used by tests) and resolves to `{ save, reload, getValues, destroy }`.
 - **Keys in the DOM.** Keys live only in password inputs. They are never put in text, titles, or status lines, and test errors are passed through the same redaction as the providers use.
 - **Untested in a browser.** The tests use a small fake DOM (`tests/dom-fake.mjs`). It throws on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `.style`. Real layout, focus behavior, and CSP are still unchecked.
+
+## Milestone 7
+
+- **`action` key added to the manifest.** `PLAN.md` section 6.1 has none, but Chrome's `chrome.action` API (the badge) and opening the side panel from a toolbar click both need it. The manifest is otherwise exactly as in the plan.
+- **`agent/dist/` is not built.** `npm install` cannot fetch `esbuild` in the sandbox, so `npm run build` never ran and the extension was never loaded in Chrome. The sources import and test cleanly in Node, and I checked that every import in the five entry files resolves to a real export. Building, committing `agent/dist/`, and loading the extension (tasks 8.6 and 8.7) are still to do on a machine with network access. Until `dist/` exists, `npm run check` will report the missing files.
+- **Extra pure modules.** `PLAN.md` lists only background, content, injected, sidebar, and options. I added `bridge.js`, `frames.js`, `guard.js`, `tools.js`, `tab-session.js`, `store.js`, `approval.js`, and `tool-list.js`, so the safety logic can be imported and tested in Node without `chrome.*` (as section 9.1 asks).
+- **Frames and origins.** Each frame's content script answers for its own tools. The side panel stamps every tool with the real Chrome `frameId` and with the origin the content script read from its document. The shared runtime's `resolveFrameId` stays at its default, and no `fromOrigins` is passed, so "cross-origin" means a frame whose origin differs from the top frame's.
+- **Cross-origin tools.** With `includeCrossOriginTools` off they are hidden from the list (the panel says how many) and `guardedExecute` also refuses them.
+- **Origin checks.** Three: the guard compares fresh frame origins before approval and again after; the content script compares its own origin to `expectedOrigin` immediately before calling the page.
+- **Always allow.** It is keyed by origin and held in the tab session, so switching tabs (or coming back) forgets it. An approval that finishes after a tab switch is dropped.
+- **Read-only tools.** The guard runs them with `expectReadOnly: true`. If the page runtime says the tool is not read-only any more, the guard falls back to asking for approval, since the tool may have changed since it was listed.
+- **`confirmToolCalls`.** It stays in the defaults, as the plan lists it, but does nothing and is not shown on the options page, because turning approval off would break constraint C7.
+- **Page tool names for the LLM.** `_<frameId>_<name>` with characters outside `[A-Za-z0-9_-]` replaced by `_` and the result cut to 64 characters, since LLM APIs reject other names. Two tools that end up with the same name are reduced to one by `capTools`.
+- **Routing by marker.** Page tools carry `source: "page"` and are routed to the page bridge before any name check. A page tool called `builtin_tavily_search` therefore cannot reach the web search executor.
+- **Tab pinning.** Each chat turn is bound to the tab it started in. If the tab changes mid-turn, tool calls fail and the late reply is dropped.
+- **History.** Per tab, at most 30 entries (15 turns). The Clear button also empties it.
+- **Badge.** The service worker counts the tools in all frames of a tab and shows the number (`99+` above 99). It refreshes on page load, tab switch, and tool-change messages. Injection into open tabs runs on install and on update, and the scripts guard against running twice.
+- **Settings page.** The options page shows the shared settings with one toggle, "Include tools from cross-origin frames". The side panel opens it with `chrome.runtime.openOptionsPage()`.
+- **Playground.** `public/` does not exist yet (milestone 9), so the checkpoint in task 8.7 (playground tools with badges, Deny leaving the page unchanged) could not be run.

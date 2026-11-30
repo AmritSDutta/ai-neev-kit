@@ -1,0 +1,212 @@
+// Side panel: tool list, manual execution, chat, and the approval bar.
+// Runs in the browser. The logic that matters (guard, routing, prompt) lives in the pure modules it imports.
+
+import { mountChat } from "../shared/ui/chat.js";
+import { applyTheme } from "../shared/ui/theme.js";
+import { sendChat } from "../shared/llm/providers.js";
+import { resetWebToolBudget } from "../shared/web/registry.js";
+import { resetDecisionToolBudget } from "../shared/decision/index.js";
+import { createAgentStore } from "./store.js";
+import { createTabSession } from "./tab-session.js";
+import { createGuard } from "./guard.js";
+import { createApprovalBar } from "./approval.js";
+import { renderToolList } from "./tool-list.js";
+import { listFrameTools, frameOrigins, executeInFrame } from "./frames.js";
+import {
+  buildTools, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
+} from "./tools.js";
+
+const api = {
+  getAllFrames: (tabId) => chrome.webNavigation.getAllFrames({ tabId }),
+  sendMessage: (tabId, frameId, message) => chrome.tabs.sendMessage(tabId, message, { frameId }),
+};
+
+const $ = (id) => document.getElementById(id);
+
+async function main() {
+  const store = createAgentStore();
+  const session = createTabSession();
+  let settings = await store.loadSettings();
+  applyTheme(document, settings.theme);
+
+  const statusLine = $("status");
+  const toolsSummary = $("tools-summary");
+  const toolsHost = $("tools");
+  const approval = createApprovalBar({ container: $("approval") });
+  let busy = false;
+
+  const chat = mountChat({
+    container: $("chat"),
+    emptyState: "Ask the model to use this page's tools, or to search the web if you turned that on.",
+    onSend: (text) => runTurn(text),
+    onClear: () => session.history.splice(0),
+    getAssistantMeta: () => (settings.llmProvider === "gemini" ? settings.geminiModel : settings.llmProvider === "openai" ? settings.openaiModel : settings.customModel),
+  });
+
+  /* ---------- tools ---------- */
+
+  function setStatus(text) {
+    statusLine.textContent = text;
+  }
+
+  function showTools({ tools, hidden, notice }) {
+    toolsSummary.textContent = `Page tools (${tools.length})`;
+    renderToolList({
+      container: toolsHost, tools, hidden, notice,
+      onExecute: (tool, args) => executeInFrame({ api, tabId: session.tabId, tool, args, expectReadOnly: false }),
+    });
+  }
+
+  let refreshing = false;
+  let refreshAgain = false;
+  async function refreshTools() {
+    if (refreshing) {
+      refreshAgain = true;
+      return;
+    }
+    refreshing = true;
+    try {
+      do {
+        refreshAgain = false;
+        const tabId = session.tabId;
+        const token = session.token;
+        if (tabId == null) {
+          showTools({ tools: [], hidden: 0, notice: "No active tab." });
+          setStatus("No active tab.");
+          continue;
+        }
+        setStatus("Looking for page tools…");
+        const frames = await listFrameTools({ api, tabId });
+        if (session.token !== token) continue; // the tab changed while we waited
+        const top = topOrigin(frames);
+        const all = collectPageTools(frames);
+        const { visible, hidden } = visiblePageTools(all, { top, includeCrossOrigin: settings.includeCrossOriginTools === true });
+        session.setTools(visible);
+        const unavailable = frames.find((f) => f.frameId === 0)?.unavailable;
+        showTools({
+          tools: visible, hidden,
+          notice: !frames.length
+            ? "This tab does not allow extensions, or the page has not finished loading."
+            : unavailable || "This page has not registered any tools.",
+        });
+        setStatus(top ? `Tab origin: ${top}` : "Tab origin unknown.");
+      } while (refreshAgain);
+    } catch (err) {
+      setStatus(`Could not list tools: ${err?.message || err}`);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  let refreshTimer = null;
+  function scheduleRefresh(delayMs = 250) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refreshTools, delayMs);
+  }
+
+  /* ---------- a chat turn ---------- */
+
+  async function runTurn(text) {
+    if (busy) return;
+    settings = await store.loadSettings();
+    if (!store.providerReady(settings)) {
+      chat.appendError("Set up a language model first: open Settings and add an API key.");
+      return;
+    }
+    const turnTab = session.tabId;
+    const turnToken = session.token;
+    if (turnTab == null) {
+      chat.appendError("There is no active tab to work with.");
+      return;
+    }
+    busy = true;
+    chat.setSendEnabled(false);
+    chat.showThinking();
+    resetWebToolBudget();
+    resetDecisionToolBudget();
+
+    // The guard is built for this turn, so every call is pinned to the tab the turn started in.
+    const guard = createGuard({
+      session,
+      getSettings: () => settings,
+      refreshFrames: () => frameOrigins({ api, tabId: turnTab }),
+      execute: (tool, args, { expectReadOnly }) => executeInFrame({ api, tabId: turnTab, tool, args, expectReadOnly }),
+      requestApproval: approval.request,
+    });
+    const runPage = async (tool, args) => {
+      if (session.token !== turnToken) throw new Error("The active tab changed during this turn.");
+      return guard.guardedExecute(tool, args);
+    };
+
+    try {
+      const tools = buildTools({ pageTools: session.tools, settings });
+      const reply = await sendChat({
+        settings,
+        message: text,
+        history: session.history,
+        tools,
+        nameOf,
+        systemInstruction: buildSystemInstruction(),
+        executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage }),
+        log: (event) => {
+          if (session.token !== turnToken) return;
+          if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges: toolBadges(event.tool) });
+          else if (event.kind === "tool_result") chat.appendToolResult({ name: event.tool.name, result: event.result, badges: toolBadges(event.tool) });
+          else if (event.kind === "tool_error") chat.appendToolResult({ name: event.tool.name, result: { error: event.error }, isError: true, badges: toolBadges(event.tool) });
+        },
+      });
+      if (session.token === turnToken) {
+        chat.appendAssistant(reply.text || "(no reply)", reply.usage);
+        session.addTurn(text, reply.text || "");
+      }
+    } catch (err) {
+      if (session.token === turnToken) chat.appendError(err?.message || err);
+    } finally {
+      busy = false;
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+    }
+  }
+
+  /* ---------- tabs ---------- */
+
+  function setTab(tabId) {
+    if (!session.activate(tabId)) return;
+    chat.clear();
+    chat.hideThinking();
+    chat.setSendEnabled(true);
+    busy = false;
+    showTools({ tools: [], hidden: 0, notice: "Looking for page tools…" });
+    scheduleRefresh(0);
+  }
+
+  const win = await chrome.windows.getCurrent();
+  chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    if (windowId === win.id) setTab(tabId);
+  });
+  chrome.tabs.onUpdated.addListener((tabId, info) => {
+    if (tabId === session.tabId && (info.status === "complete" || info.url)) scheduleRefresh(400);
+  });
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id === session.tabId) scheduleRefresh();
+    return false;
+  });
+
+  store.onChanged((next) => {
+    settings = next;
+    applyTheme(document, next.theme);
+    scheduleRefresh(0);
+  });
+
+  $("refresh").addEventListener("click", () => refreshTools());
+  $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+  const [active] = await chrome.tabs.query({ active: true, windowId: win.id });
+  setTab(active?.id ?? null);
+}
+
+main().catch((err) => {
+  const p = document.createElement("p");
+  p.textContent = `The agent could not start: ${err?.message || err}`;
+  document.body.append(p);
+});

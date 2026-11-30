@@ -13,7 +13,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 4. Decision models | Done: `shared/decision/` (Jev, Gemini, OpenAI, `builtin_decide`) |
 | 5. WebMCP shared runtime | Done: `shared/webmcp/` |
 | 6. Shared UI | Done: `shared/ui/` (theme, chat, settings, stylesheets) |
-| 7 to 11 | Not started |
+| 7. Agent extension | Source done: `agent/`. `agent/dist/` still has to be built and committed (see below). |
+| 8 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -47,6 +48,13 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 - `mountChat` and `mountSettings` work in both extensions. They build the page with `createElement` and `textContent`, use no inline style, and load no remote resource.
 - The settings panel selects one LLM, one web provider, and one decision provider. It keeps the keys of the others, validates base URLs before saving, and can test each connection.
 - The UI is tested against a small fake DOM, not a real browser. Check the look in Chrome once the extensions exist.
+
+## Milestone 7 notes
+
+- The agent is in `agent/`. Load it in Chrome 116 or later after `npm install && npm run build`, then use "Load unpacked" on the `agent/` folder.
+- `agent/dist/` is not committed yet. The sandbox that wrote this code could not install `esbuild`, so the bundles were never built. Run `npm run build` and commit `agent/dist/`.
+- The agent could not be loaded in a browser here. Treat the extension as untested in Chrome until you load it.
+- Page tools that change a page need your approval each time, unless you choose "Always allow from this origin" for the current tab.
 
 ## Commands
 

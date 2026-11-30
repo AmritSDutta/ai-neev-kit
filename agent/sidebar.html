@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="aurora">
+  <head>
+    <meta charset="utf-8" />
+    <title>ai-neev-kit agent</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="dist/theme.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body data-theme="aurora">
+    <div class="agent-app">
+      <header class="agent-header">
+        <h1>ai-neev-kit agent</h1>
+        <p id="status" class="muted" role="status"></p>
+        <div class="actions">
+          <button id="refresh" type="button">Refresh tools</button>
+          <button id="open-settings" type="button">Settings</button>
+        </div>
+      </header>
+      <details id="tools-panel" class="tools-panel" open>
+        <summary id="tools-summary">Page tools</summary>
+        <div id="tools"></div>
+      </details>
+      <main id="chat" class="agent-chat"></main>
+      <div id="approval" class="approval-host" hidden></div>
+    </div>
+    <script src="dist/sidebar.js"></script>
+  </body>
+</html>
