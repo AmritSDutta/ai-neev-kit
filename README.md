@@ -16,7 +16,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 7. Agent extension | Source done: `agent/`. `agent/dist/` still has to be built and committed (see below). |
 | 8. Reader extension | Source done: `reader/`. `reader/dist/` still has to be built and committed. |
 | 9. Playground | Done: `server.js` and `public/` |
-| 10 to 11 | Not started |
+| 10. Hermetic end-to-end test | Done: `tests/hermetic-e2e.test.mjs` |
+| 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -68,6 +69,11 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 
 - `npm start` serves `public/` at `http://127.0.0.1:8000/` with Node's built-in modules only. Open `index.html` for install steps and links to the agent and reader demos.
 - The demo pages have no build step. They were not opened in a browser here, so check them once in Chrome with both extensions loaded.
+
+## Milestone 10 notes
+
+- `tests/hermetic-e2e.test.mjs` covers E2E-1 to E2E-7 in about 0.1 seconds, with `fetch` replaced by a route table. It also passes with the network turned off (checked with `unshare -rn`).
+- Its `dist/` check shows as a to-do until `agent/dist` or `reader/dist` exists. After you run `npm run build` it becomes a real check, so a missing file then fails `npm test`.
 
 ## Commands
 

@@ -145,3 +145,14 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Test socket.** `tests/playground.test.mjs` opens the server on `127.0.0.1` with an OS-chosen port. That is loopback only. It is separate from the hermetic end-to-end test planned for milestone 10, which uses no sockets.
 - **Articles.** `reader-demo.html` and `article.html` are invented text. Both include a navigation bar, an aside (reader demo only), and a footer, so extraction can be seen to leave them out.
 - **Not run in a browser.** The pages and scripts were exercised in Node against fake DOMs only. The checkpoint in task 10.5 (the demos working inside the extensions) needs Chrome and the built extensions.
+
+## Milestone 10
+
+- **`dist/` check starts as a to-do.** E2E-6 must prove every `dist/` file a manifest refers to exists, but nothing is built yet (`esbuild` cannot be installed in the authoring sandbox). That one test carries `todo` while neither `agent/dist` nor `reader/dist` exists. As soon as either folder exists it runs strictly, so a half-built output fails. Once `dist/` is committed, the `todo` option in `tests/hermetic-e2e.test.mjs` can be deleted so a missing folder fails too. The other E2E-6 test (permission profiles, import resolution, shared/ independence) is always strict.
+- **Same keys, not identical keys, in E2E-3.** The three decision adapters return the same required keys (`provider`, `model`, `latencyMs`, `type`, `value`) and the same value type per question type. Optional keys differ because the providers differ: Jev's yes/no has no `confidence`, while Gemini and OpenAI give one.
+- **Mock responses.** The fetch mock returns objects with `text()` and `json()`. A route handler can return a status, so a test can simulate an error. Any request without a route is recorded and also throws, and an `after` hook fails the suite. I checked that by deleting a route in a scratch copy of the test.
+- **History.** `sendChat` does not store history itself. E2E-1 uses the agent's tab session (`addTurn`) and checks that the next request carries the earlier turn.
+- **No timers waited on.** The content client's request timers are set and cleared; the test never waits on them. The whole file checks its own elapsed time against the 5-second limit in an `after` hook.
+- **The reader flow uses a small tree of plain objects** (not a DOM) to feed `extractPage`.
+- **`confirmToolCalls`, `includeSelection`, `decisionRouting`** are added to the test's settings defaults so one store can serve both apps' flows.
+- **Not run here:** `npm run build`, `npm run check`, `npm run package`, and loading both zips (task 11.3). They need `esbuild`.
