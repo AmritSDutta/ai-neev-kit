@@ -185,3 +185,45 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Tests.** The `E2E-6 build output` test no longer has a `todo` guard. It fails until `npm run build` has run, with a message saying so. `npm test` therefore needs a build first, and in the authoring sandbox (no `esbuild`) it fails.
 - **Nothing was ever committed under `dist/`**, so no `git rm --cached` was needed.
 - **Earlier text.** The Milestone 7, 8, 10, and 11 entries above talk about committing `dist/`. They describe the situation at the time and are left as written.
+
+## Review follow-ups
+
+A review of the whole repository on 2026-11-30 produced the findings below. The decisions were recorded with the owner on 2026-12-01. Each item is "decided" until its task in `.kiro/specs/ai-neev-kit/tasks.md` (Milestone 12, task 13) is ticked. The IDs are defined here so they stay meaningful on their own.
+
+### Finding IDs
+
+| ID | Severity | One-line definition |
+| --- | --- | --- |
+| B4 | High | Page tools fail on Chrome's `Tool` interface. `shared/webmcp/page-runtime.js` calls `mc.executeTool(name, args)` with a string, but Chrome's `executeTool` takes the `Tool` object. |
+| B1 | Medium | A stalled response body hangs a turn. The abort timer is cleared once headers arrive, then the body is read with no timeout (`shared/web/http.js`, `shared/llm/providers.js`). Breaks C12. |
+| B2 | Medium | A turn keeps running after a tab switch, then its `finally` resets the new tab's Send button and thinking line. |
+| B3 | Medium | Page tools can silently crowd out web search and the decision tool, because `capTools` stops at the first overflow and page tools come first. |
+| S1 | Medium | `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` run without approval and the model picks the URL, so injected text can send the conversation to any host. |
+| S2 | Low | A pending approval bar survives a tab switch and a new approval queues behind it. |
+| S4 | Low | `http://localhost./` passes the URL guard because the trailing dot defeats the `localhost` check. |
+| C1 | Medium | The settings notices talk about API keys only. Nothing in the product says page text, questions, and tool results go to the selected provider. |
+| B5 | Low | `builtin_tinyfish_fetch` gives up at 30 s, while TinyFish documents 110 s per URL and 120 s per batch. |
+| S3 | Low | A page can detect the agent through the `Symbol.for("ai-neev-kit.agent.page-runtime")` flag and the wrapped `ontoolchange`. |
+| C2 | Medium | Chrome Web Store review would want a written justification for each broad permission. |
+
+### Decisions
+
+- **B4. Pass the `Tool` object.** `executeTool` in the page runtime passes `entry.raw`, the object from the same `getTools()` read, to `mc.executeTool(tool, args)`. The `raw.execute(args)` branch stays for the playground stand-in and older shapes. Frame identity reads `rawTool.source ?? rawTool.window`, because Chrome 160 renames `window` to `source`. Chrome 160 also returns `null` for an unset `inputSchema`, `outputSchema`, and `annotations`; normalization already handles that. Evidence: Chrome for Developers, "WebMCP API updates" (https://developer.chrome.com/docs/ai/webmcp/updates, published 2026-11-26), sections "Chrome 160: New Tool interface replaces RegisteredTool dictionary" and "Chrome 155: Change executeTool input arguments type". The Chrome 155 note already shows `executeTool(myTool, inputObject)`, so the string form may have been wrong before Chrome 160. Only current stable Chrome and newer is supported: there is no `JSON.stringify(args)` retry for builds up to Chrome 154. The playground polyfill gains an `executeTool(tool, input)` and a `?mode=chrome` switch that drops `execute`, so the new path is exercised. This cannot be proven without a real WebMCP build, so it stays open in `docs/acceptance.mdx`.
+- **B1. Time out the body too.** Every `fetch(` under `shared/` reads the body inside the timed section. Defaults are unchanged: 30 s, and 60 s for the Firecrawl scrape.
+- **S4. Strip trailing dots.** Hostnames lose trailing dots before the URL-guard checks. `normalizeHost` is exported and reused by the egress guard.
+- **S2. Cancel the approval bar.** The approval bar moves to `shared/ui/approval.js` and gains `cancelAll()`, which resolves every pending and queued request as Deny. The agent's `setTab` calls it.
+- **B2. Abortable turns.** `sendChat` takes an optional `signal`. A tab switch aborts the turn. A small turn gate (`shared/ui/turn.js`) lets a superseded turn finish without touching the new turn's UI. An in-flight web or decision call still completes (bounded by its own timeout). Only later steps are skipped. The web and decision budgets stay module-level; overlapping turns are now rare because the old turn is cancelled.
+- **B3. Fixed reserve for built-ins (deviation from `PLAN.md` 6.2).** Built-ins get a reserve of 5 tools and 8,000 characters, always, even when web search is off. Page tools get 15 tools and 32,000 characters. The overall limits (20 tools, 40,000 characters) still hold. Page tools stay first in the list. `capTools` takes optional `maxTools` and `maxTotalChars`. A chip shows when page tools were trimmed. The owner chose a fixed reserve over a reserve sized to what is declared, accepting that web-off turns lose up to 5 page-tool slots.
+- **S1. Approval for model-chosen fetch and scrape (amends C7).** In both apps, `builtin_firecrawl_scrape` (`url`) and `builtin_tinyfish_fetch` (`urls`) need the user's approval unless every URL's host equals the active tab's host or a host the user typed in the current message. Hosts that came back in search results do not count: an injection usually arrives through a result, so its host would already be on the list. The choices are Allow once and Deny, and no answer in 60 s is Deny. A denied call sends no request and does not count against the web budget. Search tools are not gated, because their query goes to the vendor and the attacker cannot read it. The reader gets the shared approval bar for this purpose only. It still has no page tools, no content scripts, no `<all_urls>`, and no way to change a page. This replaces the reader's "no approval UI" rule in `PLAN.md` 7.1, criterion 34, and W6.
+- **C1. One disclosure sentence.** Both `legalNotice` strings, `DISCLOSURE.md`, and the README safety section say that page text, questions, and tool results are sent to the model provider you select. There is no `PRIVACY.md`, because store submission is a non-goal.
+
+### Not done, with reasons
+
+- **B5 withdrawn.** The 30 s timeout for the TinyFish fetch stays as is. `PLAN.md` criterion 17 and the steering timeouts are unchanged. A slow page can fail at 30 s where TinyFish would have answered; the owner accepts that.
+- **S3 accepted as a fingerprint.** The bridge posts `ai-neev-kit/webmcp` envelopes through `window.postMessage`, which any page `message` listener can see, and `PLAN.md` 5.10 fixes that channel. The flag also keeps re-injection idempotent when the service worker injects into open tabs. A PING/PONG handshake would add a protocol message and a race at `document_start` without removing detectability.
+- **C2 deferred.** Chrome Web Store submission is a non-goal (`PLAN.md` section 12). Write the per-permission justification if that changes.
+
+### Known limits
+
+- **A page can lie about read-only annotations.** `readOnlyHint` and `consequentialHint` are set by the page. The runtime re-reads the tool and re-checks them at run time, which stops stale or mistaken information but not a page that lies at that moment. The approval bar is the real safeguard for anything that can change a page. This was previously only in the docs.
+- **DNS is not resolved.** Already recorded under Milestone 3, "IP guard scope".

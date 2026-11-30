@@ -226,3 +226,25 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 5. `README.md` SHALL let a stranger install, run, and test both apps in under 10 minutes. (41)
 6. THE repository SHALL be public, MIT-licensed, and contain the `agent/` and `reader/` folders and `.kiro/`. (40)
 7. THE demo video SHALL run under 3 minutes and show both apps and the integration toggles. (42, manual check)
+
+### Requirement 14: Review follow-ups
+
+**User Story:** As a user, I want page tools to work in current Chrome, requests to stop on time, and no model-chosen URL to carry my data out without my say, so that I can trust the extensions with real pages.
+
+The finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `DECISIONS.md` under "Review follow-ups".
+
+#### Acceptance Criteria
+
+1. WHEN a page tool runs and the tool has no `execute` function, THE page runtime SHALL call `modelContext.executeTool` with the `Tool` object from the same `getTools()` read, never with a name string. (B4, 5.10, W3)
+2. THE page runtime SHALL read frame identity from `source` and fall back to `window`, and SHALL accept `null` for `inputSchema`, `outputSchema`, and `annotations`. (B4, 5.10)
+3. EVERY network request under `shared/` SHALL time out including the response body read, and a server that stalls after sending headers SHALL fail with the timeout error. (B1, C12, 17)
+4. THE URL guard SHALL strip trailing dots from a hostname before its checks, so that `http://localhost./` is rejected. (S4, 18)
+5. THE approval bar SHALL support `cancelAll()`, and the agent SHALL call it when the active tab changes. (S2)
+6. WHEN the active tab changes, THE running turn SHALL be aborted, no further model call or tool call SHALL start for it, and its completion SHALL NOT change the new tab's Send button, thinking line, or history. (B2)
+7. THE agent SHALL reserve 5 tools and 8,000 characters for built-in tools, SHALL give page tools at most 15 tools and 32,000 characters, SHALL keep the overall limit at 20 tools and 40,000 characters, and SHALL show a notice when page tools were trimmed. (B3, 6.2, C11, 8)
+8. WHEN the model calls `builtin_firecrawl_scrape` or `builtin_tinyfish_fetch`, THE app SHALL ask for approval unless every URL host equals the active tab's host or a host the user typed in the current message. Hosts from search results SHALL NOT count as allowed. This applies in `agent` and in `reader`. (S1, C7, 18)
+9. THE approval for a model-chosen fetch SHALL offer only Allow once and Deny, SHALL treat no answer within 60 seconds as Deny, SHALL show the full URLs, and a denied call SHALL send no request and SHALL NOT count against the web budget. (S1)
+10. THE reader SHALL show the approval bar only for model-chosen fetch and scrape, and SHALL still declare no page tools, have no content scripts, no `webNavigation`, no `<all_urls>`, and no way to change a page. (S1, 7.1, 34, W6)
+11. THE agent and reader settings notices, `DISCLOSURE.md`, and the README safety section SHALL say that page text, questions, and tool results are sent to the model provider the user selects. (C1)
+12. THE plan, steering file, spec, `DECISIONS.md`, and the affected docs pages SHALL match the behavior in criteria 1 to 11. (docs sync)
+13. THE decisions not to implement B5 and S3, and to defer C2, SHALL be recorded in `DECISIONS.md` with their reasons. (B5, S3, C2)

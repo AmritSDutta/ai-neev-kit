@@ -550,3 +550,116 @@ test("concurrent requests are matched to their own responses", async () => {
   assert.equal(b, "fast");
   client.destroy();
 });
+
+/* ---- B4: Chrome's Tool interface (Chrome 160 and newer) ---- */
+
+// Mimics Chrome: getTools() returns fresh Tool instances that have no `execute`, expose getters only,
+// use `source` instead of `window`, and return null for unset schemas. executeTool takes the Tool object.
+function makeChromeModelContext(defs) {
+  let generation = 0;
+  let current = new Set();
+  const calls = [];
+  class Tool {
+    #def;
+    constructor(def) { this.#def = def; }
+    get name() { return this.#def.name; }
+    get title() { return this.#def.title ?? null; }
+    get description() { return this.#def.description; }
+    get inputSchema() { return this.#def.inputSchema ?? null; }
+    get outputSchema() { return this.#def.outputSchema ?? null; }
+    get annotations() { return this.#def.annotations ?? null; }
+    get origin() { return "https://example.com"; }
+    get source() { return this.#def.source ?? null; }
+    run(input) { return this.#def.run(input); }
+  }
+  return {
+    calls,
+    ontoolchange: null,
+    async getTools() {
+      generation += 1;
+      current = new Set(defs.map((d) => new Tool(d)));
+      return [...current];
+    },
+    async executeTool(tool, inputObject) {
+      calls.push({ tool, inputObject });
+      if (typeof tool === "string") throw new TypeError("Argument 1 is not a Tool object.");
+      if (!current.has(tool)) throw new Error("Unknown tool: it is not from the latest getTools() call.");
+      return tool.run(inputObject);
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    get generation() { return generation; },
+  };
+}
+
+function setupChrome(defs, options = {}) {
+  const win = makeWindow();
+  const mc = makeChromeModelContext(defs);
+  const runtime = createPageRuntime({ window: win, document: { modelContext: mc }, ...options });
+  return { win, mc, runtime };
+}
+
+const chromeDef = (name, annotations, run = (input) => ({ ok: true, name, input })) => ({
+  name, description: `desc ${name}`, inputSchema: { type: "object", properties: { q: { type: "string" } } }, annotations, run,
+});
+
+test("B4: a Tool with no execute runs through executeTool with the exact Tool object from the same read", async () => {
+  const { mc, runtime } = setupChrome([chromeDef("get_page_info", { readOnlyHint: true })]);
+  const result = await runtime.executeTool("get_page_info", { q: "x" }, { expectReadOnly: true });
+  assert.deepEqual(result, { ok: true, name: "get_page_info", input: { q: "x" } });
+  assert.equal(mc.calls.length, 1);
+  assert.notEqual(typeof mc.calls[0].tool, "string");
+  assert.equal(mc.calls[0].tool.name, "get_page_info");
+  assert.deepEqual(mc.calls[0].inputObject, { q: "x" });
+  assert.equal(mc.generation, 1); // the tool was read once, and that same read was used to run it
+});
+
+test("B4: each execute re-reads the tool, so a Tool from an older read is never used", async () => {
+  const { mc, runtime } = setupChrome([chromeDef("t", { readOnlyHint: true })]);
+  await runtime.listTools();
+  await runtime.executeTool("t", {}, { expectReadOnly: true });
+  await runtime.executeTool("t", {}, { expectReadOnly: true });
+  assert.equal(mc.generation, 3);
+  assert.equal(mc.calls.length, 2);
+});
+
+test("B4: a Tool with null inputSchema and annotations lists, and expectReadOnly still refuses it", async () => {
+  const { runtime } = setupChrome([{ name: "bare", description: "d", run: () => 1 }]);
+  const [tool] = await runtime.listTools();
+  assert.equal(tool.name, "bare");
+  assert.deepEqual(tool.annotations, { readOnlyHint: false, consequentialHint: false });
+  assert.deepEqual(tool.inputSchema, { type: "object", properties: {} });
+  await assert.rejects(runtime.executeTool("bare", {}, { expectReadOnly: true }), /not read-only/);
+  assert.equal(await runtime.executeTool("bare", {}), 1); // without expectReadOnly the app has already approved it
+});
+
+test("B4: a mutating Tool is refused for expectReadOnly and the page never runs it", async () => {
+  let ran = false;
+  const { runtime } = setupChrome([chromeDef("append_note", { readOnlyHint: false, consequentialHint: true }, () => { ran = true; })]);
+  await assert.rejects(runtime.executeTool("append_note", {}, { expectReadOnly: true }), /not read-only/);
+  assert.equal(ran, false);
+});
+
+test("B4: the older shape (an execute function on the tool) still works", async () => {
+  const { runtime } = setup([readTool("legacy")]);
+  assert.deepEqual(await runtime.executeTool("legacy", { a: 1 }), { ok: true, name: "legacy", args: { a: 1 } });
+});
+
+test("B4: frame identity reads `source` (Chrome 160) as well as `window`", async () => {
+  const other = makeWindow({ origin: "https://other.example" });
+  const seen = [];
+  const resolveFrameId = (w) => { seen.push(w); return 7; };
+  const viaSource = setupChrome([{ ...chromeDef("a", { readOnlyHint: true }), source: other }], { resolveFrameId });
+  assert.deepEqual((await viaSource.runtime.listTools()).map((t) => [t.name, t.frameId]), [["a", 7]]);
+  assert.equal(seen[0], other);
+
+  const viaWindow = setup([readTool("b", { window: other })], { resolveFrameId });
+  assert.deepEqual((await viaWindow.runtime.listTools()).map((t) => [t.name, t.frameId]), [["b", 7]]);
+});
+
+test("B4: a tool whose source is this window is frame 0", async () => {
+  const win = makeWindow();
+  const mc = makeChromeModelContext([{ ...chromeDef("a", { readOnlyHint: true }), source: win }]);
+  const runtime = createPageRuntime({ window: win, document: { modelContext: mc } });
+  assert.deepEqual((await runtime.listTools()).map((t) => [t.name, t.frameId]), [["a", 0]]);
+});

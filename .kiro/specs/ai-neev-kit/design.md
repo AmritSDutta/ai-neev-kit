@@ -203,6 +203,55 @@ Reader note: `{ title, url, answer, createdAt }` under the `readerNotes` key.
 - `scripts/package.mjs` zips each app folder with `manifest.json` at the root.
 - `scripts/check.mjs` runs the static checks listed in Requirement 1.8.
 
+## Review follow-ups (Requirement 14)
+
+Finding IDs are defined in `DECISIONS.md`. This section describes the new and changed parts.
+
+### Egress guard for fetch and scrape (S1)
+
+```mermaid
+flowchart TD
+  A["Model calls fetch or scrape"]
+  B["Extract URLs from args"]
+  C{"Every host allowed?"}
+  D["Run the web tool"]
+  E["Show approval bar: tool, URLs, reason"]
+  F{"Allow once?"}
+  G["Error to model: not allowed, no request sent"]
+  A --> B
+  B --> C
+  C -->|"yes: active tab host or typed by user"| D
+  C -->|no| E
+  E --> F
+  F -->|yes| D
+  F -->|"deny or 60 s"| G
+```
+
+- `shared/web/egress-guard.js`: `urlsFor(toolName, args)` covers `builtin_firecrawl_scrape` (`url`) and `builtin_tinyfish_fetch` (`urls`). `hostsInText(message)` finds `http(s)` URLs and bare domains in the user's current message. `createEgressGuard({ allowedHosts, requestApproval })` returns a `run` that asks when any host is outside the allowed set, using `askWithTimeout`. A denial throws `The user did not allow fetching <host>.` before any request and before the web budget counts.
+- The allowed set is the active tab's host plus the message hosts. The agent takes the tab host from the top frame's origin. The reader takes it from the snapshot URL. Hosts from search results are never added, because an injection usually arrives through a result.
+- Search tools are not gated.
+- Both apps pass their approval bar's `request` to the guard. The bar's `egress` kind shows Tool, the full URLs, a one-line reason, and only Allow once and Deny.
+
+### Shared approval bar (S2)
+
+`shared/ui/approval.js` and `shared/ui/approval.css` replace `agent/approval.js` and its styles. The bar takes a `kind` (`page-tool` or `egress`) and exposes `request` and `cancelAll()`. `shared/approval/ask.js` holds `askWithTimeout` and the 60 s constant, extracted from `agent/guard.js`. The build adds `approval.css` to `dist/theme.css`.
+
+### Built-in reserve (B3)
+
+`capTools(tools, { nameOf, maxTools, maxTotalChars })` takes optional limits that default to the global ones. `buildToolsWithReport` caps page tools to 15 tools and 32,000 characters, caps built-ins to 5 tools and 8,000 characters, and concatenates the two capped lists, page tools first, without capping again so `originalTool` still resolves. It also returns `droppedPageTools` for the chip.
+
+### Abortable turns (B2)
+
+`sendChat` takes an optional `signal`, checks it before each model call and each tool, and passes it to `fetch`. `shared/ui/turn.js` is a turn gate with `begin`, `cancel`, `isCurrent`, and `finish`. `finish` resets Send, the thinking line, and `busy` only when the turn is still current. Both sidebars call `cancel()` from `setTab`.
+
+### Page tool execution (B4)
+
+`createPageRuntime.executeTool` re-reads the tool as before, then runs `entry.raw.execute(args)` when present, otherwise `mc.executeTool(entry.raw, args)`. `frameIdOf` reads `source ?? window`. The playground polyfill gains `executeTool(tool, input)` and `?mode=chrome`.
+
+### Timeouts and URL guard (B1, S4)
+
+`attempt` in `shared/web/http.js` returns `{ response, text }` after reading the body inside the timer. `fetchOnce` and `postJson` in `shared/llm/providers.js` do the same, as does every other `fetch(` under `shared/`. `url-guard.js` strips trailing dots and exports `normalizeHost`.
+
 ## Testing Strategy
 
 - Unit tests per module, using `node:test` and mocked `fetch`. Coverage follows PLAN.md section 9.
