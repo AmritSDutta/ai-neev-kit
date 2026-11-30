@@ -5,7 +5,7 @@ description: How the project uses Kiro steering, one spec, and hooks, and how th
 
 # Kiro workflow
 
-Source: `PLAN.md` section 10. The full account of how the spec was produced belongs in `KIRO_USAGE.md`.
+Source: `PLAN.md` section 10. The account of how the spec was produced and used is in `KIRO_USAGE.md`.
 
 ## Files
 
@@ -42,10 +42,10 @@ The spec has three files. `requirements.md` lists what must be true. `design.md`
 
 | Hook | Trigger | Action |
 | --- | --- | --- |
-| `build.json` | Save of a `.js` or `.css` file under `shared/` | Runs `npm run build` |
-| `test.json` | Stop | Runs `npm test` |
+| `build.json` | `PostFileSave` for a path matching `shared/.*\.(js|css)$` | Runs `npm run build` |
+| `test.json` | `Stop` | Runs `npm test`. On failure it exits non-zero and prints the last 30 lines, which keeps the agent working. |
 
-The hooks are part of the plan. They are not created yet.
+Both hooks exist in `.kiro/hooks/`. They were written in the last milestone and have not been exercised in a Kiro session. `KIRO_USAGE.md` tells the full story of how Kiro was used.
 
 ## Keeping these docs in sync
 

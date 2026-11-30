@@ -2,6 +2,16 @@
 
 Choices where `PLAN.md` was silent or where the plan could not be followed literally. Newest at the bottom.
 
+**Index of the records the plan requires**
+
+- Gemini model IDs, OpenAI defaults, and Jev models: Milestone 1.
+- Theme names: Milestone 1.
+- OpenAI `json_schema` to `json_object` fallback: Milestone 4.
+- Firecrawl and TinyFish live-API check (not possible; no drift found, none ruled out): Milestone 3.
+- Reader host permissions gap (Jev host, custom endpoints): Milestone 8.
+- Manifest deviations (the `action` key in both apps): Milestones 7 and 8.
+- Build output not produced, and what that leaves open: Milestones 7, 8, 10, and 11.
+
 ## Milestone 0
 
 - **Apps without a manifest are skipped, not failed.** `PLAN.md` says `check.mjs` fails when a manifest is missing, but the manifests are written in Milestone 7 (agent) and Milestone 8 (reader). The Milestone 0 checkpoint requires `npm run build` and `npm run check` to pass first. So `build.mjs`, `check.mjs`, and `package.mjs` print a note and skip an app whose `manifest.json` does not exist. Once a manifest exists, every rule applies in full: valid MV3, every referenced file present, and a failing build when a reference is missing. Before submission, confirm both `agent/manifest.json` and `reader/manifest.json` exist.
@@ -156,3 +166,14 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **The reader flow uses a small tree of plain objects** (not a DOM) to feed `extractPage`.
 - **`confirmToolCalls`, `includeSelection`, `decisionRouting`** are added to the test's settings defaults so one store can serve both apps' flows.
 - **Not run here:** `npm run build`, `npm run check`, `npm run package`, and loading both zips (task 11.3). They need `esbuild`.
+
+## Milestone 11
+
+- **Hooks location.** The hook tool wrote the two hook files to the workspace root (`/projects/sandbox/.kiro/hooks/`), which is outside the repository. They were copied into `.kiro/hooks/` in the repository and the stray copies were deleted, because a `Stop` hook that runs `npm test` in a folder without a `package.json` would fail every turn.
+- **`test.json` command.** `npm test` alone prints TAP output on success. A `Stop` hook may read standard output as a decision, so the command captures the output, prints nothing on success, and on failure exits with code 1 and prints the last 30 lines to standard error. Exit code 1 keeps the agent working.
+- **Hook file format.** The files use Kiro's `v1` hook format with `trigger`, `matcher`, and a `command` action, as produced by the hook tool. `PLAN.md` gives only the trigger, the pattern, and the command.
+- **`tasks.md` checkboxes.** Tasks that were done are ticked. Left open: the three `npm run check` and `build` checkpoints (1.6, 6.5, 7.4), loading the extensions in Chrome (8.6, 8.7, 9.4, 9.5, 10.5), the packaged-zip checkpoint (11.3), and the demo video (12.7). All of them need `esbuild` or a browser.
+- **Final checkpoint (task 12.8).** `docs/acceptance.mdx` walks every criterion in `PLAN.md` section 11 and says whether it is automated, checked, or open. Open items are listed there with next steps. They are not hidden elsewhere.
+- **README.** Rewritten as the user guide. The per-milestone notes it used to hold are in this file and in the pull request descriptions. It states plainly that nothing was run in a real Chrome.
+- **Submission files.** `SUBMISSION.md` has no video link because no video was recorded. `KIRO_USAGE.md` does not have the original spec-generation prompts because they are not in the repository. `DISCLOSURE.md` says the code was written by an AI assistant and merged by the owner.
+- **Secrets check (task 12.6).** `git ls-files` lists no `.env*` file, `.kiro/` is tracked and not ignored, and a search for key-like patterns (`AIza…`, `sk-…`, and similar) in the working tree found nothing. The repository is public with an MIT license, as reported by GitHub.
