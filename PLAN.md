@@ -306,6 +306,8 @@ export async function sendChat({
 - `suggestPrompt({ settings, tools })`: Gemini only; returns a single short query or `""`.
 - `shared/llm/prompt.js` exports `baseSystemInstruction()`; each app appends its own role
   and rules.
+- Each app prompt ends with `as of {current_month}, {current_year}`; `sendChat` fills it with
+  the current month and year just before sending (month resolution, `shared/llm/date-suffix.js`).
 
 ### 5.5 Web-research tool registry
 
@@ -426,6 +428,8 @@ export const module = {
 **All integrations**
 - Timeout: 30 seconds via `AbortController`, covering the response body as well as the
   headers; Firecrawl scrape may use 60 seconds.
+- Search queries are sent as `as of {current_month}, {current_year}, <query>`, filled just
+  before the request; the returned `query` is the model's original query.
 - Non-2xx: throw `Error("<Provider> <status> <statusText>: <first 300 chars>")`.
 - Never include the API key in an error, log, or returned value. If the response echoes it,
   replace it with `[redacted]`.

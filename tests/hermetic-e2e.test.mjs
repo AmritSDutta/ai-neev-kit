@@ -4,6 +4,7 @@
 
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
+import { datedQuery } from "../shared/llm/date-suffix.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -211,7 +212,7 @@ test("E2E-2 web tools: exactly one provider's tools, normalized and capped, othe
   assert.ok(JSON.stringify(out).length <= 12000);
   const request = callsTo(TAVILY_URL)[0];
   assert.equal(request.headers.Authorization, `Bearer ${KEYS.tavily}`);
-  assert.deepEqual(request.body, { query: "krill", max_results: 3, search_depth: "basic" });
+  assert.deepEqual(request.body, { query: datedQuery("krill"), max_results: 3, search_depth: "basic" });
 
   await assert.rejects(webMod.executeWebTool("builtin_firecrawl_search", { query: "x" }, base), /Firecrawl is not the active web search provider\./);
   assert.equal(callsTo(FIRECRAWL_SEARCH_URL).length, 0);

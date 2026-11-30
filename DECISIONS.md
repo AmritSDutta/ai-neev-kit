@@ -258,3 +258,17 @@ A review of the whole repository on 2026-11-30 produced the findings below. The 
 - **Badge.** `chrome.webNavigation.onBeforeNavigate` is replaced by `chrome.tabs.onUpdated` with `status: "loading"`, which fires when the tab starts loading a page.
 - **What still shows a warning.** `<all_urls>` ("Read and change all your data on all websites") stays, because the agent must find tools on any site. The reader never had `webNavigation` and still has no `history` or `tabs` permission.
 - **Not run in Chrome.** Whether `executeScript` with `allFrames` lists every frame the old call did (nested and about:blank frames in particular) has not been tried. The tests use a fake `chrome`. Check the Agent demo page, and a page with an iframe, once the extension is built.
+
+## Dated prompts and search queries (owner decision)
+
+- **Change.** Chat prompts end with the line `as of {current_month}, {current_year}`, and every web search query starts with `as of {current_month}, {current_year}, `. Both placeholders are filled just before the text is sent, so the model reads `as of December, 2026` and the search provider receives `as of December, 2026, whale diet`. `PLAN.md` did not ask for this; it was added so the model and the search results know roughly when "now" is.
+- **Month resolution only.** The day and the time are never sent.
+- **Code.** `shared/llm/date-suffix.js` holds the month-year generator (`monthYear`), the two placeholder strings (`DATE_LINE`, `QUERY_PREFIX`), `fillDate`, and `datedQuery`. It has no `chrome.*` and no dependency. `DATE_LINE` is the last line of the agent prompt (`agent/tools.js`) and the reader prompt (`reader/prompt.js`). `sendChat` fills it once before the tool loop, so every step of a turn sees the same date. `suggestPrompt` gets the same line. The three search tools (`shared/web/tavily.js`, `firecrawl.js`, `tinyfish.js`) call `datedQuery` when they build the request.
+- **Choices that look arbitrary.**
+  - Month names come from a fixed English list, not `toLocaleString`, so the text does not change with the browser's language.
+  - The date is the browser's local clock. An invalid date falls back to now. Tests pass a fixed date.
+  - The search result keeps the query the model asked for, without the prefix, so tool cards and citations read as before.
+  - The prefix is added after the query length check, so it does not count toward the 400-character (Tavily) and 500-character (Firecrawl, TinyFish) limits.
+  - **Test connection** runs the same search code, so its one-word test search is dated too.
+- **Not covered.** Decision-model prompts in `shared/decision/` are unchanged; they were not part of the request. Scrape and fetch take addresses, not queries, so they are unchanged.
+- **Tests.** `tests/date-suffix.test.mjs`, and the request assertions in the Tavily, Firecrawl, TinyFish, and hermetic end-to-end tests now expect the dated query.

@@ -5,7 +5,7 @@ description: How the agent builds the tool list for the model, routes each call,
 
 # Tools, routing, and the prompt
 
-Source: `agent/tools.js`, `agent/sidebar.js`, and `PLAN.md` sections 5.3 and 6.2. The tests are in `tests/agent.test.mjs` and `tests/hermetic-e2e.test.mjs` (E2E-5).
+Source: `agent/tools.js`, `agent/sidebar.js`, `shared/llm/date-suffix.js`, and `PLAN.md` sections 5.3 and 6.2. The tests are in `tests/agent.test.mjs` and `tests/hermetic-e2e.test.mjs` (E2E-5).
 
 ## What the model can call
 
@@ -94,6 +94,10 @@ The agent sends the shared base instruction, then adds its own rules:
 - `builtin_decide`, when present, returns a typed answer. It never runs a page tool by itself.
 
 The last rule matters. A decision result can inform the model, but acting on a page still needs a separate, guarded call.
+
+## The date line
+
+The prompt ends with one more line, `as of {current_month}, {current_year}`. Just before the prompt is sent, `sendChat` replaces the two placeholders with the current month and year from the browser clock, for example `as of December, 2026`. The day and time are never included. The line is filled once per message, so every tool step in that turn sees the same date. The code is in `shared/llm/date-suffix.js` and the tests are in `tests/date-suffix.test.mjs`.
 
 ## One turn, pinned to one tab
 

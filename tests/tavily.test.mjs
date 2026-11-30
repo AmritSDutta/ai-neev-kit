@@ -1,5 +1,6 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { datedQuery } from "../shared/llm/date-suffix.js";
 import { module as tavily } from "../shared/web/tavily.js";
 import { installFetchMock, reply } from "./web-helpers.mjs";
 
@@ -28,14 +29,14 @@ test("sends the documented request", async () => {
   assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers.Authorization, "Bearer TV-KEY");
   assert.equal(c.init.headers["Content-Type"], "application/json");
-  assert.deepEqual(c.body, { query: "cats", max_results: 3, search_depth: "advanced" });
+  assert.deepEqual(c.body, { query: datedQuery("cats"), max_results: 3, search_depth: "advanced" });
   assert.ok(!c.url.includes("TV-KEY"));
 });
 
 test("defaults: basic depth and max_results from settings", async () => {
   mock.queue.push(reply(apiResults(1)));
   await tavily.execute("builtin_tavily_search", { query: "cats" }, { ...settings, maxWebResults: 7 });
-  assert.deepEqual(mock.calls[0].body, { query: "cats", max_results: 7, search_depth: "basic" });
+  assert.deepEqual(mock.calls[0].body, { query: datedQuery("cats"), max_results: 7, search_depth: "basic" });
 });
 
 test("normalizes content to snippet and keeps the score", async () => {

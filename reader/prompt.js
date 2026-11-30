@@ -1,6 +1,7 @@
 // Prompt building for the reader. Pure functions: no chrome.* here.
 
 import { baseSystemInstruction } from "../shared/llm/prompt.js";
+import { DATE_LINE } from "../shared/llm/date-suffix.js";
 
 export const SECTION_CHARS = 1200;
 
@@ -65,5 +66,6 @@ export function buildSystemInstruction({ snapshot, routing } = {}) {
   ];
   if (routing && ROUTING_HINTS[routing.value]) parts.push("", `Routing hint: ${ROUTING_HINTS[routing.value]}`);
   parts.push("", buildSnapshotContext(snapshot));
+  parts.push("", DATE_LINE);
   return parts.join("\n");
 }

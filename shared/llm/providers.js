@@ -2,6 +2,7 @@
 
 import { PROVIDERS } from "../data/settings.js";
 import { fetchText, cancelledError } from "../web/http.js";
+import { DATE_LINE, fillDate } from "./date-suffix.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
 
 export const MAX_TOOL_STEPS = 8;
@@ -294,7 +295,7 @@ export async function sendChat({
   const provider = describeProvider(settings);
   const { declared, byName } = buildToolIndex(tools, nameOf);
   if (declared.length && typeof executeTool !== "function") throw new Error("executeTool is required when tools are provided.");
-  const args = { provider, message: String(message ?? ""), history, declared, byName, executeTool, log, systemInstruction, nameOf, signal };
+  const args = { provider, message: String(message ?? ""), history, declared, byName, executeTool, log, systemInstruction: systemInstruction ? fillDate(systemInstruction) : systemInstruction, nameOf, signal };
   return provider.id === "gemini" ? chatGemini(args) : chatOpenAI(args);
 }
 
@@ -309,7 +310,7 @@ export async function suggestPrompt({ settings, tools = [] }) {
   try {
     const data = await geminiRequest({
       provider,
-      body: { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 60, temperature: 0.7 } },
+      body: { contents: [{ role: "user", parts: [{ text: fillDate(`${prompt}\n${DATE_LINE}`) }] }], generationConfig: { maxOutputTokens: 60, temperature: 0.7 } },
     });
     const parts = data.candidates?.[0]?.content?.parts ?? [];
     const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("");

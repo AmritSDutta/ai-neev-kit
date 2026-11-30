@@ -5,7 +5,7 @@ description: Single active web search provider, the built-in tools it declares, 
 
 # Web research
 
-Source: `PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `shared/web/registry.js`.
+Source: `PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `shared/web/registry.js`, and the query prefix is in `shared/llm/date-suffix.js`.
 
 ## One active provider
 
@@ -38,6 +38,10 @@ Every built-in tool name starts with `builtin_`. Every one has `annotations: { r
 | `builtin_firecrawl_scrape` | `url` | Provider, URL, title, and content |
 | `builtin_tinyfish_search` | `query`, `domain_type` (web, news, or research_paper) | Provider, query, and results with title, URL, and snippet |
 | `builtin_tinyfish_fetch` | `urls` (1 to 5 items), `format` (markdown, html, or json) | Provider and results with URL, title, and content |
+
+## Dated queries
+
+Every search query is sent with the current month and year in front of it, so results favor recent pages. The prefix is `as of {current_month}, {current_year}, ` and is filled just before the request is built, so `whale diet` goes out as `as of December, 2026, whale diet`. Only the month and year are added, never the day or time. This applies to `builtin_tavily_search`, `builtin_firecrawl_search`, and `builtin_tinyfish_search`. Scrape and fetch take addresses, not queries, so they are unchanged. The tool result still shows the query the model asked for, without the prefix. The prefix is added after the query length check, so it does not count toward the query limit. The code is `datedQuery` in `shared/llm/date-suffix.js`.
 
 ## Approval for fetch and scrape
 

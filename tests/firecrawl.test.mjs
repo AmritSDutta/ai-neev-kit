@@ -1,5 +1,6 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { datedQuery } from "../shared/llm/date-suffix.js";
 import { module as firecrawl } from "../shared/web/firecrawl.js";
 import { installFetchMock, reply } from "./web-helpers.mjs";
 
@@ -28,14 +29,14 @@ test("search request without content", async () => {
   assert.equal(c.url, "https://api.firecrawl.dev/v2/search");
   assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers.Authorization, "Bearer FC-KEY");
-  assert.deepEqual(c.body, { query: "cats", limit: 4, sources: [{ type: "web" }] });
+  assert.deepEqual(c.body, { query: datedQuery("cats"), limit: 4, sources: [{ type: "web" }] });
 });
 
 test("search request with include_content adds scrapeOptions", async () => {
   mock.queue.push(reply(web(1)));
   await firecrawl.execute("builtin_firecrawl_search", { query: "cats", include_content: true }, { ...settings, maxWebResults: 3 });
   assert.deepEqual(mock.calls[0].body, {
-    query: "cats", limit: 3, sources: [{ type: "web" }], scrapeOptions: { formats: [{ type: "markdown" }] },
+    query: datedQuery("cats"), limit: 3, sources: [{ type: "web" }], scrapeOptions: { formats: [{ type: "markdown" }] },
   });
 });
 

@@ -1,5 +1,6 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { datedQuery } from "../shared/llm/date-suffix.js";
 import { module as tinyfish } from "../shared/web/tinyfish.js";
 import { installFetchMock, reply } from "./web-helpers.mjs";
 
@@ -27,7 +28,7 @@ test("search request: GET, encoded query, key in X-API-Key only", async () => {
   assert.equal(c.init.method, "GET");
   const url = new URL(c.url);
   assert.equal(url.origin, "https://api.search.tinyfish.ai");
-  assert.equal(url.searchParams.get("query"), "cats & dogs");
+  assert.equal(url.searchParams.get("query"), datedQuery("cats & dogs"));
   assert.equal(url.searchParams.get("domain_type"), "news");
   assert.ok(c.url.includes("cats+%26+dogs") || c.url.includes("cats%20%26%20dogs"));
   assert.equal(c.init.headers["X-API-Key"], "TF-KEY");

@@ -1,6 +1,7 @@
 // Tavily search integration.
 
 import { requestJson } from "./http.js";
+import { datedQuery } from "../llm/date-suffix.js";
 import {
   normalizeResults, limitResult, resolveMaxResults, requireObject, requireString, optionalInteger, optionalEnum,
   READ_ONLY_ANNOTATIONS, timed,
@@ -46,7 +47,7 @@ async function search(args, settings) {
     url: SEARCH_URL,
     method: "POST",
     headers: { Authorization: `Bearer ${key}` },
-    body: { query, max_results: maxResults, search_depth: depth },
+    body: { query: datedQuery(query), max_results: maxResults, search_depth: depth },
     secrets: [key],
   });
   const items = (Array.isArray(data?.results) ? data.results : []).map((r) => ({

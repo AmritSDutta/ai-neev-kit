@@ -1,6 +1,7 @@
 // TinyFish search and fetch integration.
 
 import { requestJson } from "./http.js";
+import { datedQuery } from "../llm/date-suffix.js";
 import { assertPublicHttpUrl } from "./url-guard.js";
 import {
   normalizeResults, limitResult, resolveMaxResults, requireObject, requireString, optionalEnum,
@@ -58,7 +59,7 @@ async function search(args, settings) {
   } catch (err) {
     throw fail(err.message);
   }
-  const params = new URLSearchParams({ query });
+  const params = new URLSearchParams({ query: datedQuery(query) });
   if (domainType) params.set("domain_type", domainType);
   const data = await requestJson({ provider: LABEL, url: `${SEARCH_URL}?${params}`, headers: keyHeader(settings), secrets: [key] });
   const items = (Array.isArray(data?.results) ? data.results : []).map((r) => ({ title: r?.title, url: r?.url, snippet: r?.snippet }));

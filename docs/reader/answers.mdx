@@ -5,7 +5,7 @@ description: How the reader builds its prompt, cites the page and the web, route
 
 # Answers and citations
 
-Source: `reader/prompt.js`, `reader/tools.js`, `reader/sidebar.js`, and checks 32 to 35 in `PLAN.md` section 11. The tests are in `tests/reader.test.mjs` and `tests/hermetic-e2e.test.mjs` (E2E-4).
+Source: `reader/prompt.js`, `reader/tools.js`, `shared/llm/date-suffix.js`, `reader/sidebar.js`, and checks 32 to 35 in `PLAN.md` section 11. The tests are in `tests/reader.test.mjs` and `tests/hermetic-e2e.test.mjs` (E2E-4).
 
 ## One answer, step by step
 
@@ -40,7 +40,7 @@ If you included a selection, it gets its own label, `[selection]`.
 
 ## What the model is told
 
-The system prompt has two parts. First the instructions.
+The system prompt has three parts. First the instructions.
 
 - You help the user understand the page they are reading. You cannot change the page.
 - Answer from the page snapshot below. Cite page sections as `[p1]`, `[p2]`, and so on. Cite the user's selection as `[selection]`.
@@ -64,6 +64,8 @@ Sections:
 ```
 
 If no text could be read, the prompt says so instead, and tells the model to say it cannot read the page.
+
+Last, the date line `as of {current_month}, {current_year}`. Just before the prompt is sent, `sendChat` replaces the placeholders with the current month and year, for example `as of December, 2026`, so the model knows roughly when "now" is. Only the month and year are sent, never the day or time.
 
 ## What the model can call
 

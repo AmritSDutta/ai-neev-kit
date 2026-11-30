@@ -1,6 +1,7 @@
 // Firecrawl search and scrape integration.
 
 import { requestJson } from "./http.js";
+import { datedQuery } from "../llm/date-suffix.js";
 import { assertPublicHttpUrl } from "./url-guard.js";
 import {
   normalizeResults, limitResult, resolveMaxResults, requireObject, requireString, optionalInteger, optionalBoolean,
@@ -58,7 +59,7 @@ async function search(args, settings) {
   } catch (err) {
     throw fail(err.message);
   }
-  const body = { query, limit, sources: [{ type: "web" }] };
+  const body = { query: datedQuery(query), limit, sources: [{ type: "web" }] };
   if (includeContent) body.scrapeOptions = { formats: [{ type: "markdown" }] };
   const data = await requestJson({
     provider: LABEL, url: SEARCH_URL, method: "POST", headers: authHeaders(settings), body, secrets: [key],
