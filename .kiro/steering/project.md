@@ -15,7 +15,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - C4: Extension pages obey the manifest CSP: no inline `<script>`, no inline `style=`, no remote resources.
 - C5: Every value from a page, a bridge, or a web API is rendered with `textContent`. Never `innerHTML`.
 - C6: All API keys are encrypted at rest with AES-GCM-256 using a non-extractable key in IndexedDB before being written to `chrome.storage.local`.
-- C7: Model-initiated page mutations require explicit user approval. Built-in web and decision tools are read-only and may run without approval.
+- C7: Model-initiated page mutations require explicit user approval. Built-in web and decision tools never change a page and may run without approval, except a model-chosen fetch or scrape of an address the user did not choose, which asks first (see the web provider rules).
 - C8: All external HTTP calls use `https`. `http` is allowed only for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) in custom LLM base URLs.
 - C9: The repository must be public with an MIT `LICENSE`, and `.kiro/` must be committed (never gitignored).
 - C10: No secrets, `.env` files, or personal data are committed.
@@ -42,6 +42,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - Keys for other providers are retained but never declared or executed.
 - Switching providers is atomic. Never expose tools from two web providers.
 - `executeWebTool` rejects a non-active provider's tool with `"<Provider> is not the active web search provider."`
+- `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` need approval unless every URL's host is the active tab's host or was typed in the user's current message. Hosts from search results never count. Allow once or Deny only, no answer in 60 s is Deny, and a denied call sends nothing and does not use the budget. Both apps use `shared/web/egress-guard.js`. Search tools are not gated.
 - Per-turn budget: 10 built-in calls and 60,000 returned characters. Exceeding it throws `"Built-in web tool budget exceeded for this turn."`
 
 ## Decision provider rules (`shared/decision/index.js`)
@@ -55,6 +56,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 ## WebMCP boundary (`shared/webmcp/`)
 - Never imports `chrome.*` and never injects DOM. Apps supply transport through `createPageRuntime` and `createContentClient`.
 - `executeTool` re-reads the real tool and re-checks its annotations. The extension's belief about annotations is never authoritative.
+- A page tool with no `execute` function runs through `modelContext.executeTool(tool, args)` with the `Tool` from the same `getTools()` read, never a name. Frame identity reads `source ?? window`.
 - `reader` does not inject WebMCP by default.
 
 ## Tool names

@@ -5,7 +5,7 @@ export const MAX_HISTORY_ENTRIES = 30;
 export function createTabSession() {
   let tabId = null;
   let token = 0;
-  const state = { history: [], allowedOrigins: new Set(), tools: [] };
+  const state = { history: [], allowedOrigins: new Set(), tools: [], topHost: null };
 
   return {
     /** Makes `nextTabId` the current tab. Returns true, and clears everything, when the tab changed. */
@@ -16,6 +16,7 @@ export function createTabSession() {
       state.history = [];
       state.allowedOrigins = new Set();
       state.tools = [];
+      state.topHost = null;
       return true;
     },
     get tabId() { return tabId; },
@@ -24,6 +25,9 @@ export function createTabSession() {
     get history() { return state.history; },
     get allowedOrigins() { return state.allowedOrigins; },
     get tools() { return state.tools; },
+    /** The host of the tab's top frame (lowercase, no port), or null when unknown. Fetches of this host need no approval. */
+    get topHost() { return state.topHost; },
+    setTopHost(host) { state.topHost = typeof host === "string" && host ? host : null; },
     setTools(tools) { state.tools = Array.isArray(tools) ? tools : []; },
     addTurn(user, assistant) {
       state.history.push({ role: "user", text: user }, { role: "assistant", text: assistant });

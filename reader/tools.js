@@ -10,8 +10,15 @@ export function buildReaderTools(settings) {
   return capTools([...getWebTools(settings), ...getDecisionTools(settings)]);
 }
 
-export async function executeReaderTool({ tool, args, settings, runWeb = executeWebTool, runDecision = executeDecisionTool }) {
-  if (isWebTool(tool?.name)) return runWeb(tool.name, args, settings);
+/**
+ * Runs a web or decision tool. Web tools go through `egress` when it is given: a fetch or scrape of an address the
+ * user did not choose asks for approval first. Page tools do not exist here, so any other name is refused.
+ */
+export async function executeReaderTool({ tool, args, settings, runWeb = executeWebTool, runDecision = executeDecisionTool, egress }) {
+  if (isWebTool(tool?.name)) {
+    const run = () => runWeb(tool.name, args, settings);
+    return egress ? egress.run(tool.name, args, run) : run();
+  }
   if (isDecisionTool(tool?.name)) return runDecision(tool.name, args, settings);
   throw new Error(`Unknown tool: ${tool?.name}`);
 }

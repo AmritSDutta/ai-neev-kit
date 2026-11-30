@@ -17,7 +17,11 @@ The model sees one merged list. It is rebuilt for every message.
 | Web research | The active provider's `builtin_` tools | Web search is on, a provider is chosen, and its key is set. See [Web research](/web-research). |
 | Decision model | `builtin_decide` | A decision provider is ready and **Expose decision model to the LLM as a tool** is on. See [Decision models](/decision-models). |
 
-The list goes through `capTools`: at most 20 tools, 2,000 characters per description, 8,000 per schema, and 40,000 in total. See [Limits and timeouts](/limits).
+The list goes through `capTools`: at most 20 tools, 2,000 characters per description, 8,000 per schema, and 40,000 in total. Room is reserved so that page tools cannot crowd out the built-ins. Page tools get at most 15 tools and 32,000 characters. The active web provider's tools and `builtin_decide` get their own 5 tools and 8,000 characters, even when web search is off. Page tools come first. When page tools are left out, a chip in the chat says how many. See [Limits and timeouts](/limits).
+
+## Fetching an address the model chose
+
+A search runs without a prompt. A scrape or fetch (`builtin_firecrawl_scrape` and `builtin_tinyfish_fetch`) sends an address to a web service, so the model could be steered by hidden text on a page or in a search result to send your conversation to any host. To prevent that, the panel asks first unless every address is on the **tab's own host** or on a host **you typed in this message**. Hosts that only appeared in search results never count, because a prompt injection usually arrives through a result. The bar shows the tool and the full addresses and offers **Allow once** and **Deny**. No answer within 60 seconds is Deny. A denied call sends no request, does not count against the 10-call budget, and returns `The user did not allow fetching <host>.` to the model, which is told not to retry it.
 
 ## How page tools are named
 

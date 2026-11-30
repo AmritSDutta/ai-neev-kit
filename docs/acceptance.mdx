@@ -90,7 +90,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | 31 | Clicking the action extracts the title, word count, and text; no content scripts | Extraction automated (`reader-extract.test.mjs`); no content scripts checked in the manifest (`reader.test.mjs`). The `activeTab` grant on click is **open in Chrome.** |
 | 32 | Answers cite page sections and URLs, and refuse when absent | The prompt and the `[p1]` sections are automated (`reader.test.mjs`, E2E-4). Whether a real model follows them is **open.** |
 | 33 | Selection toggle changes the snapshot; notes persist and show the 10 most recent | Automated (`reader-extract.test.mjs`, `reader.test.mjs`). Panel wiring **open in Chrome.** |
-| 34 | The reader cannot change the page and shows no approval UI | Automated source and manifest checks (`reader.test.mjs`) |
+| 34 | The reader cannot change the page: no page tools, no content scripts, and an approval bar only for a model-chosen fetch or scrape | Automated source and manifest checks (`reader.test.mjs`) |
 | 35 | Only the active web provider's tools, never page tools | Automated (`reader.test.mjs`, E2E-4, E2E-6) |
 
 ## Security
@@ -122,6 +122,20 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | W5 | The agent uses thin wrappers, and tool changes propagate | Wrappers and the change path are automated (`webmcp.test.mjs`, `playground.test.mjs`). The side panel refresh is **open in Chrome.** |
 | W6 | The reader does not inject WebMCP | Automated (`reader.test.mjs`, E2E-6) |
 
+## Review follow-ups
+
+These come from the review recorded in `DECISIONS.md` ("Review follow-ups"). Each is automated with fakes. None has been seen in Chrome.
+
+| # | Criterion | Status |
+| --- | --- | --- |
+| R1 | A page tool with no `execute` function runs through `modelContext.executeTool(tool, args)` with the `Tool` from the same read, and frame identity reads `source` | Automated (`webmcp.test.mjs`, `playground.test.mjs`, E2E-7). **Open in Chrome:** modelled on Chrome's documented `Tool` interface, never run on a real WebMCP build. |
+| R2 | A server that stalls after the headers fails with the timeout error | Automated (`web-helpers.test.mjs`, `providers.test.mjs`, `decision-adapters.test.mjs`) |
+| R3 | Trailing-dot hosts such as `http://localhost./` are rejected | Automated (`web-helpers.test.mjs`) |
+| R4 | A tab switch cancels the running turn and closes the approval bar | Automated for `sendChat`, the turn gate, and the bar (`providers.test.mjs`, `turn.test.mjs`, `ui.test.mjs`). The sidebar wiring is checked by source-shape tests. **Open in Chrome.** |
+| R5 | A model-chosen fetch or scrape of a host that is neither the tab's nor typed by the user asks first, in both apps | Automated (`egress-guard.test.mjs`, `agent.test.mjs`, `reader.test.mjs`, E2E-4, E2E-5). **Open in Chrome.** |
+| R6 | Page tools cannot crowd out web and decision tools | Automated (`schema.test.mjs`, `agent.test.mjs`, E2E-5) |
+| R7 | The settings notices, `DISCLOSURE.md`, and the README say where page text goes | Automated (`reader.test.mjs`) |
+
 ## Submission
 
 | # | Criterion | Status |
@@ -135,7 +149,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 
 | Item | Status |
 | --- | --- |
-| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** All four pass. `npm test` reports 350 passing, 1 skipped (the symlink test, which Windows blocks without Developer Mode), 0 failing. |
+| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** All four pass. `npm test` reported 350 passing, 1 skipped (the symlink test, which Windows blocks without Developer Mode), 0 failing. That count is from before the review follow-ups, which add tests, so run it again. |
 | Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is **open.** |
 | `.kiro/` has steering, one spec, and two hooks, committed | **Done.** |
 | One web provider and one decision provider at a time | Done and tested. |

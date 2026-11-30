@@ -25,6 +25,7 @@ Kiro (in the browser, "vibe" mode) implemented one milestone at a time, in the o
 | 9 Playground | #9 | `public/`, `server.js` |
 | 10 Hermetic end-to-end test | #10 | `tests/hermetic-e2e.test.mjs` |
 | 11 Kiro artifacts and submission | #11 | hooks, README, submission files |
+| 12 Review follow-ups | #13 and later | fixes from a repository review, see section 6 |
 
 Each milestone followed the same loop: read the task, the matching requirements, and the matching `PLAN.md` section; write the code; write tests for the task's listed cases; run `npm test`; update the docs, README, and `DECISIONS.md` in the same pull request; open a pull request for the owner to merge. Milestone 0 (scripts and skeleton) was already in the scaffold commit.
 
@@ -55,6 +56,20 @@ Both hooks were written in milestone 11, so they did not run during milestones 1
 - **Things that could not be done in the sandbox**: installing `esbuild` was blocked, so no bundle was ever built and no extension was loaded in Chrome. The pull request descriptions said so each time. This is the largest open gap; see `SUBMISSION.md`.
 - **A hermetic-test mistake**: the first mock response had no `json()` method, so three tests failed with a misleading "not valid JSON" error. It was fixed in the mock.
 
-## 6. What was not verified
+## 6. Review follow-ups (milestone 12)
+
+After milestone 11, the owner reviewed the whole repository and triaged the findings in `DECISIONS.md` ("Review follow-ups"). The spec files were extended first (requirement 14 and task 13), and the new tests were written before the fixes. Kiro then did the tasks in order, with a failing test first for each:
+
+- **B4** The agent called `modelContext.executeTool` with a tool name, but Chrome's interface takes the `Tool` object. Fixed, and the playground polyfill gained a `?mode=chrome` shape to exercise it.
+- **S4** `http://localhost./` passed the URL guard. Trailing dots are now stripped.
+- **B1** The request timer stopped when the headers arrived, so a server that stalled in the body could hang a turn. One timer now covers the body.
+- **S2 and B2** An approval bar could survive a tab switch, and a cancelled turn's `finally` could reset the new tab's Send button. The approval bar moved to `shared/ui` with `cancelAll()`, and turns can be cancelled with a signal and a turn gate. This also fixed the same bug in the reader.
+- **B3** Page tools could fill the 20-tool cap and push out web search and the decision tool. Built-ins now have a reserved share.
+- **S1** The model could pick any address for a scrape or fetch, so hidden text could send the conversation to another host. Both apps now ask first, unless the host is the page's or one the user typed. This amends constraint C7, and it replaces the reader's "no approval UI" rule, so the plan, steering file, spec, and docs were updated in the same milestone.
+- **C1** The settings notices only talked about API keys. They now say that page text, questions, and tool results go to the model provider.
+
+These were problems in code Kiro had written in earlier milestones. Tests written at the time did not catch them because they tested the behavior Kiro had assumed, with fakes that matched the assumption. The review caught them by reading the code against how Chrome and the network behave.
+
+## 7. What was not verified
 
 Nothing was run in a real browser. Live provider calls, the Firecrawl and TinyFish response fields, the WebMCP invocation shape, and the Chrome behavior of `activeTab`, the side panel, and optional host permissions are untested. `docs/acceptance.mdx` lists every acceptance criterion with how far it was verified.

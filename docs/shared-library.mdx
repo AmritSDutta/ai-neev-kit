@@ -35,7 +35,7 @@ Start with the module table to find the folder you need. The key functions below
   - `usage` is `{ promptTokens, completionTokens, totalTokens, cachedTokens? }`, summed over all steps. For Gemini, thinking tokens count as completion tokens.
 - `suggestPrompt({ settings, tools })` returns one short example request from Gemini, or `""` when the selected provider is not Gemini, the key is missing, or the call fails.
 - `assertSecureBaseUrl(url)` returns the URL without a trailing slash. It throws unless the URL is `https`, or `http` on `localhost`, `127.0.0.1`, or `[::1]`.
-- `capTools(tools, { nameOf })` returns at most 20 tools within 40,000 characters. Descriptions are cut to 2,000 characters. A schema over 8,000 characters becomes an open object schema.
+- `capTools(tools, { nameOf, maxTools, maxTotalChars })` returns at most 20 tools within 40,000 characters. `maxTools` and `maxTotalChars` lower those limits for one call and cannot raise them. Descriptions are cut to 2,000 characters. A schema over 8,000 characters becomes an open object schema.
 - `toOpenAITools`, `toGeminiDeclarations`, `encodeToolName`, `decodeToolName`, and `generateTemplateFromSchema` live in `shared/llm/schema.js`. The Gemini conversion keeps only the schema keywords Gemini accepts.
 - `baseSystemInstruction()` returns the shared instruction. Each app appends its own role and rules.
 - `createSettingsStore({ encryption, defaults, storage, changeSource })` returns `{ loadSettings, saveSettings, providerReady, onChanged }`. Only `encryption` is required. See [Settings](/settings).

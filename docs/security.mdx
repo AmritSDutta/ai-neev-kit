@@ -38,6 +38,14 @@ A page can describe its tools however it likes. The shared runtime handles that 
 
 A mutating page tool needs a user choice. The approval prompt shows the tool, its origin, and its full arguments. An approval that is not answered within 60 seconds is denied. Approval for an origin lasts only until you switch tabs, and switching tabs closes any open approval bar as Deny.
 
+## Fetching an address the model chose
+
+`builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` send an address to a web service. In both apps, the app asks first unless every address is on the active tab's host or a host you typed in the current message (case and trailing dots ignored). Addresses from search results do not count. You can Allow once or Deny, and no answer in 60 seconds is Deny. A denied call sends no request and does not use the web budget. Search tools are not gated, because their query goes to the search vendor and an attacker cannot read it. The reader shows the approval bar for this purpose only. It still has no page tools, no content scripts, and no way to change a page.
+
+## What leaves your device
+
+Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. The extensions have no server of their own.
+
 ## Keys
 
 - Keys are encrypted at rest. See [Settings](/settings).
