@@ -11,6 +11,13 @@ Source: `PLAN.md` sections 5.1, 5.2, and 5.8, and constraints C6 and C8. The cod
 
 Settings live in `chrome.storage.local`. `saveSettings` encrypts every sensitive key before writing. `loadSettings` decrypts them. Missing keys get defaults. Unknown keys are ignored.
 
+`createSettingsStore({ encryption, defaults, storage, changeSource })` builds the store. `encryption` is a vault. `defaults` holds app-specific defaults merged over the shared ones. `storage` and `changeSource` default to the extension's `chrome.storage.local` and its change event, and tests pass fakes instead.
+
+- `saveSettings(partial)` writes only the keys you pass and returns the full decrypted settings.
+- A value whose type differs from the default's type (for example a string for `maxWebResults`) is ignored. Load falls back to the default, and save skips the key.
+- `providerReady(settings)` checks only the selected LLM provider: its key, plus a base URL for `custom`. Web and decision settings never affect it.
+- `onChanged(callback)` calls `callback` with the decrypted settings after a stored setting changes, and returns an unsubscribe function.
+
 Sensitive keys:
 
 - `geminiApiKey`
@@ -29,6 +36,8 @@ The vault uses AES-GCM-256. Each value gets a random 12-byte IV. The key is gene
 <prefix><base64(iv)>:<base64(ciphertext)>
 ```
 
+`createVault` defaults `storeName` to `keys`, `keyId` to `master`, and `prefix` to `enc:v1:`. A stored value without the prefix is returned as is, so a key saved before encryption was enabled still loads and is encrypted on the next save.
+
 If decryption fails, the vault returns an empty string and logs a warning. The warning does not include the ciphertext. The `agent` vault uses the ID `ai_neev_kit_agent`. The `reader` vault uses `ai_neev_kit_reader`.
 
 ## Defaults
@@ -36,18 +45,18 @@ If decryption fails, the vault returns an empty string and logs a warning. The w
 | Key | Default |
 | --- | --- |
 | `llmProvider` | `gemini` |
-| `geminiModel` | First entry in `GEMINI_MODELS` |
+| `geminiModel` | First entry in `GEMINI_MODELS` (`gemini-3.8-flash`) |
 | `openaiBaseUrl` | `https://api.openai.com/v1` |
-| `openaiModel` | `gpt-4o-mini` |
+| `openaiModel` | `gpt-6-luna` |
 | `customBaseUrl` | empty |
-| `customModel` | `gpt-4o-mini` |
+| `customModel` | `gpt-6-luna` |
 | `theme` | `aurora` |
 | `webSearchEnabled` | `false` |
 | `webSearchProvider` | `none` |
 | `decisionProvider` | `none` |
 | `jevDecisionModel` | `jev-1.14` |
-| `decisionGeminiModel` | First entry in `GEMINI_MODELS` |
-| `decisionOpenaiModel` | `gpt-4o-mini` |
+| `decisionGeminiModel` | First entry in `GEMINI_MODELS` (`gemini-3.8-flash`) |
+| `decisionOpenaiModel` | `gpt-6-luna` |
 | `decisionAsTool` | `false` |
 | `maxWebResults` | `5` |
 
@@ -55,6 +64,10 @@ App-specific defaults:
 
 - `agent`: `confirmToolCalls` is `true`. `includeCrossOriginTools` is `false`.
 - `reader`: `includeSelection` is `true`. `decisionRouting` is `false`.
+
+## Model lists
+
+`GEMINI_MODELS` holds `gemini-3.8-flash` (default), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, and `gemma-4-26b-a4b-it`. The OpenAI and OpenAI-compatible model fields are free text, so any model ID the endpoint serves works. These IDs were supplied by the maintainer and are not checked against live docs.
 
 ## Base URL rule
 
@@ -72,4 +85,4 @@ Switching a provider never deletes the other providers' keys. The UI cannot sele
 
 ## Theme
 
-Choosing a theme applies it at once and saves it. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The theme list is recorded in `DECISIONS.md`.
+Choosing a theme applies it at once and saves it. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The six themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `mono`. The choices are recorded in `DECISIONS.md`.

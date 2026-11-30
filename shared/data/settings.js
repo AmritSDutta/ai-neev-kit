@@ -1,0 +1,149 @@
+// Settings store: shared defaults, encrypted API keys, change notifications.
+
+export const PROVIDERS = [
+  { id: "gemini", label: "Google Gemini", needsKey: "geminiApiKey" },
+  { id: "openai", label: "OpenAI", needsKey: "openaiApiKey" },
+  { id: "custom", label: "OpenAI-compatible", needsKey: "customApiKey" },
+];
+
+export const GEMINI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
+];
+
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
+export const THEMES = [
+  { id: "aurora", label: "Aurora" },
+  { id: "midnight", label: "Midnight" },
+  { id: "ember", label: "Ember" },
+  { id: "forest", label: "Forest" },
+  { id: "paper", label: "Paper" },
+  { id: "mono", label: "Mono" },
+];
+
+export const SENSITIVE_KEYS = [
+  "geminiApiKey",
+  "openaiApiKey",
+  "customApiKey",
+  "tavilyApiKey",
+  "firecrawlApiKey",
+  "tinyfishApiKey",
+  "jevApiKey",
+];
+
+export const SHARED_DEFAULTS = Object.freeze({
+  llmProvider: "gemini",
+  geminiApiKey: "",
+  geminiModel: GEMINI_MODELS[0],
+  openaiApiKey: "",
+  openaiBaseUrl: "https://api.openai.com/v1",
+  openaiModel: DEFAULT_OPENAI_MODEL,
+  customApiKey: "",
+  customBaseUrl: "",
+  customModel: DEFAULT_OPENAI_MODEL,
+  theme: "aurora",
+  webSearchEnabled: false,
+  webSearchProvider: "none",
+  tavilyApiKey: "",
+  firecrawlApiKey: "",
+  tinyfishApiKey: "",
+  decisionProvider: "none",
+  jevApiKey: "",
+  jevDecisionModel: "jev-1.14",
+  decisionGeminiModel: GEMINI_MODELS[0],
+  decisionOpenaiModel: DEFAULT_OPENAI_MODEL,
+  decisionAsTool: false,
+  maxWebResults: 5,
+});
+
+function defaultStorageArea() {
+  return globalThis["chrome"]?.storage?.local ?? null;
+}
+
+function defaultChangeSource() {
+  return globalThis["chrome"]?.storage?.onChanged ?? null;
+}
+
+/**
+ * @param {object} options
+ * @param {{encryptString(s:string):Promise<string>, decryptString(s:string):Promise<string>}} options.encryption
+ * @param {object} [options.defaults]     App-specific defaults, merged over SHARED_DEFAULTS.
+ * @param {object} [options.storage]      Storage area with promise get/set. Defaults to the extension's local storage.
+ * @param {object} [options.changeSource] Object with addListener/removeListener. Defaults to the extension's storage change event.
+ */
+export function createSettingsStore({ encryption, defaults = {}, storage, changeSource } = {}) {
+  if (!encryption) throw new Error("createSettingsStore requires an encryption vault");
+  const allDefaults = { ...SHARED_DEFAULTS, ...defaults };
+  const knownKeys = Object.keys(allDefaults);
+  const sensitive = new Set(SENSITIVE_KEYS);
+
+  const area = () => {
+    const a = storage ?? defaultStorageArea();
+    if (!a) throw new Error("No storage area available.");
+    return a;
+  };
+
+  function sanitize(input) {
+    const out = {};
+    for (const key of knownKeys) {
+      const fallback = allDefaults[key];
+      const value = input?.[key];
+      out[key] = value !== undefined && value !== null && typeof value === typeof fallback ? value : fallback;
+    }
+    return out;
+  }
+
+  async function loadSettings() {
+    const raw = await area().get(knownKeys);
+    const merged = sanitize(raw);
+    for (const key of knownKeys) {
+      if (sensitive.has(key)) merged[key] = await encryption.decryptString(merged[key]);
+    }
+    return merged;
+  }
+
+  /** Saves a partial update. Unknown keys are dropped. Resolves to the full decrypted settings. */
+  async function saveSettings(partial = {}) {
+    const toWrite = {};
+    for (const key of knownKeys) {
+      if (!(key in partial)) continue;
+      const fallback = allDefaults[key];
+      const value = partial[key];
+      if (typeof value !== typeof fallback) continue;
+      toWrite[key] = sensitive.has(key) ? await encryption.encryptString(value) : value;
+    }
+    if (Object.keys(toWrite).length) await area().set(toWrite);
+    return loadSettings();
+  }
+
+  function providerReady(settings) {
+    const provider = settings?.llmProvider;
+    const entry = PROVIDERS.find((p) => p.id === provider);
+    if (!entry) return false;
+    if (!String(settings[entry.needsKey] || "").trim()) return false;
+    if (provider === "custom" && !String(settings.customBaseUrl || "").trim()) return false;
+    return true;
+  }
+
+  /** Calls callback(settings) after any stored setting changes. Returns an unsubscribe function. */
+  function onChanged(callback) {
+    const source = changeSource ?? defaultChangeSource();
+    if (!source) return () => {};
+    const listener = async (changes, areaName) => {
+      if (areaName && areaName !== "local") return;
+      if (!knownKeys.some((key) => key in changes)) return;
+      callback(await loadSettings());
+    };
+    source.addListener(listener);
+    return () => source.removeListener(listener);
+  }
+
+  return { loadSettings, saveSettings, providerReady, onChanged };
+}

@@ -22,7 +22,7 @@ Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The 
 
 - `sendChat({ settings, message, history, tools, executeTool, log, systemInstruction, nameOf })` returns `{ text, usage }`. It is the only entry point to the LLM.
 - `capTools(tools)` returns at most 20 tools within 40,000 characters.
-- `createSettingsStore({ encryption })` returns `{ loadSettings, saveSettings, providerReady, onChanged }`.
+- `createSettingsStore({ encryption, defaults, storage, changeSource })` returns `{ loadSettings, saveSettings, providerReady, onChanged }`. Only `encryption` is required. See [Settings](/settings).
 - `createVault({ dbName, storeName, keyId, prefix })` returns `{ encryptString, decryptString, isEncrypted, getMasterKey }`.
 - `mountChat(...)` and `mountSettings(...)` mount the UI components into any app.
 
