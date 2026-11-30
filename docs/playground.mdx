@@ -15,7 +15,14 @@ The playground is a static site that exercises both extensions without a live we
 npm start
 ```
 
-The server uses Node's built-in modules only. It binds `127.0.0.1` on port `8000` by default. Set `PORT` or `HOST` to change either value. It serves files from `public/` and nothing else.
+The server uses Node's built-in modules only. It binds `127.0.0.1` on port `8000` by default. Set `PORT` or `HOST` to change either value. A `PORT` that is not a whole number from 0 to 65535 stops the server with an error.
+
+It serves files from `public/` and nothing else.
+
+- Only `GET` and `HEAD` are allowed. Other methods get `405`.
+- A path with `..`, a backslash, a null byte, or a segment that starts with a dot gets `404`. So does a symlink that leads outside `public/`.
+- A directory serves its `index.html`. There are no directory listings.
+- Every response has `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and a Content-Security-Policy that allows only same-origin scripts and styles. The pages use no inline script or style, so they run under it.
 
 ## Pages
 
@@ -26,9 +33,13 @@ The server uses Node's built-in modules only. It binds `127.0.0.1` on port `8000
 | `reader-demo.html` | An article with headings, selectable text, and an About section, for testing extraction and notes. |
 | `article.html` | A second article page, used with the reader demo. |
 
+The reader demo has the parts the reader should leave out: a navigation bar, an aside, and a footer. It also has buttons that select and clear a quote, so you can test the selection toggle.
+
 ## Sample page tools
 
-`public/js/webmcp-polyfill.js` defines `document.modelContext` with six tools.
+`public/js/webmcp-polyfill.js` provides a small `document.modelContext` and the six tools. It installs itself only when the browser has no `document.modelContext`. `public/js/agent-demo.js` connects the tools to the page, so that each one reads or changes what you see.
+
+The polyfill has `getTools()`, `registerTool()`, `unregisterTool()`, `addEventListener("toolchange", ...)`, and `ontoolchange`. It also has `notifyToolChange()`, which is not part of any standard. The demo uses it to announce that a description changed. Tool results are plain objects.
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
@@ -38,5 +49,7 @@ The server uses Node's built-in modules only. It binds `127.0.0.1` on port `8000
 | `append_note` | Mutating | Adds a note to the page |
 | `set_theme` | Mutating | Changes the page theme |
 | `increment_counter` | Mutating | Increments a counter on the page |
+
+The demo page also has a checkbox that puts HTML (a `<b>` tag and an `<img onerror>` tag) into the description of `get_page_info`. The side panel should show it as plain text, with no alert and no image. Below that, the page lists every tool call it received, newest first, so you can see that a denied call never arrived.
 
 Use the mutating tools to test approval. Choose Deny and confirm the page does not change. Then choose Allow once and confirm it does.

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ai-neev-kit playground</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/site.css" />
+  </head>
+  <body>
+    <nav class="site-nav">
+      <a href="index.html">Playground</a>
+      <a href="agent-demo.html">Agent demo</a>
+      <a href="reader-demo.html">Reader demo</a>
+      <a href="article.html">Second article</a>
+    </nav>
+    <main>
+      <h1>ai-neev-kit playground</h1>
+      <p>
+        This local site lets you try two Chrome extensions without a live website. Both share one
+        library for language models, web research, decision models, and encrypted settings.
+      </p>
+
+      <section class="card">
+        <h2>The two extensions</h2>
+        <h3>agent</h3>
+        <p>
+          Finds the tools a page registers through WebMCP, shows them with their origin, and lets a language
+          model use them. Tools that only read run straight away. A tool that changes the page asks you first,
+          and you can allow it once, allow it for this origin in this tab, or deny it.
+        </p>
+        <p><a href="agent-demo.html">Open the agent demo</a></p>
+        <h3>reader</h3>
+        <p>
+          A side panel for the page you are reading. Ask questions and get answers that cite page sections
+          as [p1] and web results as links. It never changes the page and has no approval step.
+        </p>
+        <p><a href="reader-demo.html">Open the reader demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>Install</h2>
+        <ol>
+          <li>Install Chrome 116 or later and Node.js 21 or later.</li>
+          <li>In the repository folder, run <code>npm install</code> and then <code>npm run build</code>.</li>
+          <li>Run <code>npm start</code>. This page is served at <code>http://127.0.0.1:8000/</code>.</li>
+          <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+          <li>Choose Load unpacked and select the <code>agent</code> folder. Do the same for the <code>reader</code> folder.</li>
+          <li>
+            Open each extension's settings (the Settings button in its side panel). Pick a language model and
+            paste an API key. Keys are encrypted on your device before they are stored.
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Try it</h2>
+        <ul>
+          <li>
+            <strong>Agent.</strong> Open the <a href="agent-demo.html">agent demo</a>, click the extension icon, and ask
+            "What tools does this page have?" Then ask it to add a note. You should see an approval prompt with the
+            tool, the origin, and the arguments. Choose Deny and check that the page did not change. Ask again and choose Allow once.
+          </li>
+          <li>
+            <strong>Reader.</strong> Open the <a href="reader-demo.html">reader demo</a>, click the extension icon,
+            select a sentence, and ask what it means. Turn the selection toggle off and ask again. Save an answer as a note.
+          </li>
+        </ul>
+      </section>
+
+      <p class="muted">
+        These pages use no build step and load nothing from other sites. The server only serves the
+        <code>public</code> folder.
+      </p>
+    </main>
+    <footer class="site-footer">ai-neev-kit, MIT license</footer>
+  </body>
+</html>

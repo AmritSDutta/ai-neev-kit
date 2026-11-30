@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Quiet Return of the Lighthouse Keepers</title>
+    <meta name="description" content="A short feature about why some coastal towns are hiring lighthouse keepers again." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/site.css" />
+  </head>
+  <body>
+    <nav class="site-nav">
+      <a href="index.html">Playground</a>
+      <a href="agent-demo.html">Agent demo</a>
+      <a href="reader-demo.html">Reader demo</a>
+      <a href="article.html">Second article</a>
+    </nav>
+    <main>
+      <article>
+        <h1>The Quiet Return of the Lighthouse Keepers</h1>
+        <p class="article-meta">A feature for the reader demo. About a six-minute read.</p>
+        <aside class="side-note">Side note: this box is an aside. The reader should leave it out.</aside>
+
+        <div class="article-body">
+          <p id="intro">
+            For most of the last century, the lighthouse keeper looked like a job headed for the museum. Automatic
+            lamps, remote monitoring, and satellite navigation took over the work, and by the 1990s nearly every
+            light on the coast ran without a person on site. Yet in a handful of small towns, keepers are being
+            hired again.
+          </p>
+
+          <h2>Why towns want people back</h2>
+          <p>
+            The reason is not nostalgia alone. Automatic lights fail in ways that a person would notice within
+            minutes: a cracked lens, a fouled generator, a fog signal that sounds wrong. In the town of Harrow Point,
+            a lamp ran dim for eleven days before anyone checked it. The harbor board decided that a resident
+            keeper, paid a modest salary, was cheaper than another near miss.
+          </p>
+          <p>
+            Keepers today do less climbing and more logging. They record weather, check batteries, and report
+            anything unusual to the coast authority. Many also run the small visitor center that now sits at the
+            base of the tower.
+          </p>
+
+          <h2>What the job looks like now</h2>
+          <p>
+            A typical week starts with a tour of the equipment. The keeper tests the backup lamp on Monday, cleans
+            the lens on Wednesday, and walks the sea wall on Friday. The rest of the time goes to visitors,
+            school groups, and the long watch during storms.
+          </p>
+          <blockquote class="pull-quote">
+            "The light doesn't need me most nights," said one keeper. "But the night it does, nothing else will do."
+          </blockquote>
+
+          <h3>Pay and training</h3>
+          <p>
+            Pay is modest, about the same as a school janitor. Training takes four months and covers first aid,
+            radio procedure, and basic electrical repair. Applicants outnumber openings by roughly ten to one.
+          </p>
+
+          <h2>What happens next</h2>
+          <p>
+            Three more towns have voted to fund keeper posts next year. The coast authority says it will watch the
+            results before changing national policy. For now, the keepers are a small, quiet experiment, and the
+            lights they tend are still shining.
+          </p>
+        </div>
+
+        <section id="about">
+          <h2>About</h2>
+          <p>
+            This page is part of the ai-neev-kit playground. The article is invented for testing. It exists so you
+            can try the reader extension: extract the text, select a passage, ask a question, and save a note.
+          </p>
+          <div class="row">
+            <button id="select-quote" type="button">Select the pull quote</button>
+            <button id="clear-selection" type="button">Clear the selection</button>
+          </div>
+          <p class="muted" id="selection-status" role="status">Nothing selected.</p>
+        </section>
+      </article>
+    </main>
+    <footer class="site-footer">Footer: copyright text that the reader should leave out.</footer>
+    <script src="js/reader-demo.js"></script>
+  </body>
+</html>
