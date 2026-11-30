@@ -550,6 +550,46 @@ test("E2E-7 WebMCP: the page runtime lists two tools, runs the read-only one, re
   client.destroy();
 });
 
+test("E2E-7 WebMCP, Chrome's Tool interface: Tool objects with no execute run through executeTool(Tool)", async () => {
+  const ran = [];
+  let current = new Set();
+  class Tool {
+    #d;
+    constructor(d) { this.#d = d; }
+    get name() { return this.#d.name; }
+    get description() { return this.#d.description; }
+    get inputSchema() { return null; }
+    get annotations() { return this.#d.annotations ?? null; }
+    get source() { return null; }
+    run(input) { return this.#d.run(input); }
+  }
+  const defs = [
+    { name: "read_it", description: "reads", annotations: { readOnlyHint: true }, run: (i) => { ran.push(["read_it", i]); return { ok: 1 }; } },
+    { name: "change_it", description: "changes", run: (i) => { ran.push(["change_it", i]); return { changed: true }; } },
+  ];
+  const mc = {
+    getTools: async () => { current = new Set(defs.map((d) => new Tool(d))); return [...current]; },
+    executeTool: async (tool, input) => {
+      if (typeof tool === "string") throw new TypeError("Argument 1 is not a Tool object.");
+      if (!current.has(tool)) throw new Error("stale tool");
+      return tool.run(input);
+    },
+  };
+  const doc = { modelContext: mc };
+  const win = fakeWindow(doc);
+  const runtime = webmcp.createPageRuntime({ window: win, document: doc });
+  const listed = await runtime.listTools();
+  assert.deepEqual(listed.map((t) => [t.name, t.annotations.readOnlyHint, t.inputSchema]), [["read_it", true, { type: "object", properties: {} }], ["change_it", false, { type: "object", properties: {} }]]);
+  assert.deepEqual(await runtime.executeTool("read_it", { x: 1 }, { expectReadOnly: true }), { ok: 1 });
+  await assert.rejects(runtime.executeTool("change_it", {}, { expectReadOnly: true }), /not read-only/);
+  assert.deepEqual(ran, [["read_it", { x: 1 }]]);
+  runtime.install();
+  const client = webmcp.createContentClient({ window: win });
+  assert.deepEqual(await client.executeTool("change_it", { y: 2 }), { changed: true });
+  assert.deepEqual(ran.at(-1), ["change_it", { y: 2 }]);
+  client.destroy();
+});
+
 /* ---------- hermeticity ---------- */
 
 test("H: nothing in this run used a real key, a real host, or an unmatched route", () => {

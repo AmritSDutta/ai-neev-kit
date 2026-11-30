@@ -4,16 +4,50 @@
 (function () {
   "use strict";
 
-  function createModelContext() {
+  // Two shapes, chosen by the page URL:
+  //   default      getTools() returns plain objects that carry their own execute function (the older shape).
+  //   ?mode=chrome getTools() returns fresh Tool objects with getters only and no execute function, the way
+  //                Chrome's Tool interface works. They run through modelContext.executeTool(tool, input), and only
+  //                a Tool from the latest getTools() call is accepted.
+  function wantsChromeMode() {
+    try {
+      return typeof window !== "undefined" && !!window.location && /(^|[?&])mode=chrome(&|$)/.test(String(window.location.search || ""));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function createModelContext(chromeMode) {
     var registry = new Map();
     var target = new EventTarget();
+    var latest = new Set(); // the Tool objects from the most recent getTools() call (chrome mode)
+
+    function makeTool(tool) {
+      var snapshot = { name: tool.name, description: tool.description, inputSchema: tool.inputSchema || null, annotations: tool.annotations || null };
+      var origin = typeof location !== "undefined" && location.origin ? location.origin : "";
+      var obj = {};
+      var getters = {
+        name: snapshot.name, title: null, description: snapshot.description, inputSchema: snapshot.inputSchema,
+        outputSchema: null, annotations: snapshot.annotations, origin: origin, source: null,
+      };
+      Object.keys(getters).forEach(function (key) {
+        Object.defineProperty(obj, key, { get: function () { return getters[key]; }, enumerable: false });
+      });
+      return obj;
+    }
+
     var mc = {
       ontoolchange: null,
       addEventListener: function (type, listener, options) { target.addEventListener(type, listener, options); },
       removeEventListener: function (type, listener, options) { target.removeEventListener(type, listener, options); },
       // Same-origin tools only. The demo has no cross-origin tools, so options are accepted and ignored.
       getTools: function () {
-        return Promise.resolve(Array.from(registry.values()).map(function (tool) {
+        var tools = Array.from(registry.values());
+        if (chromeMode) {
+          latest = new Set(tools.map(makeTool));
+          return Promise.resolve(Array.from(latest));
+        }
+        return Promise.resolve(tools.map(function (tool) {
           return {
             name: tool.name,
             description: tool.description,
@@ -22,6 +56,18 @@
             execute: tool.execute,
           };
         }));
+      },
+      // Takes a Tool object, never a name. In chrome mode it must come from the latest getTools() call.
+      executeTool: function (tool, input) {
+        try {
+          if (!tool || typeof tool !== "object") throw new TypeError("Argument 1 is not a Tool object.");
+          if (chromeMode && !latest.has(tool)) throw new Error("Unknown tool: it is not from the latest getTools() call.");
+          var registered = registry.get(tool.name);
+          if (!registered) throw new Error("Unknown tool: " + String(tool.name));
+          return Promise.resolve(registered.execute(input));
+        } catch (err) {
+          return Promise.reject(err);
+        }
       },
       registerTool: function (tool) {
         if (!tool || typeof tool.name !== "string" || typeof tool.execute !== "function") {
@@ -180,7 +226,8 @@
   }
 
   var existing = typeof document !== "undefined" ? document.modelContext : undefined;
-  var modelContext = existing || createModelContext();
+  var chromeMode = wantsChromeMode();
+  var modelContext = existing || createModelContext(chromeMode);
   if (!existing && typeof document !== "undefined") {
     try {
       Object.defineProperty(document, "modelContext", { value: modelContext, configurable: true });
@@ -194,6 +241,7 @@
     registerSampleTools: registerSampleTools,
     SAMPLE_CATALOG: SAMPLE_CATALOG,
     isPolyfill: !existing,
+    mode: existing ? "native" : chromeMode ? "chrome" : "default",
   };
   if (typeof window !== "undefined") window.aiNeevDemo = api;
 })();

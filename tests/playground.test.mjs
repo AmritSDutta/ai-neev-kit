@@ -176,8 +176,8 @@ test("the agent demo loads the polyfill before its own script", () => {
 
 /* ---------- polyfill and sample tools ---------- */
 
-function loadPolyfill(doc = {}) {
-  const win = { addEventListener() {}, removeEventListener() {} };
+function loadPolyfill(doc = {}, search = "") {
+  const win = { addEventListener() {}, removeEventListener() {}, location: { search } };
   new Function("document", "window", read("public/js/webmcp-polyfill.js"))(doc, win);
   return { doc, api: win.aiNeevDemo };
 }
@@ -291,6 +291,69 @@ test("the description suffix is read fresh and a change event fires once per cha
   api.modelContext.unregisterTool("set_theme");
   assert.equal(events, 2);
   assert.throws(() => api.modelContext.registerTool({ name: 5 }), TypeError);
+});
+
+/* ---------- chrome mode (B4): Tool objects with no execute function ---------- */
+
+test("?mode=chrome: getTools returns fresh Tool objects with getters only and no execute function", async () => {
+  const { api } = loadPolyfill({}, "?mode=chrome");
+  assert.equal(api.mode, "chrome");
+  api.registerSampleTools(api.modelContext, makePage());
+  const first = await api.modelContext.getTools();
+  const second = await api.modelContext.getTools();
+  assert.equal(first.length, 6);
+  assert.notEqual(first[0], second[0]); // a new instance on every call
+  for (const t of first) {
+    assert.equal("execute" in t, false);
+    assert.equal(typeof t.name, "string");
+    assert.equal(t.outputSchema, null);
+    assert.equal(t.source, null);
+    assert.equal(Object.keys(t).length, 0); // getters are not enumerable, like a platform object
+  }
+  assert.deepEqual(first.find((t) => t.name === "append_note").annotations, { readOnlyHint: false, consequentialHint: true });
+  assert.equal(loadPolyfill({}, "?x=1&mode=chrome").api.mode, "chrome");
+  assert.equal(loadPolyfill({}, "?mode=chromium").api.mode, "default");
+  assert.equal(loadPolyfill({}, "").api.mode, "default");
+});
+
+test("?mode=chrome: executeTool takes a Tool from the latest read, and refuses names and stale tools", async () => {
+  const { api } = loadPolyfill({}, "?mode=chrome");
+  const page = makePage();
+  api.registerSampleTools(api.modelContext, page);
+  const old = (await api.modelContext.getTools()).find((t) => t.name === "increment_counter");
+  const fresh = (await api.modelContext.getTools()).find((t) => t.name === "increment_counter");
+  await assert.rejects(api.modelContext.executeTool("increment_counter", { amount: 1 }), /not a Tool object/);
+  await assert.rejects(api.modelContext.executeTool(old, { amount: 1 }), /not from the latest getTools/);
+  await assert.rejects(api.modelContext.executeTool({ name: "increment_counter" }, {}), /not from the latest getTools/);
+  assert.equal(page.state.counter, 0);
+  assert.deepEqual(await api.modelContext.executeTool(fresh, { amount: 4 }), { ok: true, counter: 4 });
+  await assert.rejects(api.modelContext.executeTool(fresh, { amount: 0 }), /whole number/);
+});
+
+test("the default mode keeps the execute function and still offers executeTool", async () => {
+  const { api } = loadPolyfill({});
+  const page = makePage();
+  api.registerSampleTools(api.modelContext, page);
+  const tools = await api.modelContext.getTools();
+  assert.ok(tools.every((t) => typeof t.execute === "function"));
+  assert.deepEqual(await api.modelContext.executeTool(tools.find((t) => t.name === "set_theme"), { theme: "dark" }), { ok: true, theme: "dark" });
+  await assert.rejects(api.modelContext.executeTool("set_theme", {}), /not a Tool object/);
+});
+
+test("the shared runtime runs the polyfill's chrome-mode tools through executeTool(Tool)", async () => {
+  const { doc, api } = loadPolyfill({}, "?mode=chrome");
+  const page = makePage();
+  api.registerSampleTools(api.modelContext, page);
+  const win = makeWindow(doc);
+  createPageRuntime({ window: win, document: doc }).install();
+  const client = createContentClient({ window: win });
+  assert.equal((await client.listTools()).length, 6);
+  assert.equal((await client.executeTool("get_page_info", {}, { expectReadOnly: true })).title, "Demo");
+  await assert.rejects(client.executeTool("increment_counter", { amount: 2 }, { expectReadOnly: true }), /not read-only/);
+  assert.equal(page.state.counter, 0);
+  assert.deepEqual(await client.executeTool("increment_counter", { amount: 2 }), { ok: true, counter: 2 });
+  assert.deepEqual(await client.executeTool("search_catalog", { query: "tent" }, { expectReadOnly: true }).then((r) => r.items.map((i) => i.id)), ["c-106"]);
+  client.destroy();
 });
 
 /* ---------- the shared runtime against the polyfill ---------- */

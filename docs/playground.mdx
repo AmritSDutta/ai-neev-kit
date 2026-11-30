@@ -41,6 +41,8 @@ The reader demo has the parts the reader should leave out: a navigation bar, an 
 
 The polyfill has `getTools()`, `registerTool()`, `unregisterTool()`, `addEventListener("toolchange", ...)`, and `ontoolchange`. It also has `notifyToolChange()`, which is not part of any standard. The demo uses it to announce that a description changed. Tool results are plain objects.
 
+The polyfill has two shapes. By default `getTools()` returns plain objects that carry their own `execute` function. Open the demo with `?mode=chrome` (for example `http://127.0.0.1:8000/agent-demo.html?mode=chrome`) and it returns fresh objects with getters only and no `execute`, the way Chrome's `Tool` interface works. Then a tool runs only through `modelContext.executeTool(tool, input)`, and only a tool from the latest `getTools()` call is accepted. The status line on the page shows the mode. Use the chrome mode to exercise the same path as a real WebMCP build.
+
 | Tool | Kind | What it does |
 | --- | --- | --- |
 | `get_page_info` | Read-only | Returns page information |

@@ -117,7 +117,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | --- | --- | --- |
 | W1 | `shared/webmcp/` has no `chrome.*`, enforced by `check.mjs` | **Verified.** `npm run check` passes, and tests enforce it too (`webmcp.test.mjs`, E2E-6, `scripts.test.mjs`). |
 | W2 | Normalization and exact-`true` annotations | Automated (`webmcp.test.mjs`) |
-| W3 | `executeTool` re-reads and refuses `expectReadOnly` for unannotated or consequential tools | Automated (`webmcp.test.mjs`, E2E-7) |
+| W3 | `executeTool` re-reads and refuses `expectReadOnly` for unannotated or consequential tools | Automated (`webmcp.test.mjs`, E2E-7), including Chrome-style `Tool` objects that have no `execute` function. **Open in Chrome:** the `Tool` interface is modelled on Chrome's documentation and the polyfill's `?mode=chrome`, and was never run against a real WebMCP build. |
 | W4 | Content client timeouts, `destroy`, and source filtering | Automated (`webmcp.test.mjs`) |
 | W5 | The agent uses thin wrappers, and tool changes propagate | Wrappers and the change path are automated (`webmcp.test.mjs`, `playground.test.mjs`). The side panel refresh is **open in Chrome.** |
 | W6 | The reader does not inject WebMCP | Automated (`reader.test.mjs`, E2E-6) |

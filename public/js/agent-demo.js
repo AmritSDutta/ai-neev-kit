@@ -60,7 +60,7 @@
     },
   });
 
-  statusEl.textContent = (demo.isPolyfill ? "Using the built-in polyfill. " : "Using the browser's modelContext. ") + names.length + " tools registered: " + names.join(", ") + ".";
+  statusEl.textContent = (demo.isPolyfill ? "Using the built-in polyfill (" + demo.mode + " mode). " : "Using the browser's modelContext. ") + names.length + " tools registered: " + names.join(", ") + ".";
 
   document.getElementById("markup-toggle").addEventListener("change", function (event) {
     state.markup = event.target.checked;
