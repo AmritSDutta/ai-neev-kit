@@ -11,7 +11,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 2. Shared LLM layer | Done: `shared/llm/schema.js`, `prompt.js`, `providers.js` |
 | 3. Web research integrations | Done: `shared/web/` (Tavily, Firecrawl, TinyFish, registry) |
 | 4. Decision models | Done: `shared/decision/` (Jev, Gemini, OpenAI, `builtin_decide`) |
-| 5 to 11 | Not started |
+| 5. WebMCP shared runtime | Done: `shared/webmcp/` |
+| 6 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -34,6 +35,11 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 - One decision provider is active at a time (`decisionProvider`). Results are typed (`yes_no`, `choice`, `score`) and never contain free text.
 - `builtin_decide` is declared only when a decision provider is ready and `decisionAsTool` is on. The app should call `resetDecisionToolBudget()` at the start of each prompt.
 - Gemini and OpenAI score answers are tier positions from 1 to N. See `DECISIONS.md`.
+
+## Milestone 5 notes
+
+- `shared/webmcp/` finds page tools on `document.modelContext`, normalizes them, and runs them through a page runtime and a content client. It never touches extension APIs. The app supplies the transport.
+- Tools with names outside `[A-Za-z0-9_.-]` (1 to 64 characters) are skipped. The agent app will need to map dots when it builds LLM tool names.
 
 ## Commands
 

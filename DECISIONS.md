@@ -67,3 +67,15 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **`builtin_decide` execution checks.** It also requires `decisionAsTool === true`, so a tool that was never declared cannot be run. The 10-call budget counts every call that passes the readiness checks, including ones that then fail validation. Budget error text: `Decision tool budget exceeded for this turn.` The reset function is `resetDecisionToolBudget()` (the plan names none).
 - **Temperature.** Both structured-output providers run at temperature 0.
 - **Not verified live.** Jev's request and response fields (`answers.decision`, `noul`, `choice`, `score`, `legend`) follow `PLAN.md` and were tested only against mocked responses.
+
+## Milestone 5
+
+- **How a tool is run.** `PLAN.md` says the runtime re-reads the tool from `getTools()` but not how it calls it. The runtime calls the tool's `execute(args)` function. If the tool has none, it calls `modelContext.executeTool(name, args)`. Otherwise it throws. Check this against the real WebMCP API when the agent app is wired up.
+- **`executeTool` options.** Beyond `expectReadOnly`, it takes `frameId` (default 0) and `fromOrigins`, so same-named tools in different frames can be told apart. The content client passes the same options.
+- **Return types.** `listTools` returns an array or `{ error }`, as the plan says. The content client returns the same. Results of `executeTool` are reduced to plain JSON (`null` if not serializable) because `postMessage` cannot carry functions or DOM nodes.
+- **Message design.** Channel `ai-neev-kit/webmcp`. Types `LIST_TOOLS` and `EXECUTE_TOOL` go `to-page`. `RESPONSE` and `TOOLS_CHANGED` go `to-content`. Messages use the window's origin as `targetOrigin`, or `*` when the origin is opaque (`null`).
+- **Tool name filter.** `sanitizeTool` accepts names matching `/^[A-Za-z0-9_.-]{1,64}$/` and skips the rest. Dots are allowed here, but OpenAI-style function names do not allow them, so the agent app's `nameOf` must replace dots. Annotations keep only `readOnlyHint` and `consequentialHint`.
+- **Frame identity.** A tool whose `window` differs from the current window gets its `frameId` from `resolveFrameId`. If that returns anything but a non-negative integer, the tool is dropped instead of being labeled with a guessed frame.
+- **Change events.** `onToolChange` wraps an existing `ontoolchange` handler instead of replacing it, restores it on unsubscribe, and de-duplicates an event seen by both `ontoolchange` and the `toolchange` listener. Binding is retried on later `listTools` calls if `modelContext` shows up late.
+- **Trust limit.** Annotation checks run in the page's own JavaScript world, so a hostile page can lie about them. The agent's approval flow (milestone 7) is the real guard for mutating tools. This is stated in `docs/webmcp.mdx`.
+- **Not run against a browser.** Everything is tested with fake `window`, `document`, and `modelContext` objects. No Chrome build with WebMCP was available.

@@ -15,13 +15,26 @@ WebMCP lets a page register tools through `document.modelContext`. This library 
 - The `agent` app uses it through two thin wrappers. `injected.js` installs the page runtime in the page's MAIN world. `content.js` wraps the content client and supplies the `chrome.runtime` and `chrome.tabs` transport.
 - The `reader` app does not inject WebMCP by default.
 
+## Messages
+
+All messages travel with `window.postMessage` on the channel `ai-neev-kit/webmcp`. Each has a `direction`.
+
+| Type | Direction | Fields |
+| --- | --- | --- |
+| `LIST_TOOLS` | `to-page` | `id`, `payload: { fromOrigins? }` |
+| `EXECUTE_TOOL` | `to-page` | `id`, `payload: { name, args, expectReadOnly, frameId, fromOrigins? }` |
+| `RESPONSE` | `to-content` | `id`, `ok`, `payload` or `error` |
+| `TOOLS_CHANGED` | `to-content` | none |
+
+`createEnvelope` builds a message and `isEnvelope` checks one. `sanitizeTool` reduces a tool to plain data: `name`, `description` (cut to 2,000 characters), `inputSchema`, two boolean annotations, and `frameId`. Functions and other fields never cross the bridge. A tool name must match `[A-Za-z0-9_.-]` and be 1 to 64 characters long, or the tool is skipped. The client sanitizes every tool it receives again.
+
 ## Page runtime
 
 `createPageRuntime({ window, document, channel, resolveFrameId })` returns four functions.
 
-- `install()` adds the message listener and returns an uninstall function.
-- `listTools({ fromOrigins })` returns normalized tools or an error. Same-origin tools are the default. Cross-origin tools are opt-in.
-- `executeTool(name, args, { expectReadOnly })` returns the result or throws.
+- `install()` adds the message listener, reports tool changes to the content client, and returns an uninstall function. It answers only messages whose `event.source` is its own window.
+- `listTools({ fromOrigins })` returns an array of normalized tools, or `{ error }` when the page has no `modelContext` or `getTools()` fails. Same-origin tools are the default. Cross-origin tools are opt-in. Malformed tools are skipped.
+- `executeTool(name, args, { expectReadOnly, frameId, fromOrigins })` returns the result or throws. `frameId` (default 0) picks between same-named tools in different frames. It calls the tool's `execute(args)` function, or `modelContext.executeTool(name, args)` when the tool has none. The result is reduced to plain JSON.
 - `onToolChange(callback)` returns an unsubscribe function.
 
 The runtime finds the registry in this order: `document.modelContext`, then `navigator.modelContext`, then `window.modelContext`. If none exists, it returns a clear error.
@@ -46,11 +59,19 @@ A tool is read-only only when `readOnlyHint === true && consequentialHint !== tr
 
 ## Frame identity
 
-A tool that lives in another frame gets its `frameId` from `resolveFrameId(tool.window)`. The default returns `0`. The runtime never trusts a tool's self-reported origin.
+A tool whose `window` is not the current window gets its `frameId` from `resolveFrameId(tool.window)`. The default returns `0`. The runtime never trusts a tool's self-reported origin. If `resolveFrameId` returns something other than a non-negative integer, the tool is left out of the list instead of being given a guessed frame.
 
 ## Execution re-checks
 
 `executeTool` reads the real tool again from `getTools()` at run time. It checks the annotations again. When `expectReadOnly` is true, it throws unless the real tool is read-only. The extension's stored belief about a tool is never authoritative.
+
+## Tool change events
+
+`onToolChange` binds both `modelContext.ontoolchange` and `modelContext.addEventListener("toolchange", ...)`. A browser event that reaches both fires the callback once. A handler the page set on `ontoolchange` keeps running, and it is put back when the last subscriber leaves. Missing APIs are ignored. If `modelContext` appears later, it is bound on the next `listTools` call.
+
+## What the checks protect
+
+The runtime lives in the page's own JavaScript world, so a hostile page can lie about annotations at any time. The re-read and `expectReadOnly` check stop the extension from acting on stale or mistaken information. They do not stop a page that is willing to lie. The approval prompt in the `agent` app is the real safeguard for mutating tools.
 
 ## Content client
 
@@ -61,4 +82,6 @@ A tool that lives in another frame gets its `frameId` from `resolveFrameId(tool.
 - It tracks pending requests by ID.
 - List requests time out after 8 seconds. Execute requests time out after 20 seconds.
 - `destroy` clears all pending requests.
-- `TOOLS_CHANGED` events are forwarded through `sendToBackground`, so the app can refresh its list.
+- `listTools` resolves to an array of tools, or `{ error }`. A timeout rejects with `WebMCP list request timed out after 8 s.` or `WebMCP execute request timed out after 20 s.`
+- `destroy` also removes the message listener and rejects every pending request. Later calls reject.
+- `TOOLS_CHANGED` events are forwarded through `sendToBackground` as envelopes, so the app can refresh its list.
