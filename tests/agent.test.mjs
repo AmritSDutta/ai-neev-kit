@@ -9,7 +9,6 @@ import {
   llmNameFor, withFrameName, nameOf, buildTools, routeTool, executeRouted, buildSystemInstruction, toolBadges,
   collectPageTools, topOrigin, visiblePageTools, badgeText,
 } from "../agent/tools.js";
-import { createApprovalBar } from "../agent/approval.js";
 import { renderToolList } from "../agent/tool-list.js";
 import { createAgentStore, AGENT_DEFAULTS } from "../agent/store.js";
 import { createVault } from "../shared/data/crypto.js";
@@ -66,7 +65,7 @@ test("extension pages have no inline script, no inline style, and no remote reso
 });
 
 test("agent sources never use innerHTML or eval, and injected.js uses no extension API", () => {
-  for (const f of ["background", "bridge", "content", "frames", "guard", "injected", "options", "sidebar", "store", "tab-session", "tools", "approval", "tool-list"]) {
+  for (const f of ["background", "bridge", "content", "frames", "guard", "injected", "options", "sidebar", "store", "tab-session", "tools", "tool-list"]) {
     const text = read(`agent/${f}.js`);
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\(/, /new Function/, /document\.write/]) {
       assert.ok(!banned.test(text), `${f}.js matches ${banned}`);
@@ -77,7 +76,7 @@ test("agent sources never use innerHTML or eval, and injected.js uses no extensi
 
 test("the pure agent modules import in Node without touching chrome", async () => {
   assert.equal(typeof globalThis.chrome, "undefined");
-  for (const f of ["bridge", "frames", "guard", "store", "tab-session", "tools", "approval", "tool-list"]) {
+  for (const f of ["bridge", "frames", "guard", "store", "tab-session", "tools", "tool-list"]) {
     await import(`../agent/${f}.js`);
   }
 });
@@ -492,81 +491,10 @@ test("an unannotated tool is treated as mutating", async () => {
   assert.equal(l2.approvals.length, 1);
 });
 
-/* ---------- approval bar (fake DOM) ---------- */
+/* ---------- tool list (fake DOM) ---------- */
 
-function approvalSetup() {
-  const doc = new FakeDocument();
-  const host = doc.createElement("div");
-  return { host, bar: createApprovalBar({ container: host }) };
-}
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const button = (root, text) => findAll(root, (n) => n.tagName === "BUTTON" && n.textContent === text)[0];
-
-test("the approval bar shows Tool, From, and the full arguments with three choices", async () => {
-  const { host, bar } = approvalSetup();
-  assert.equal(host.hidden, true);
-  const longArg = "z".repeat(5000);
-  const pending = bar.request({ tool: { name: "append_note" }, origin: "https://a.com", args: { text: longArg, n: 2 } });
-  await tick();
-  assert.equal(host.hidden, false);
-  assert.equal(byClass(host, "approval-tool")[0].textContent, "append_note");
-  assert.equal(byClass(host, "approval-origin")[0].textContent, "https://a.com");
-  assert.equal(byClass(host, "approval-args")[0].textContent, JSON.stringify({ text: longArg, n: 2 }, null, 2));
-  assert.deepEqual(byTag(host, "dt").map((d) => d.textContent), ["Tool", "From", "Arguments"]);
-  assert.deepEqual(byTag(host, "button").map((b) => b.textContent), ["Allow once", "Always allow from this origin", "Deny"]);
-  button(host, "Always allow from this origin").click();
-  assert.equal(await pending, "always");
-  assert.equal(host.hidden, true);
-  assert.equal(host.children.length, 0);
-});
-
-test("the approval bar returns once or deny, and an abort signal denies and closes it", async () => {
-  const { host, bar } = approvalSetup();
-  let p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
-  await tick();
-  button(host, "Allow once").click();
-  assert.equal(await p, "once");
-  p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
-  await tick();
-  button(host, "Deny").click();
-  assert.equal(await p, "deny");
-  const controller = new AbortController();
-  p = bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: controller.signal });
-  await tick();
-  assert.equal(host.hidden, false);
-  controller.abort();
-  assert.equal(await p, "deny");
-  assert.equal(host.hidden, true);
-  const aborted = new AbortController();
-  aborted.abort();
-  assert.equal(await bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: aborted.signal }), "deny");
-});
-
-test("approval requests are shown one at a time", async () => {
-  const { host, bar } = approvalSetup();
-  const first = bar.request({ tool: { name: "first" }, origin: "o", args: {} });
-  const second = bar.request({ tool: { name: "second" }, origin: "o", args: {} });
-  await Promise.resolve();
-  assert.equal(byClass(host, "approval-tool")[0].textContent, "first");
-  button(host, "Deny").click();
-  assert.equal(await first, "deny");
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(byClass(host, "approval-tool")[0].textContent, "second");
-  button(host, "Allow once").click();
-  assert.equal(await second, "once");
-});
-
-test("hostile tool names, origins, and arguments are shown as plain text", async () => {
-  const { host, bar } = approvalSetup();
-  const evil = '<img src=x onerror="alert(1)"><b>x</b>';
-  bar.request({ tool: { name: evil }, origin: evil, args: { html: evil } });
-  await tick();
-  assert.equal(byClass(host, "approval-tool")[0].textContent, evil);
-  assert.ok(byClass(host, "approval-args")[0].textContent.includes("onerror"));
-  assert.equal(findAll(host, (n) => ["IMG", "B", "SCRIPT"].includes(n.tagName)).length, 0);
-});
-
-/* ---------- tool list (fake DOM) ---------- */
 
 test("the tool list shows name, origin, description, schema, annotations, and a read-only badge", () => {
   const doc = new FakeDocument();
@@ -658,4 +586,30 @@ test("the agent store uses the agent vault id, the agent defaults, and the stand
   await store.saveSettings({ geminiApiKey: "K", includeCrossOriginTools: true });
   assert.match(data.geminiApiKey, /^enc:v1:/);
   assert.equal((await store.loadSettings()).includeCrossOriginTools, true);
+});
+
+function functionBody(text, name) {
+  const start = text.indexOf(`function ${name}(`);
+  assert.ok(start > -1, `${name} not found`);
+  let depth = 0;
+  for (let i = text.indexOf("{", start); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  throw new Error(`${name} is not closed`);
+}
+
+test("S2 and B2: the agent sidebar cancels the turn and the approval bar when the tab changes, and ends turns through the gate", () => {
+  const text = read("agent/sidebar.js");
+  const setTab = functionBody(text, "setTab");
+  assert.ok(setTab.indexOf("session.activate(") < setTab.indexOf("gate.cancel()"));
+  assert.match(setTab, /approval\.cancelAll\(\)/);
+  const runTurn = functionBody(text, "runTurn");
+  assert.match(runTurn, /const turn = gate\.begin\(\)/);
+  assert.match(runTurn, /signal: turn\.signal/);
+  assert.match(runTurn, /finally \{\s*gate\.finish\(turn\)/);
+  assert.match(runTurn, /err\?\.cancelled/);
+  assert.ok(!/\blet busy\b|(?<!gate\.)\bbusy = /.test(text), "the old busy flag is gone");
+  assert.match(text, /from "\.\.\/shared\/ui\/approval\.js"/);
+  assert.match(text, /from "\.\.\/shared\/ui\/turn\.js"/);
 });

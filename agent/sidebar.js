@@ -9,7 +9,8 @@ import { resetDecisionToolBudget } from "../shared/decision/index.js";
 import { createAgentStore } from "./store.js";
 import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
-import { createApprovalBar } from "./approval.js";
+import { createApprovalBar } from "../shared/ui/approval.js";
+import { createTurnGate } from "../shared/ui/turn.js";
 import { renderToolList } from "./tool-list.js";
 import { listFrameTools, frameOrigins, executeInFrame } from "./frames.js";
 import {
@@ -33,7 +34,6 @@ async function main() {
   const toolsSummary = $("tools-summary");
   const toolsHost = $("tools");
   const approval = createApprovalBar({ container: $("approval") });
-  let busy = false;
 
   const chat = mountChat({
     container: $("chat"),
@@ -41,6 +41,18 @@ async function main() {
     onSend: (text) => runTurn(text),
     onClear: () => session.history.splice(0),
     getAssistantMeta: () => (settings.llmProvider === "gemini" ? settings.geminiModel : settings.llmProvider === "openai" ? settings.openaiModel : settings.customModel),
+  });
+
+  // One turn at a time. A tab switch cancels the running turn, and a cancelled turn cannot touch this screen again.
+  const gate = createTurnGate({
+    onBegin: () => {
+      chat.setSendEnabled(false);
+      chat.showThinking();
+    },
+    onEnd: () => {
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+    },
   });
 
   /* ---------- tools ---------- */
@@ -107,7 +119,7 @@ async function main() {
   /* ---------- a chat turn ---------- */
 
   async function runTurn(text) {
-    if (busy) return;
+    if (gate.busy) return;
     settings = await store.loadSettings();
     if (!store.providerReady(settings)) {
       chat.appendError("Set up a language model first: open Settings and add an API key.");
@@ -119,9 +131,7 @@ async function main() {
       chat.appendError("There is no active tab to work with.");
       return;
     }
-    busy = true;
-    chat.setSendEnabled(false);
-    chat.showThinking();
+    const turn = gate.begin();
     resetWebToolBudget();
     resetDecisionToolBudget();
 
@@ -134,7 +144,7 @@ async function main() {
       requestApproval: approval.request,
     });
     const runPage = async (tool, args) => {
-      if (session.token !== turnToken) throw new Error("The active tab changed during this turn.");
+      if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       return guard.guardedExecute(tool, args);
     };
 
@@ -146,25 +156,25 @@ async function main() {
         history: session.history,
         tools,
         nameOf,
+        signal: turn.signal,
         systemInstruction: buildSystemInstruction(),
         executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage }),
         log: (event) => {
-          if (session.token !== turnToken) return;
+          if (!gate.isCurrent(turn)) return;
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges: toolBadges(event.tool) });
           else if (event.kind === "tool_result") chat.appendToolResult({ name: event.tool.name, result: event.result, badges: toolBadges(event.tool) });
           else if (event.kind === "tool_error") chat.appendToolResult({ name: event.tool.name, result: { error: event.error }, isError: true, badges: toolBadges(event.tool) });
         },
       });
-      if (session.token === turnToken) {
+      if (gate.isCurrent(turn)) {
         chat.appendAssistant(reply.text || "(no reply)", reply.usage);
         session.addTurn(text, reply.text || "");
       }
     } catch (err) {
-      if (session.token === turnToken) chat.appendError(err?.message || err);
+      // A cancelled turn (the tab changed) ends quietly: there is nothing to report on the new tab.
+      if (!err?.cancelled && gate.isCurrent(turn)) chat.appendError(err?.message || err);
     } finally {
-      busy = false;
-      chat.hideThinking();
-      chat.setSendEnabled(true);
+      gate.finish(turn); // does nothing when the turn was cancelled or replaced
     }
   }
 
@@ -172,10 +182,11 @@ async function main() {
 
   function setTab(tabId) {
     if (!session.activate(tabId)) return;
+    gate.cancel(); // stop the running turn before anything else changes
+    approval.cancelAll(); // an approval for the old tab must not stay on screen
     chat.clear();
     chat.hideThinking();
     chat.setSendEnabled(true);
-    busy = false;
     showTools({ tools: [], hidden: 0, notice: "Looking for page tools…" });
     scheduleRefresh(0);
   }

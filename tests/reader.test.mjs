@@ -376,3 +376,26 @@ test("the notes list shows saved notes with previews, or an empty message", () =
   assert.equal(byClass(rows[1], "note-preview")[0].textContent.length, 141);
   assert.equal(byClass(rows[1], "note-answer")[0].textContent.length, 400);
 });
+
+function functionBody(text, name) {
+  const start = text.indexOf(`function ${name}(`);
+  assert.ok(start > -1, `${name} not found`);
+  let depth = 0;
+  for (let i = text.indexOf("{", start); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  throw new Error(`${name} is not closed`);
+}
+
+test("B2: the reader sidebar cancels the turn when the tab changes, and a cancelled turn cannot reset the new tab's screen", () => {
+  const text = read("reader/sidebar.js");
+  const setTab = functionBody(text, "setTab");
+  assert.match(setTab, /gate\.cancel\(\)/);
+  const runTurn = functionBody(text, "runTurn");
+  assert.match(runTurn, /const turn = gate\.begin\(\)/);
+  assert.match(runTurn, /signal: turn\.signal/);
+  assert.match(runTurn, /finally \{\s*gate\.finish\(turn\)/);
+  assert.ok(!/finally \{[^}]*hideThinking/.test(runTurn), "finally must go through the gate, not reset the screen directly");
+  assert.ok(!/\blet busy\b|(?<!gate\.)\bbusy = /.test(text), "the old busy flag is gone");
+});

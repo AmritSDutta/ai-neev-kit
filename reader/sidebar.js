@@ -6,6 +6,7 @@ import { applyTheme } from "../shared/ui/theme.js";
 import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
+import { createTurnGate } from "../shared/ui/turn.js";
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
@@ -32,7 +33,6 @@ async function main() {
   let snapshot = null;
   let snapshotMessage = "Looking at the page…";
   let history = [];
-  let busy = false;
 
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
@@ -43,6 +43,18 @@ async function main() {
     emptyState: "Ask a question about this page. Answers cite the page as [p1] and the web as links.",
     onSend: (text) => runTurn(text),
     onClear: () => { history = []; },
+  });
+
+  // One turn at a time. A tab switch cancels the running turn, and a cancelled turn cannot touch this screen again.
+  const gate = createTurnGate({
+    onBegin: () => {
+      chat.setSendEnabled(false);
+      chat.showThinking();
+    },
+    onEnd: () => {
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+    },
   });
 
   /* ---------- page snapshot ---------- */
@@ -108,33 +120,32 @@ async function main() {
   /* ---------- a chat turn ---------- */
 
   async function runTurn(text) {
-    if (busy) return;
+    if (gate.busy) return;
     settings = await store.loadSettings();
     if (!store.providerReady(settings)) {
       chat.appendError("Set up a language model first: open Settings and add an API key.");
       return;
     }
-    const token = tabToken;
-    busy = true;
-    chat.setSendEnabled(false);
-    chat.showThinking();
+    const turn = gate.begin();
     resetWebToolBudget();
     resetDecisionToolBudget();
     const webUrls = [];
 
     try {
       const current = (await refreshSnapshot()) ?? snapshot; // read the page as it is now, including the selection
-      if (token !== tabToken) return;
+      if (!gate.isCurrent(turn)) return;
       const routing = await routeWithDecision({ settings, message: text, snapshot: current });
+      if (!gate.isCurrent(turn)) return;
       const reply = await sendChat({
         settings,
         message: text,
         history,
+        signal: turn.signal,
         tools: buildReaderTools(settings),
         systemInstruction: buildSystemInstruction({ snapshot: current, routing }),
         executeTool: (tool, args) => executeReaderTool({ tool, args, settings }),
         log: (event) => {
-          if (token !== tabToken) return;
+          if (!gate.isCurrent(turn)) return;
           const badges = [isWebTool(event.tool.name) ? "web" : "decision", "read-only"];
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges });
           else if (event.kind === "tool_result") {
@@ -143,7 +154,7 @@ async function main() {
           } else if (event.kind === "tool_error") chat.appendToolResult({ name: event.tool.name, result: { error: event.error }, isError: true, badges });
         },
       });
-      if (token !== tabToken) return;
+      if (!gate.isCurrent(turn)) return;
       chat.appendChips(buildSourceChips({ routing, snapshot: current, webUrls }));
       const answer = reply.text || "(no reply)";
       const bubble = chat.appendAssistant(answer, reply.usage);
@@ -151,11 +162,10 @@ async function main() {
       history.push({ role: "user", text }, { role: "assistant", text: reply.text || "" });
       if (history.length > MAX_HISTORY_ENTRIES) history = history.slice(-MAX_HISTORY_ENTRIES);
     } catch (err) {
-      if (token === tabToken) chat.appendError(err?.message || err);
+      // A cancelled turn (the tab changed) ends quietly: there is nothing to report on the new tab.
+      if (!err?.cancelled && gate.isCurrent(turn)) chat.appendError(err?.message || err);
     } finally {
-      busy = false;
-      chat.hideThinking();
-      chat.setSendEnabled(true);
+      gate.finish(turn); // does nothing when the turn was cancelled or replaced
     }
   }
 
@@ -187,8 +197,9 @@ async function main() {
     snapshot = null;
     snapshotMessage = "Looking at the page…";
     history = [];
-    busy = false;
+    gate.cancel(); // stop the running turn before anything else changes
     chat.clear();
+    chat.hideThinking();
     chat.setSendEnabled(true);
     showContext();
     refreshSnapshot();

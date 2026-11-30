@@ -2,9 +2,9 @@
 // All chrome-dependent work arrives as arguments, so this runs in Node.
 
 import { isReadOnly } from "../shared/webmcp/index.js";
+import { APPROVAL_CHOICES, APPROVAL_TIMEOUT_MS, askWithTimeout } from "../shared/approval/ask.js";
 
-export const APPROVAL_TIMEOUT_MS = 60000;
-export const APPROVAL_CHOICES = Object.freeze({ ONCE: "once", ALWAYS: "always", DENY: "deny" });
+export { APPROVAL_TIMEOUT_MS, APPROVAL_CHOICES };
 
 const NOT_READ_ONLY = /not read-only/i;
 
@@ -18,26 +18,6 @@ const NOT_READ_ONLY = /not read-only/i;
  * @param {number} [deps.timeoutMs] defaults to 60,000
  */
 export function createGuard({ session, getSettings, refreshFrames, execute, requestApproval, timeoutMs = APPROVAL_TIMEOUT_MS }) {
-  async function askUser(request) {
-    const controller = new AbortController();
-    let timer;
-    const timeout = new Promise((resolve) => {
-      timer = setTimeout(() => {
-        controller.abort();
-        resolve({ choice: APPROVAL_CHOICES.DENY, timedOut: true });
-      }, timeoutMs);
-    });
-    const answer = Promise.resolve(requestApproval({ ...request, signal: controller.signal })).then(
-      (choice) => ({ choice }),
-      () => ({ choice: APPROVAL_CHOICES.DENY }),
-    );
-    try {
-      return await Promise.race([answer, timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   /** Runs `tool` with `args` for the model. Throws an Error whose message goes back to the model. */
   async function guardedExecute(tool, args = {}) {
     const token = session.token;
@@ -66,7 +46,7 @@ export function createGuard({ session, getSettings, refreshFrames, execute, requ
 
     // 4. Mutating tools need approval, unless this origin was allowed earlier in this tab.
     if (!session.allowedOrigins.has(origin)) {
-      const { choice, timedOut } = await askUser({ tool, origin, args });
+      const { choice, timedOut } = await askWithTimeout({ requestApproval, request: { tool, origin, args }, timeoutMs });
       if (choice !== APPROVAL_CHOICES.ONCE && choice !== APPROVAL_CHOICES.ALWAYS) {
         throw new Error(timedOut ? "No approval within 60 seconds. The call was denied." : "The user denied this tool call.");
       }

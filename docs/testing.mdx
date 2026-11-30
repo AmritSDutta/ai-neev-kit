@@ -28,6 +28,7 @@ Run the suites with `npm test`. A healthy run on the last full pass reported 351
 | `registry.test.mjs` | Disabled and keyless providers, exact tool names, budgets, routing |
 | `firecrawl.test.mjs`, `tavily.test.mjs`, `tinyfish.test.mjs` | Method, URL, headers, body, parsing, caps, errors, redaction, timeouts |
 | `ui.test.mjs` | Theme, chat, and settings panel against a small fake DOM that throws on `innerHTML` and inline `style`; hostile text, token badge, cards, provider switching, save validation, encrypted keys, connection tests; source and stylesheet rules |
+| `turn.test.mjs` | The turn gate, and a whole turn cancelled by a tab switch: no second model call, and no change to the new turn's screen |
 | `agent.test.mjs` | Agent manifest and pages, the bridge, frame messaging, tab state, tool list and routing, `guardedExecute` (approval, timeout, origin drift, cross-origin, tab switch), the approval bar, the tools accordion |
 | `playground.test.mjs` | The static server (config, traversal and dotfile refusal, methods, symlinks), the pages, the polyfill and six sample tools, the demo page script on a fake page, and the shared runtime working against the polyfill. This test opens a socket on `127.0.0.1` only |
 | `reader-extract.test.mjs` | Page extraction over a fake DOM: removed elements, container preference, whitespace, headings, the 40,000 cap, selection, no page changes, a self-contained function |

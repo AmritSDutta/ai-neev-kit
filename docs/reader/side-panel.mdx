@@ -76,7 +76,7 @@ The reader follows the active tab, and clears its working state when you switch.
 | Chat | Cleared. |
 | History sent to the model | Cleared. |
 | Page snapshot | Cleared, then retaken. It needs `activeTab` for the new tab. |
-| An answer still being written | Its result is dropped instead of appearing in the new tab's chat. |
+| An answer still being written | The turn is cancelled. The request in flight is dropped, no further model call or tool call starts, and the new tab's Send button, thinking line, and chat are not touched. |
 | Saved notes | Kept. Notes are not tied to one tab. |
 
 The history sent to the model holds at most 30 entries, which is 15 exchanges. A page reload keeps the chat. When the tab finishes loading or changes address, the reader retakes the snapshot.

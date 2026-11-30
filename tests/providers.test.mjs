@@ -356,3 +356,88 @@ test("B1: suggestPrompt gives up quietly when the body stalls", async () => {
   queue.push(stalled(false));
   assert.equal(await suggestPrompt({ settings: gemini, tools: [] }), "");
 });
+
+/* ---- B2: cancelling a turn with a signal ---- */
+
+const isCancelled = (err) => err?.cancelled === true && err.name === "AbortError" && /cancelled/.test(err.message) && !/timed out/.test(err.message);
+
+test("B2: a signal that is already aborted stops the turn before any request", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(sendChat({ settings: gemini, message: "hi", signal: controller.signal }), isCancelled);
+  await assert.rejects(sendChat({ settings: openai, message: "hi", signal: controller.signal }), isCancelled);
+  assert.equal(calls.length, 0);
+});
+
+test("B2: aborting during a tool gives no second model call, for Gemini and for OpenAI", async () => {
+  for (const [settings, callReply, textReply] of [[gemini, geminiCall("echo", {}), geminiText("never", {})], [openai, openaiCall("echo", {}), openaiText("never", {})]]) {
+    calls.length = 0;
+    queue.length = 0;
+    queue.push(callReply, textReply);
+    const controller = new AbortController();
+    let ran = 0;
+    await assert.rejects(
+      sendChat({ settings, message: "go", tools: [echoTool], signal: controller.signal, executeTool: async () => { ran++; controller.abort(); return "ok"; } }),
+      isCancelled,
+    );
+    assert.equal(ran, 1);
+    assert.equal(calls.length, 1, "no further model call");
+  }
+});
+
+test("B2: aborting during one tool of several starts no further tool", async () => {
+  const twoCalls = reply({ candidates: [{ content: { role: "model", parts: [{ functionCall: { name: "echo", args: { n: 1 } } }, { functionCall: { name: "echo", args: { n: 2 } } }] } }] });
+  queue.push(twoCalls);
+  const controller = new AbortController();
+  const seen = [];
+  await assert.rejects(
+    sendChat({ settings: gemini, message: "go", tools: [echoTool], signal: controller.signal, executeTool: async (t, a) => { seen.push(a.n); controller.abort(); return "ok"; } }),
+    isCancelled,
+  );
+  assert.deepEqual(seen, [1]);
+  const openaiTwo = reply({ choices: [{ message: { role: "assistant", content: null, tool_calls: [
+    { id: "a", type: "function", function: { name: "echo", arguments: '{"n":1}' } }, { id: "b", type: "function", function: { name: "echo", arguments: '{"n":2}' } },
+  ] } }] });
+  queue.push(openaiTwo);
+  const second = new AbortController();
+  const seenOpenai = [];
+  await assert.rejects(
+    sendChat({ settings: openai, message: "go", tools: [echoTool], signal: second.signal, executeTool: async (t, a) => { seenOpenai.push(a.n); second.abort(); return "ok"; } }),
+    isCancelled,
+  );
+  assert.deepEqual(seenOpenai, [1]);
+});
+
+test("B2: aborting during a request in flight rejects at once with a cancel error, not a timeout", async () => {
+  for (const settings of [gemini, openai]) {
+    http.timeoutMs = 30000;
+    const controller = new AbortController();
+    queue.push(() => new Promise(() => {})); // headers never arrive
+    const pending = sendChat({ settings, message: "hi", signal: controller.signal });
+    setTimeout(() => controller.abort(), 10);
+    const started = Date.now();
+    await assert.rejects(pending, isCancelled);
+    assert.ok(Date.now() - started < 1000);
+  }
+});
+
+test("B2: aborting during a stalled body also cancels", async () => {
+  const controller = new AbortController();
+  queue.push(() => ({ ok: true, status: 200, statusText: "OK", text: () => new Promise(() => {}) }));
+  const pending = sendChat({ settings: gemini, message: "hi", signal: controller.signal });
+  setTimeout(() => controller.abort(), 10);
+  await assert.rejects(pending, isCancelled);
+});
+
+test("B2: a turn cancelled between a 429 and its retry makes no second request", async () => {
+  const controller = new AbortController();
+  queue.push(() => { controller.abort(); return reply("slow", { status: 429, statusText: "Too Many" }); }, openaiText("never", {}));
+  await assert.rejects(sendChat({ settings: openai, message: "hi", signal: controller.signal }), isCancelled);
+  assert.equal(calls.length, 1);
+});
+
+test("B2: without a signal nothing changes, and a signal that never aborts is harmless", async () => {
+  queue.push(openaiText("ok", {}), openaiText("ok2", {}));
+  assert.equal((await sendChat({ settings: openai, message: "hi" })).text, "ok");
+  assert.equal((await sendChat({ settings: openai, message: "hi", signal: new AbortController().signal })).text, "ok2");
+});

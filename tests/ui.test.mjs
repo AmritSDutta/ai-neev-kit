@@ -7,6 +7,7 @@ import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
 import { applyTheme, mountThemePicker, THEMES as UI_THEMES } from "../shared/ui/theme.js";
 import { mountChat } from "../shared/ui/chat.js";
 import { mountSettings } from "../shared/ui/settings.js";
+import { createApprovalBar } from "../shared/ui/approval.js";
 import { FakeDocument, byClass, byTag, findAll, controlFor, isVisible } from "./dom-fake.mjs";
 
 /* ---------- source rules (C4, C5) ---------- */
@@ -14,7 +15,7 @@ import { FakeDocument, byClass, byTag, findAll, controlFor, isVisible } from "./
 test("UI sources never use innerHTML, inline styles, or eval", () => {
   const dir = new URL("../shared/ui/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-  assert.deepEqual(files.sort(), ["chat.js", "dom.js", "settings.js", "theme.js"]);
+  assert.deepEqual(files.sort(), ["approval.js", "chat.js", "dom.js", "settings.js", "theme.js", "turn.js"]);
   for (const f of files) {
     const text = readFileSync(new URL(f, dir), "utf8");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\.style\b/, /setAttribute\(\s*["']style["']/, /\beval\(/, /new Function/, /\bchrome\s*[.\[]/]) {
@@ -26,7 +27,7 @@ test("UI sources never use innerHTML, inline styles, or eval", () => {
 test("stylesheets load nothing remote and define all six themes", () => {
   const dir = new URL("../shared/ui/", import.meta.url);
   const css = readdirSync(dir).filter((f) => f.endsWith(".css"));
-  assert.deepEqual(css.sort(), ["chat.css", "settings.css", "theme.css"]);
+  assert.deepEqual(css.sort(), ["approval.css", "chat.css", "settings.css", "theme.css"]);
   for (const f of css) {
     const text = readFileSync(new URL(f, dir), "utf8");
     assert.ok(!/@import/.test(text), `${f} imports`);
@@ -253,6 +254,166 @@ test("chips are a row of plain-text labels, and an empty list adds nothing", () 
   assert.deepEqual(byClass(row, "chip").map((c) => c.textContent), ["Page: Title", evil]);
   assert.equal(findAll(row, (n) => n.tagName === "IMG").length, 0);
   assert.equal(byClass(q.log, "chat-empty").length, 0);
+});
+
+/* ---------- approval bar ---------- */
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const button = (root, text) => findAll(root, (n) => n.tagName === "BUTTON" && n.textContent === text)[0];
+
+function approvalSetup() {
+  const doc = new FakeDocument();
+  const host = doc.createElement("div");
+  return { host, bar: createApprovalBar({ container: host }) };
+}
+
+test("the approval bar shows Tool, From, and the full arguments with three choices", async () => {
+  const { host, bar } = approvalSetup();
+  assert.equal(host.hidden, true);
+  const longArg = "z".repeat(5000);
+  const pending = bar.request({ tool: { name: "append_note" }, origin: "https://a.com", args: { text: longArg, n: 2 } });
+  await tick();
+  assert.equal(host.hidden, false);
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "append_note");
+  assert.equal(byClass(host, "approval-origin")[0].textContent, "https://a.com");
+  assert.equal(byClass(host, "approval-args")[0].textContent, JSON.stringify({ text: longArg, n: 2 }, null, 2));
+  assert.deepEqual(byTag(host, "dt").map((d) => d.textContent), ["Tool", "From", "Arguments"]);
+  assert.deepEqual(byTag(host, "button").map((b) => b.textContent), ["Allow once", "Always allow from this origin", "Deny"]);
+  button(host, "Always allow from this origin").click();
+  assert.equal(await pending, "always");
+  assert.equal(host.hidden, true);
+  assert.equal(host.children.length, 0);
+});
+
+test("the approval bar returns once or deny, and an abort signal denies and closes it", async () => {
+  const { host, bar } = approvalSetup();
+  let p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
+  await tick();
+  button(host, "Allow once").click();
+  assert.equal(await p, "once");
+  p = bar.request({ tool: { name: "t" }, origin: "o", args: {} });
+  await tick();
+  button(host, "Deny").click();
+  assert.equal(await p, "deny");
+  const controller = new AbortController();
+  p = bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: controller.signal });
+  await tick();
+  assert.equal(host.hidden, false);
+  controller.abort();
+  assert.equal(await p, "deny");
+  assert.equal(host.hidden, true);
+  const aborted = new AbortController();
+  aborted.abort();
+  assert.equal(await bar.request({ tool: { name: "t" }, origin: "o", args: {}, signal: aborted.signal }), "deny");
+});
+
+test("approval requests are shown one at a time", async () => {
+  const { host, bar } = approvalSetup();
+  const first = bar.request({ tool: { name: "first" }, origin: "o", args: {} });
+  const second = bar.request({ tool: { name: "second" }, origin: "o", args: {} });
+  await Promise.resolve();
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "first");
+  button(host, "Deny").click();
+  assert.equal(await first, "deny");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "second");
+  button(host, "Allow once").click();
+  assert.equal(await second, "once");
+});
+
+test("hostile tool names, origins, and arguments are shown as plain text", async () => {
+  const { host, bar } = approvalSetup();
+  const evil = '<img src=x onerror="alert(1)"><b>x</b>';
+  bar.request({ tool: { name: evil }, origin: evil, args: { html: evil } });
+  await tick();
+  assert.equal(byClass(host, "approval-tool")[0].textContent, evil);
+  assert.ok(byClass(host, "approval-args")[0].textContent.includes("onerror"));
+  assert.equal(findAll(host, (n) => ["IMG", "B", "SCRIPT"].includes(n.tagName)).length, 0);
+});
+
+
+test("S2: cancelAll denies the request on screen, denies every queued request, and hides the bar", async () => {
+  const { host, bar } = approvalSetup();
+  const first = bar.request({ tool: { name: "first" }, origin: "o", args: {} });
+  const second = bar.request({ tool: { name: "second" }, origin: "o", args: {} });
+  const third = bar.request({ kind: "egress", tool: { name: "builtin_tinyfish_fetch" }, urls: ["https://a.com/"] });
+  await tick();
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "first");
+  bar.cancelAll();
+  assert.deepEqual(await Promise.all([first, second, third]), ["deny", "deny", "deny"]);
+  assert.equal(host.hidden, true);
+  assert.equal(host.children.length, 0);
+  await tick();
+  assert.equal(host.hidden, true, "a cancelled queued request must not appear afterwards");
+});
+
+test("S2: a new request is not blocked by a cancelled one, and cancelAll with nothing open does nothing", async () => {
+  const { host, bar } = approvalSetup();
+  assert.doesNotThrow(() => bar.cancelAll());
+  const old = bar.request({ tool: { name: "old" }, origin: "o", args: {} });
+  await tick();
+  bar.cancelAll();
+  assert.equal(await old, "deny");
+  const next = bar.request({ tool: { name: "new" }, origin: "o", args: {} });
+  await tick();
+  assert.equal(host.hidden, false);
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "new");
+  button(host, "Allow once").click();
+  assert.equal(await next, "once");
+});
+
+test("S2: a request whose signal aborts while it is still queued is denied without ever showing", async () => {
+  const { host, bar } = approvalSetup();
+  const first = bar.request({ tool: { name: "first" }, origin: "o", args: {} });
+  const controller = new AbortController();
+  const queued = bar.request({ tool: { name: "queued" }, origin: "o", args: {}, signal: controller.signal });
+  await tick();
+  controller.abort();
+  assert.equal(await queued, "deny");
+  button(host, "Deny").click();
+  assert.equal(await first, "deny");
+  await tick();
+  assert.equal(host.hidden, true);
+});
+
+test("an egress request shows the full URLs, the reason, and only Allow once and Deny", async () => {
+  const { host, bar } = approvalSetup();
+  const longUrl = `https://example.org/${"a".repeat(300)}?q=1#frag`;
+  const pending = bar.request({ kind: "egress", tool: { name: "builtin_tinyfish_fetch" }, urls: ["https://a.com/x", longUrl], reason: "Not the page you are on." });
+  await tick();
+  assert.ok(host.children[0].className.includes("approval-egress"));
+  assert.equal(byClass(host, "approval-tool")[0].textContent, "builtin_tinyfish_fetch");
+  assert.deepEqual(byClass(host, "approval-url").map((u) => u.textContent), ["https://a.com/x", longUrl]);
+  assert.equal(byClass(host, "approval-reason")[0].textContent, "Not the page you are on.");
+  assert.deepEqual(byTag(host, "dt").map((d) => d.textContent), ["Tool", "Addresses", "Why you are asked"]);
+  assert.deepEqual(byTag(host, "button").map((b) => b.textContent), ["Allow once", "Deny"]);
+  assert.equal(byClass(host, "approval-args").length, 0);
+  button(host, "Allow once").click();
+  assert.equal(await pending, "once");
+});
+
+test("an egress request without a reason gets a default one, shows hostile text as text, and can be denied", async () => {
+  const { host, bar } = approvalSetup();
+  const evil = 'https://x.example/<img src=x onerror="alert(1)">';
+  const pending = bar.request({ kind: "egress", tool: { name: "builtin_firecrawl_scrape" }, urls: [evil] });
+  await tick();
+  assert.match(byClass(host, "approval-reason")[0].textContent, /not the page you are on/);
+  assert.equal(byClass(host, "approval-url")[0].textContent, evil);
+  assert.equal(findAll(host, (n) => ["IMG", "B", "SCRIPT"].includes(n.tagName)).length, 0);
+  button(host, "Deny").click();
+  assert.equal(await pending, "deny");
+});
+
+test("the approval timeout helper denies after the time limit and aborts the prompt", async () => {
+  const { askWithTimeout, APPROVAL_TIMEOUT_MS, APPROVAL_CHOICES } = await import("../shared/approval/ask.js");
+  assert.equal(APPROVAL_TIMEOUT_MS, 60000);
+  assert.deepEqual({ ...APPROVAL_CHOICES }, { ONCE: "once", ALWAYS: "always", DENY: "deny" });
+  let signal;
+  const late = await askWithTimeout({ requestApproval: (r) => { signal = r.signal; return new Promise(() => {}); }, request: { x: 1 }, timeoutMs: 20 });
+  assert.deepEqual(late, { choice: "deny", timedOut: true });
+  assert.equal(signal.aborted, true);
+  assert.deepEqual(await askWithTimeout({ requestApproval: async (r) => (r.x === 1 ? "once" : "deny"), request: { x: 1 }, timeoutMs: 1000 }), { choice: "once" });
+  assert.deepEqual(await askWithTimeout({ requestApproval: () => { throw new Error("ui"); }, request: {}, timeoutMs: 1000 }), { choice: "deny" });
 });
 
 /* ---------- settings ---------- */

@@ -95,8 +95,8 @@ The last rule matters. A decision result can inform the model, but acting on a p
 
 When you send a message, the panel records the tab and a session token. The guard for that turn is built with those values.
 
-- If you switch tabs mid-turn, the next page tool call fails with `The active tab changed during this turn.`
-- Tool cards and the final reply from an old turn are dropped instead of showing in the new tab's chat.
+- If you switch tabs mid-turn, the turn is cancelled. The request in flight is dropped, and no further model call or tool call starts. A tool call that was already running finishes, but its result is thrown away.
+- The cancelled turn does not change the new tab's Send button, thinking line, chat, or history. Its tool cards and reply are never shown there.
 - The model's history is per tab and holds at most 30 entries.
 
 ## Next
