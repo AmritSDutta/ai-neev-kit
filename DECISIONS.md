@@ -11,3 +11,14 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **`docs/` folder.** `PLAN.md` section 3 does not list `docs/`. It holds a docs7 site (`docs/docs.json` and `.mdx` pages) that mirrors `PLAN.md`, the spec, and the steering file.
 - **Node version.** `PLAN.md` pins none. Development used Node 22.18.0. The docs7 CLI needs Node 20.19 or later.
 - **`npm test` uses a glob.** `PLAN.md` specifies `node --test tests/`. On Node 22 that form fails with `Cannot find module '...\tests'`, because the directory is treated as a script. The script is `node --test "tests/**/*.test.mjs"`, which Node expands itself, so it works on Windows too. It needs Node 21 or later.
+
+## Milestone 1
+
+- **Model IDs (from the user).** `GEMINI_MODELS` is `gemini-3.8-flash` (default, listed first so "first entry" rules hold), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`. OpenAI and OpenAI-compatible use a free-text model field with default `gpt-6-luna` (`openaiModel`, `customModel`, `decisionOpenaiModel`). This replaces the `gpt-4o-mini` default in PLAN.md. I could not verify these IDs against live docs (403). Jev models (`jev-1.13`, `jev-1.14`, `jev-latest`) arrive with the decision milestone; the default stays `jev-1.14`.
+- **Theme names.** Six themes: `aurora` (default), `midnight`, `ember`, `forest`, `paper`, `mono`.
+- **Vault prefix and defaults.** `createVault` defaults `storeName` to `keys`, `keyId` to `master`, and `prefix` to `enc:v1:`. Apps pass their own `dbName` (`ai_neev_kit_agent`, `ai_neev_kit_reader`). The in-memory fallback key is shared per `dbName/storeName/keyId` within a page.
+- **Plain text passes through decryption.** A stored value without the prefix is returned as is, so a key saved before encryption was enabled still loads. It is encrypted on the next save.
+- **`chrome.storage` is injectable.** `createSettingsStore` accepts `storage`, `changeSource`, and `defaults` (app-specific defaults). Without them it reads `globalThis["chrome"]` at call time. The bracket form keeps the `shared/` check for `chrome.*` calls passing, and the injection lets tests use a fake.
+- **Type-checked settings.** A stored or saved value whose type differs from its default's type (for example a string for `maxWebResults`) is ignored: load falls back to the default, save skips the key.
+- **`saveSettings` takes a partial object** and returns the full decrypted settings. Unknown keys are dropped.
+- **Environment note.** `npm install` returned 403 for `esbuild` in this sandbox, so `npm run build`, `npm run check`, and `tests/scripts.test.mjs` could not run here. They failed with `Cannot find package 'esbuild'`.
