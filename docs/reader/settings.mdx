@@ -17,7 +17,7 @@ The page is the shared settings panel with two reader toggles. All sections save
 
 | Section | What you set |
 | --- | --- |
-| Language model | Provider (Gemini, OpenAI, or OpenAI-compatible), model, key, and base URL where needed. Theme and the two toggles below it. |
+| Language model | Provider (Gemini, OpenAI, or OpenAI-compatible), model, key, and base URL where needed. Theme and the two toggles below it. The theme can also be changed from the **Theme** selector in the side panel header. |
 | Web search | A master switch, one provider, that provider's key, and results per search. |
 | Decision model | One provider (Jev, Gemini, or OpenAI) and whether to expose it to the model as a tool. |
 
@@ -64,7 +64,7 @@ The agent keeps a separate vault and separate settings. A key entered in the rea
 ## How changes reach the panel
 
 - The panel reloads settings at the start of every message, so a new key or model applies to the next answer.
-- The panel also listens for stored changes. It applies the new theme and refreshes the Page context section.
+- The panel also listens for stored changes. It applies the new theme, moves the header's **Theme** selector to it, and refreshes the Page context section.
 - A provider switch is atomic. One **Save** writes the whole form.
 
 ## Testing the connection

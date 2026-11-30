@@ -188,3 +188,20 @@ summary:focus-visible {
   color: var(--warn);
   border-color: var(--warn);
 }
+
+/* The theme selector in a side panel header: a small label and select, side by side. */
+.theme-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-control label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.theme-control select {
+  width: auto;
+  padding: 2px 6px;
+}

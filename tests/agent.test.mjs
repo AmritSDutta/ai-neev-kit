@@ -847,3 +847,28 @@ test("the badge is cleared when a tab starts loading, without webNavigation", ()
   assert.match(text, /info\.status === "loading"\) chrome\.action\.setBadgeText\(\{ tabId, text: "" \}\)/);
   assert.match(text, /info\.status === "complete"\) scheduleBadge/);
 });
+
+/* ---------- theme selector in the side panel header ---------- */
+
+test("the agent side panel header has a labelled theme selector in its top right, with no inline style", () => {
+  const html = read("agent/sidebar.html");
+  const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  assert.match(header, /<label for="theme-picker">Theme<\/label>/);
+  assert.match(header, /<select id="theme-picker"><\/select>/);
+  assert.ok(!/\sstyle\s*=/i.test(html) && !/<script(?![^>]*\bsrc=)/i.test(html));
+  assert.equal((html.match(/id="theme-picker"/g) || []).length, 1);
+  const css = read("agent/app.css");
+  assert.match(css, /\.agent-header \.theme-control \{[^}]*grid-column: 2;[^}]*grid-row: 1;[^}]*justify-self: end;/);
+  assert.match(read("shared/ui/theme.css"), /\.theme-control \{[^}]*display: flex/);
+});
+
+test("the agent sidebar mounts the theme selector from the saved theme, saves a choice, and follows changes elsewhere", () => {
+  const text = read("agent/sidebar.js");
+  assert.match(text, /import \{ applyTheme, mountThemeSelector \} from "\.\.\/shared\/ui\/theme\.js"/);
+  assert.match(text, /mountThemeSelector\(\{\s*select: \$\("theme-picker"\),\s*document,\s*value: settings\.theme,/);
+  assert.match(text, /store\.saveSettings\(\{ theme: id \}\)/);
+  assert.match(text, /onSaveError:/);
+  const onChanged = text.slice(text.indexOf("store.onChanged("));
+  assert.match(onChanged.slice(0, 300), /themeSelector\.sync\(next\.theme\)/);
+  assert.ok(!/innerHTML/.test(text));
+});

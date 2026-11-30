@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createVault } from "../shared/data/crypto.js";
 import { createSettingsStore, THEMES, SENSITIVE_KEYS, SHARED_DEFAULTS } from "../shared/data/settings.js";
 import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
-import { applyTheme, mountThemePicker, THEMES as UI_THEMES } from "../shared/ui/theme.js";
+import { applyTheme, mountThemePicker, mountThemeSelector, THEMES as UI_THEMES } from "../shared/ui/theme.js";
 import { mountChat } from "../shared/ui/chat.js";
 import { mountSettings } from "../shared/ui/settings.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
@@ -70,6 +70,117 @@ test("mountThemePicker lists the themes, selects the value, and reports changes"
   picker.destroy();
   select.fire("change");
   assert.equal(seen.length, 1);
+});
+
+/* ---------- side panel theme selector ---------- */
+
+function selectorSetup({ value = "forest", save, onSaveError } = {}) {
+  const doc = new FakeDocument();
+  const select = doc.createElement("select");
+  const saved = [];
+  const errors = [];
+  const selector = mountThemeSelector({
+    select, document: doc, value,
+    save: save ?? (async (id) => { saved.push(id); }),
+    onSaveError: onSaveError ?? ((err) => errors.push(err.message)),
+  });
+  const choose = async (id) => { select.value = id; select.fire("change"); await new Promise((r) => setTimeout(r, 0)); };
+  return { doc, select, selector, saved, errors, choose };
+}
+
+test("theme selector: it lists the six themes and shows the saved one, applied to the page", () => {
+  const { doc, select } = selectorSetup({ value: "forest" });
+  assert.deepEqual(byTag(select, "option").map((o) => o.value), THEMES.map((t) => t.id));
+  assert.equal(select.value, "forest");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "forest");
+  assert.equal(doc.body.getAttribute("data-theme"), "forest");
+});
+
+test("theme selector: a saved theme that is not one of the six shows aurora", () => {
+  for (const bad of ["nope", "", null, 5]) {
+    const { doc, select } = selectorSetup({ value: bad });
+    assert.equal(select.value, "aurora", String(bad));
+    assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
+  }
+});
+
+test("theme selector: a missing saved theme shows aurora too", () => {
+  const doc = new FakeDocument();
+  const select = doc.createElement("select");
+  mountThemeSelector({ select, document: doc, value: undefined, save: async () => {} });
+  assert.equal(select.value, "aurora");
+  assert.equal(doc.body.getAttribute("data-theme"), "aurora");
+});
+
+test("theme selector: a choice applies at once and is saved in the theme setting", async () => {
+  let release;
+  const slow = new Promise((resolve) => { release = resolve; });
+  const saved = [];
+  const { doc, select } = selectorSetup({ value: "aurora", save: async (id) => { saved.push(id); await slow; } });
+  select.value = "ember";
+  select.fire("change");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "ember", "applied before the save finishes");
+  assert.equal(doc.body.getAttribute("data-theme"), "ember");
+  assert.deepEqual(saved, ["ember"]);
+  release();
+});
+
+test("theme selector: if saving fails, the page and the selector go back to the last saved theme and the error is reported", async () => {
+  const { doc, select, choose, errors } = selectorSetup({ value: "midnight", save: async () => { throw new Error("storage is full"); } });
+  await choose("paper");
+  assert.equal(select.value, "midnight");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "midnight");
+  assert.deepEqual(errors, ["storage is full"]);
+});
+
+test("theme selector: after a failed save, the next successful choice is remembered as saved", async () => {
+  let fail = true;
+  const { doc, select, choose, errors } = selectorSetup({ value: "aurora", save: async () => { if (fail) throw new Error("no"); } });
+  await choose("ember");
+  assert.equal(select.value, "aurora");
+  fail = false;
+  await choose("mono");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "mono");
+  fail = true;
+  await choose("paper");
+  assert.equal(select.value, "mono", "falls back to the last theme that was really saved");
+  assert.equal(errors.length, 2);
+});
+
+test("theme selector: a theme changed elsewhere (the options page) updates the selector and the page", () => {
+  const { doc, select, selector } = selectorSetup({ value: "aurora" });
+  selector.sync("ember");
+  assert.equal(select.value, "ember");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
+  selector.sync("not-a-theme");
+  assert.equal(select.value, "aurora");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
+});
+
+test("theme selector: a failed save after a sync falls back to the synced theme", async () => {
+  const { select, selector, errors } = selectorSetup({ value: "aurora", save: async () => { throw new Error("no"); } });
+  selector.sync("forest");
+  select.value = "mono";
+  select.fire("change");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(select.value, "forest");
+  assert.equal(errors.length, 1);
+});
+
+test("theme selector: destroy stops it reacting, and no error handler is required", async () => {
+  const { doc, select, selector, saved } = selectorSetup({ value: "aurora" });
+  selector.destroy();
+  select.value = "mono";
+  select.fire("change");
+  assert.deepEqual(saved, []);
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
+  const bare = new FakeDocument();
+  const s2 = bare.createElement("select");
+  mountThemeSelector({ select: s2, document: bare, value: "aurora", save: async () => { throw new Error("x"); } });
+  s2.value = "mono";
+  assert.doesNotThrow(() => s2.fire("change"));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(s2.value, "aurora");
 });
 
 /* ---------- chat ---------- */

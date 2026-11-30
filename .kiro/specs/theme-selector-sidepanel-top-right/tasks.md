@@ -6,19 +6,19 @@ Small change. Both side panels get a labelled theme `<select>` in the top right 
 
 ## Tasks
 
-- [ ] 1. Add the theme selector to the agent side panel
+- [x] 1. Add the theme selector to the agent side panel
   - In `agent/sidebar.html`, add `<label for="theme-picker">Theme</label>` and `<select id="theme-picker">` to the `.agent-header`, after the existing buttons
   - In `agent/app.css`, place the label and select in the header's top right corner (no inline style)
   - In `agent/sidebar.js`, call `mountThemePicker($("theme-picker"), { value: settings.theme, onChange })`. The `onChange` applies the theme with `applyTheme(document, id)` and saves it with `store.saveSettings({ theme: id })`. In the existing `store.onChanged` handler, call the picker's `setValue(next.theme)`
   - Tests in `tests/agent.test.mjs`: the header has a labelled `#theme-picker` select with no inline style, and `agent/sidebar.js` mounts it and saves `theme`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
 
-- [ ] 2. Add the theme selector to the reader side panel
+- [x] 2. Add the theme selector to the reader side panel
   - Same as task 1, in `reader/sidebar.html` (`.reader-bar`, next to the Settings button), `reader/app.css`, and `reader/sidebar.js`
   - Tests in `tests/reader.test.mjs`: the same checks as task 1
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
 
-- [ ] 3. Update the docs
+- [x] 3. Update the docs
   - `docs/agent/side-panel.mdx` and `docs/reader/side-panel.mdx`: add the theme selector to the header row of the layout table, and say it saves the same setting as the options page
   - `docs/settings.mdx` ("Theme"), `docs/agent/settings.mdx`, and `docs/reader/settings.mdx`: say the theme can also be changed from the side panel, and the two stay in sync
   - `docs/agent/overview.mdx` and `docs/reader/overview.mdx` ("What you see"): mention the selector
