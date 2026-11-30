@@ -1,11 +1,11 @@
-// Settings panel: LLM, theme, web search, and decision model. Every value is rendered with textContent.
+// Settings panel: LLM, web search, and decision model. The theme is chosen in the side panel header, not here. Every value is rendered with textContent.
 
 import { PROVIDERS, GEMINI_MODELS, JEV_MODELS, SENSITIVE_KEYS } from "../data/settings.js";
 import { assertSecureBaseUrl, sendChat } from "../llm/providers.js";
 import { decide, decisionReady } from "../decision/index.js";
 import { activeWebIntegration } from "../web/registry.js";
 import { redact } from "../web/http.js";
-import { applyTheme, mountThemePicker } from "./theme.js";
+import { applyTheme } from "./theme.js";
 import { docOf, el, uniqueId } from "./dom.js";
 
 const WEB_NONE = { id: "none", label: "None" };
@@ -224,9 +224,6 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     llm.append(gemini, openai, custom);
   }
 
-  const themeSelect = el(doc, "select");
-  llm.append(field("Theme", themeSelect));
-
   for (const toggle of toggles) {
     const { wrap } = checkbox(toggle.key, toggle.label);
     llm.append(wrap);
@@ -301,19 +298,10 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   }
   root.append(llm, web, dec, actions, status, results);
 
-  const picker = mountThemePicker(themeSelect, {
-    value: "aurora",
-    onChange: async (id) => {
-      applyTheme(doc, id);
-      fields.get("theme")?.set(id);
-      try {
-        await store.saveSettings({ theme: id });
-      } catch (err) {
-        setStatus(`Could not save the theme: ${safe(err)}`, true);
-      }
-    },
-  });
-  fields.set("theme", { get: () => themeSelect.value, set: (v) => { picker.setValue(v); }, input: themeSelect });
+  // The page uses the saved theme. It is chosen in the side panel, and changes made there show here at once.
+  const unsubscribe = typeof store.onChanged === "function"
+    ? store.onChanged((next) => applyTheme(doc, next.theme))
+    : () => {};
 
   container.replaceChildren(root);
 
@@ -482,7 +470,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     reload,
     getValues: () => toStored(readForm()),
     destroy() {
-      picker.destroy();
+      unsubscribe?.();
       container.replaceChildren();
     },
   };

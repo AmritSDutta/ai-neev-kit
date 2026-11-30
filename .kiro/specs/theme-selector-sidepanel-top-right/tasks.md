@@ -25,13 +25,19 @@ Small change. Both side panels get a labelled theme `<select>` in the top right 
   - Check each changed page loads on the docs preview (`http://localhost:3333`)
   - _Requirements: 1.1, 2.2, 2.3_
 
+- [x] 5. Fix after review: empty dropdown, and the theme selector left on the options page
+  - In `shared/ui/theme.css`, set `color-scheme: dark` for the five dark themes and `light` for `paper`, and give `option` and `optgroup` the theme's surface and text colors
+  - In `shared/ui/settings.js`, remove the Theme field; keep applying the saved theme and follow `store.onChanged`
+  - Tests in `tests/ui.test.mjs`, and a check in a real browser
+  - _Requirements: 4.1, 4.2_
+
 - [ ] 4. Checkpoint: `npm run build`, `npm test`, and `npm run check` pass
   - _Requirements: 1.1, 2.1, 3.3_
 
 ## Notes
 
 - Run `npm test` after each task. On Windows PowerShell, use `npm.cmd test`.
-- The theme picker on the options page stays unchanged.
+- (Changed after review.) The options page no longer has a theme picker.
 - No new dependencies, no inline script or style, `textContent` only.
 
 ## Task Dependency Graph

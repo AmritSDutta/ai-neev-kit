@@ -31,7 +31,7 @@ You need Chrome 116 or later, Node.js 21 or later, and an API key for Gemini or 
 ## Suggested video outline (under 3 minutes)
 
 1. 0:00 Repository layout: `shared/`, `agent/`, `reader/`, `.kiro/` (15 s).
-2. 0:15 Settings: provider, key, theme, one web provider, one decision provider (35 s).
+2. 0:15 Settings: provider, key, one web provider, one decision provider, then the theme selector in the side panel (35 s).
 3. 0:50 Agent demo: tool list, read-only call, approval bar with Deny and Allow once (60 s).
 4. 1:50 Reader demo: citations, selection toggle, saved note, routing chip (50 s).
 5. 2:40 `npm test` passing (15 s).

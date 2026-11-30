@@ -18,7 +18,7 @@ Click the reader's toolbar icon to open the panel. It stays open as you browse a
 | Page context | A collapsible section, closed at first, with a summary line |
 | Saved notes | Your ten most recent notes |
 
-The **Theme** selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the same `theme` setting the options page uses, so the two always agree. If you change the theme on the options page, the selector in an open panel follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
+The **Theme** selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
 
 There is no tools list, because the reader has no page tools. There is one approval bar, between the chat and the page context. It appears only when the model asks to fetch or scrape a web address that is neither on the page you are reading nor in your message. It shows the tool and the full addresses, with **Allow once** and **Deny**. No answer within 60 seconds counts as Deny. A denied fetch sends nothing, and the model is told you did not allow it. Switching tabs closes the bar and denies the request.
 

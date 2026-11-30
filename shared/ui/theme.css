@@ -80,6 +80,20 @@
   --warn: #e8d9a0;
 }
 
+:root,
+[data-theme="aurora"],
+[data-theme="midnight"],
+[data-theme="ember"],
+[data-theme="forest"],
+[data-theme="mono"] {
+  /* Native controls (the open list of a select, scrollbars) follow this. Without it Chrome draws the open
+     list of a select on white, and the light option text becomes invisible. */
+  color-scheme: dark;
+}
+[data-theme="paper"] {
+  color-scheme: light;
+}
+
 :root {
   --radius: 8px;
   --gap: 8px;
@@ -154,6 +168,13 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 6px 8px;
+}
+
+/* Explicit colors for the open list, on every platform. */
+option,
+optgroup {
+  background-color: var(--surface);
+  color: var(--text);
 }
 
 input:focus-visible,
