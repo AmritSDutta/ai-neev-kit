@@ -1,0 +1,321 @@
+// Chat providers (Gemini and OpenAI-compatible) and the tool loop.
+
+import { PROVIDERS } from "../data/settings.js";
+import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
+
+export const MAX_TOOL_STEPS = 8;
+export const MAX_TOOL_RESULT_CHARS = 32000;
+const ERROR_BODY_CHARS = 300;
+const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
+
+/** Mutable so tests can shorten waits. */
+export const http = { timeoutMs: 30000, retryDelayMs: 1000 };
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Returns the base URL without a trailing slash. Throws unless it is https, or http on loopback. */
+export function assertSecureBaseUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value ?? "").trim());
+  } catch {
+    throw new Error("Base URL is not a valid URL.");
+  }
+  if (url.username || url.password) throw new Error("Base URL must not contain credentials.");
+  if (url.protocol === "https:") return url.href.replace(/\/+$/, "");
+  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) return url.href.replace(/\/+$/, "");
+  throw new Error("Base URL must use https (http is allowed only for localhost, 127.0.0.1, or [::1]).");
+}
+
+function redact(text, secrets) {
+  let out = String(text);
+  for (const secret of secrets) {
+    if (secret) out = out.split(secret).join("[redacted]");
+  }
+  return out;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function fetchOnce(url, init) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), http.timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** POSTs JSON with a timeout and one retry on 429 or 503. Returns parsed JSON. */
+async function postJson({ label, url, headers, body, secrets }) {
+  const init = { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
+  let response;
+  try {
+    response = await fetchOnce(url, init);
+    if (response.status === 429 || response.status === 503) {
+      await sleep(http.retryDelayMs);
+      response = await fetchOnce(url, init);
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") throw new Error(`${label} request timed out after ${http.timeoutMs / 1000} s.`);
+    throw new Error(`${label} request failed: ${redact(err?.message || err, secrets)}`);
+  }
+  if (!response.ok) {
+    let text = "";
+    try {
+      text = await response.text();
+    } catch {
+      // ignore body read failures
+    }
+    const detail = redact(text, secrets).slice(0, ERROR_BODY_CHARS);
+    throw new Error(`${label} ${response.status} ${response.statusText}: ${detail}`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`${label} returned a response that is not valid JSON.`);
+  }
+}
+
+/** Serializes a tool result and applies the 32,000-character cap. */
+export function capToolResult(result) {
+  let text;
+  if (typeof result === "string") text = result;
+  else {
+    try {
+      text = JSON.stringify(result);
+    } catch {
+      text = String(result);
+    }
+    if (text === undefined) text = "null";
+  }
+  if (text.length <= MAX_TOOL_RESULT_CHARS) return { text, truncated: false, original: result };
+  const removed = text.length - MAX_TOOL_RESULT_CHARS;
+  return { text: `${text.slice(0, MAX_TOOL_RESULT_CHARS)}[truncated ${removed} chars]`, truncated: true, original: result };
+}
+
+function messageText(entry) {
+  return String(entry?.text ?? entry?.content ?? "");
+}
+
+function addUsage(total, step) {
+  total.promptTokens += step.promptTokens || 0;
+  total.completionTokens += step.completionTokens || 0;
+  total.totalTokens += step.totalTokens || 0;
+  if (typeof step.cachedTokens === "number") total.cachedTokens = (total.cachedTokens || 0) + step.cachedTokens;
+}
+
+function emptyUsage() {
+  return { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+}
+
+function describeProvider(settings) {
+  const id = settings?.llmProvider;
+  const entry = PROVIDERS.find((p) => p.id === id);
+  if (!entry) throw new Error("LLM provider is not configured.");
+  const apiKey = String(settings[entry.needsKey] || "").trim();
+  if (!apiKey) throw new Error("LLM provider is not configured.");
+  if (id === "gemini") return { id, label: "Gemini", apiKey, model: settings.geminiModel };
+  if (id === "openai") {
+    return { id, label: "OpenAI", apiKey, model: settings.openaiModel, baseUrl: assertSecureBaseUrl(settings.openaiBaseUrl) };
+  }
+  if (!String(settings.customBaseUrl || "").trim()) throw new Error("LLM provider is not configured.");
+  return { id, label: "OpenAI-compatible", apiKey, model: settings.customModel, baseUrl: assertSecureBaseUrl(settings.customBaseUrl) };
+}
+
+function buildToolIndex(tools, nameOf) {
+  const declared = capTools(tools, { nameOf });
+  const byName = new Map();
+  for (const tool of declared) byName.set(nameOf(tool), originalTool(tool));
+  return { declared, byName };
+}
+
+async function runTool({ name, args, byName, executeTool, log }) {
+  const tool = byName.get(name);
+  if (!tool) return { value: { error: `Unknown tool: ${name}` }, ok: false };
+  log?.({ kind: "tool_call", name, tool, args });
+  try {
+    const result = await executeTool(tool, args);
+    const capped = capToolResult(result);
+    log?.({ kind: "tool_result", name, tool, result });
+    return { value: capped.truncated ? capped.text : capped.original, text: capped.text, ok: true };
+  } catch (err) {
+    const message = String(err?.message || err);
+    log?.({ kind: "tool_error", name, tool, error: message });
+    return { value: { error: message }, ok: false };
+  }
+}
+
+/* ---------------- Gemini ---------------- */
+
+function geminiUsage(meta) {
+  if (!meta) return {};
+  const usage = {
+    promptTokens: meta.promptTokenCount || 0,
+    completionTokens: (meta.candidatesTokenCount || 0) + (meta.thoughtsTokenCount || 0),
+    totalTokens: meta.totalTokenCount || 0,
+  };
+  if (typeof meta.cachedContentTokenCount === "number") usage.cachedTokens = meta.cachedContentTokenCount;
+  return usage;
+}
+
+async function geminiRequest({ provider, body }) {
+  const url = `${GEMINI_ENDPOINT}/${encodeURIComponent(provider.model)}:generateContent`;
+  return postJson({ label: provider.label, url, headers: { "x-goog-api-key": provider.apiKey }, body, secrets: [provider.apiKey] });
+}
+
+async function chatGemini({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf }) {
+  const contents = [];
+  for (const entry of history) {
+    const text = messageText(entry);
+    if (!text) continue;
+    contents.push({ role: entry.role === "assistant" || entry.role === "model" ? "model" : "user", parts: [{ text }] });
+  }
+  contents.push({ role: "user", parts: [{ text: message }] });
+
+  const usage = emptyUsage();
+  let lastText = "";
+  for (let step = 1; step <= MAX_TOOL_STEPS; step++) {
+    const body = { contents };
+    if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+    if (declared.length) body.tools = [{ functionDeclarations: toGeminiDeclarations(declared, { nameOf }) }];
+    const data = await geminiRequest({ provider, body });
+    addUsage(usage, geminiUsage(data.usageMetadata));
+
+    const content = data.candidates?.[0]?.content;
+    const parts = Array.isArray(content?.parts) ? content.parts : [];
+    const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("");
+    const calls = parts.filter((p) => p.functionCall);
+    if (text) lastText = text;
+    if (!calls.length) return { text, usage };
+    if (step === MAX_TOOL_STEPS) break;
+
+    contents.push({ role: "model", parts }); // keep the model turn untouched (thought signatures)
+    const responses = [];
+    for (const part of calls) {
+      const { name, args, id } = part.functionCall;
+      const run = await runTool({ name, args: args ?? {}, byName, executeTool, log });
+      const response = run.ok ? { result: run.value } : run.value;
+      responses.push({ functionResponse: { ...(id ? { id } : {}), name, response } });
+    }
+    contents.push({ role: "user", parts: responses });
+  }
+  return { text: stoppedText(lastText), usage };
+}
+
+/* ---------------- OpenAI-compatible ---------------- */
+
+function openaiUsage(u) {
+  if (!u) return {};
+  const usage = {
+    promptTokens: u.prompt_tokens || 0,
+    completionTokens: u.completion_tokens || 0,
+    totalTokens: u.total_tokens || (u.prompt_tokens || 0) + (u.completion_tokens || 0),
+  };
+  const cached = u.prompt_tokens_details?.cached_tokens;
+  if (typeof cached === "number") usage.cachedTokens = cached;
+  return usage;
+}
+
+function parseArguments(raw) {
+  if (raw && typeof raw === "object") return { args: raw };
+  if (typeof raw !== "string" || raw.trim() === "") return { args: {} };
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? { args: parsed } : { error: "Tool arguments must be a JSON object." };
+  } catch {
+    return { error: "Tool arguments were not valid JSON." };
+  }
+}
+
+async function chatOpenAI({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf }) {
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  for (const entry of history) {
+    const text = messageText(entry);
+    if (!text) continue;
+    messages.push({ role: entry.role === "assistant" || entry.role === "model" ? "assistant" : "user", content: text });
+  }
+  messages.push({ role: "user", content: message });
+
+  const usage = emptyUsage();
+  let lastText = "";
+  for (let step = 1; step <= MAX_TOOL_STEPS; step++) {
+    const body = { model: provider.model, messages };
+    if (declared.length) body.tools = toOpenAITools(declared, { nameOf });
+    const data = await postJson({
+      label: provider.label,
+      url: `${provider.baseUrl}/chat/completions`,
+      headers: { Authorization: `Bearer ${provider.apiKey}` },
+      body,
+      secrets: [provider.apiKey],
+    });
+    addUsage(usage, openaiUsage(data.usage));
+
+    const reply = data.choices?.[0]?.message ?? {};
+    const text = typeof reply.content === "string" ? reply.content : "";
+    const calls = Array.isArray(reply.tool_calls) ? reply.tool_calls : [];
+    if (text) lastText = text;
+    if (!calls.length) return { text, usage };
+    if (step === MAX_TOOL_STEPS) break;
+
+    messages.push({ role: "assistant", content: reply.content ?? null, tool_calls: calls });
+    for (const call of calls) {
+      const name = call.function?.name;
+      const parsed = parseArguments(call.function?.arguments);
+      let content;
+      if (parsed.error) content = JSON.stringify({ error: parsed.error });
+      else {
+        const run = await runTool({ name, args: parsed.args, byName, executeTool, log });
+        content = run.ok ? run.text : JSON.stringify(run.value);
+      }
+      messages.push({ role: "tool", tool_call_id: call.id, content });
+    }
+  }
+  return { text: stoppedText(lastText), usage };
+}
+
+function stoppedText(lastText) {
+  const note = `[Stopped after ${MAX_TOOL_STEPS} tool steps.]`;
+  return lastText ? `${lastText}\n\n${note}` : note;
+}
+
+/* ---------------- Public API ---------------- */
+
+/**
+ * Runs one user turn, including the tool loop (at most 8 model steps).
+ * `history` is an array of `{ role: "user" | "assistant", text }`.
+ * `executeTool(tool, args)` receives the original tool object that `nameOf(tool)` resolved to.
+ * Returns `{ text, usage }`.
+ */
+export async function sendChat({
+  settings, message, history = [], tools = [], executeTool, log, systemInstruction, nameOf = (tool) => tool.name,
+}) {
+  const provider = describeProvider(settings);
+  const { declared, byName } = buildToolIndex(tools, nameOf);
+  if (declared.length && typeof executeTool !== "function") throw new Error("executeTool is required when tools are provided.");
+  const args = { provider, message: String(message ?? ""), history, declared, byName, executeTool, log, systemInstruction, nameOf };
+  return provider.id === "gemini" ? chatGemini(args) : chatOpenAI(args);
+}
+
+/** Gemini only. Returns one short suggested query, or "" when unavailable. */
+export async function suggestPrompt({ settings, tools = [] }) {
+  if (settings?.llmProvider !== "gemini" || !String(settings.geminiApiKey || "").trim()) return "";
+  const provider = { label: "Gemini", apiKey: settings.geminiApiKey.trim(), model: settings.geminiModel };
+  const list = capTools(tools).slice(0, 10).map((t) => `- ${t.name}: ${String(t.description).slice(0, 120)}`).join("\n");
+  const prompt = list
+    ? `These tools are available:\n${list}\n\nWrite one short request (under 15 words) a user could send to try one of them. Reply with the request only.`
+    : "Write one short question (under 15 words) a user could ask a browser assistant. Reply with the question only.";
+  try {
+    const data = await geminiRequest({
+      provider,
+      body: { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 60, temperature: 0.7 } },
+    });
+    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.filter((p) => typeof p.text === "string" && !p.thought).map((p) => p.text).join("");
+    return text.split("\n")[0].replace(/^["'\s]+|["'\s]+$/g, "").slice(0, 120);
+  } catch {
+    return "";
+  }
+}
