@@ -172,7 +172,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
 
 - [ ] 13. Milestone 12: Review follow-ups
   - Finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `DECISIONS.md` under "Review follow-ups". Write the failing test first in each task, run `npm test` after each task, and leave all changes uncommitted. On Windows PowerShell, run npm as `npm.cmd`.
-  - [ ] 13.1 Run page tools through Chrome's `Tool` objects (B4)
+  - [x] 13.1 Run page tools through Chrome's `Tool` objects (B4)
     - In `shared/webmcp/page-runtime.js`, call `mc.executeTool(entry.raw, args)` when `raw.execute` is not a function, keep the `raw.execute(args)` branch, and read `rawTool.source ?? rawTool.window` in `frameIdOf`
     - Give `public/js/webmcp-polyfill.js` an `executeTool(tool, input)` and a `?mode=chrome` switch that drops `execute`
     - Tests in `tests/webmcp.test.mjs` and E2E-7: a fake `Tool` class with no `execute`, fresh instances per `getTools()`, `executeTool` that rejects strings and stale objects, a `source`-only case, and a `null` schema and annotations case that `expectReadOnly` still refuses

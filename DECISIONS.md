@@ -80,7 +80,7 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 
 ## Milestone 5
 
-- **How a tool is run.** `PLAN.md` says the runtime re-reads the tool from `getTools()` but not how it calls it. The runtime calls the tool's `execute(args)` function. If the tool has none, it calls `modelContext.executeTool(name, args)`. Otherwise it throws. Check this against the real WebMCP API when the agent app is wired up.
+- **How a tool is run.** `PLAN.md` says the runtime re-reads the tool from `getTools()` but not how it calls it. The runtime calls the tool's `execute(args)` function. If the tool has none, it calls `modelContext.executeTool(...)`. Otherwise it throws. (Superseded by finding B4 under "Review follow-ups": the call now passes the `Tool` object, not the name.)
 - **`executeTool` options.** Beyond `expectReadOnly`, it takes `frameId` (default 0) and `fromOrigins`, so same-named tools in different frames can be told apart. The content client passes the same options.
 - **Return types.** `listTools` returns an array or `{ error }`, as the plan says. The content client returns the same. Results of `executeTool` are reduced to plain JSON (`null` if not serializable) because `postMessage` cannot carry functions or DOM nodes.
 - **Message design.** Channel `ai-neev-kit/webmcp`. Types `LIST_TOOLS` and `EXECUTE_TOOL` go `to-page`. `RESPONSE` and `TOOLS_CHANGED` go `to-content`. Messages use the window's origin as `targetOrigin`, or `*` when the origin is opaque (`null`).
@@ -227,3 +227,7 @@ A review of the whole repository on 2026-11-30 produced the findings below. The 
 
 - **A page can lie about read-only annotations.** `readOnlyHint` and `consequentialHint` are set by the page. The runtime re-reads the tool and re-checks them at run time, which stops stale or mistaken information but not a page that lies at that moment. The approval bar is the real safeguard for anything that can change a page. This was previously only in the docs.
 - **DNS is not resolved.** Already recorded under Milestone 3, "IP guard scope".
+
+### Review follow-up progress
+
+- **13.1 (B4) done.** `shared/webmcp/page-runtime.js` calls `mc.executeTool(entry.raw, args)` when the tool has no `execute`, using the context and the tool object from the same `getTools()` read. `frameIdOf` reads `source ?? window`. The polyfill (`public/js/webmcp-polyfill.js`) gained `executeTool(tool, input)` and `?mode=chrome`, which returns fresh getter-only Tool objects and accepts only a Tool from the latest `getTools()` call. The error text for a tool with nothing to run it changed to "the page gave no way to run it". Still unproven against a real WebMCP build; see `docs/acceptance.mdx`.

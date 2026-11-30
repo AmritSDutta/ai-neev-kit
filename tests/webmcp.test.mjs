@@ -268,8 +268,8 @@ test("executeTool: unknown tool, bad arguments, missing execute, mc.executeTool 
   await assert.rejects(runtime.executeTool("missing", {}), /not found/);
   await assert.rejects(runtime.executeTool("a", []), /must be an object/);
   await assert.rejects(runtime.executeTool("", {}), /name is required/);
-  await assert.rejects(runtime.executeTool("noexec", {}), /no execute function/);
-  mc.executeTool = async (name, args) => ({ viaContext: name, args });
+  await assert.rejects(runtime.executeTool("noexec", {}), /no way to run it/);
+  mc.executeTool = async (tool, args) => ({ viaContext: tool.name, args });
   assert.deepEqual(await runtime.executeTool("noexec", { z: 1 }), { viaContext: "noexec", args: { z: 1 } });
   assert.deepEqual(await runtime.executeTool("weird"), { n: 1 });
 });

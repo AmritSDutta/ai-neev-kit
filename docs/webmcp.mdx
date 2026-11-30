@@ -34,7 +34,7 @@ All messages travel with `window.postMessage` on the channel `ai-neev-kit/webmcp
 
 - `install()` adds the message listener, reports tool changes to the content client, and returns an uninstall function. It answers only messages whose `event.source` is its own window.
 - `listTools({ fromOrigins })` returns an array of normalized tools, or `{ error }` when the page has no `modelContext` or `getTools()` fails. Same-origin tools are the default. Cross-origin tools are opt-in. Malformed tools are skipped.
-- `executeTool(name, args, { expectReadOnly, frameId, fromOrigins })` returns the result or throws. `frameId` (default 0) picks between same-named tools in different frames. It calls the tool's `execute(args)` function, or `modelContext.executeTool(name, args)` when the tool has none. The result is reduced to plain JSON.
+- `executeTool(name, args, { expectReadOnly, frameId, fromOrigins })` returns the result or throws. `frameId` (default 0) picks between same-named tools in different frames. If the tool has an `execute(args)` function (the older shape), the runtime calls it. Otherwise it calls `modelContext.executeTool(tool, args)` with the tool object from the `getTools()` read it just made, never with a name. That matches Chrome's `Tool` interface, where a `Tool` has no `execute` function and only a `Tool` from the latest `getTools()` call can be run. The result is reduced to plain JSON.
 - `onToolChange(callback)` returns an unsubscribe function.
 
 The runtime finds the registry in this order: `document.modelContext`, then `navigator.modelContext`, then `window.modelContext`. If none exists, it returns a clear error.
@@ -59,7 +59,7 @@ A tool is read-only only when `readOnlyHint === true && consequentialHint !== tr
 
 ## Frame identity
 
-A tool whose `window` is not the current window gets its `frameId` from `resolveFrameId(tool.window)`. The default returns `0`. The runtime never trusts a tool's self-reported origin. If `resolveFrameId` returns something other than a non-negative integer, the tool is left out of the list instead of being given a guessed frame.
+A tool whose `source` (Chrome 160 and newer) or `window` (the older name) is not the current window gets its `frameId` from `resolveFrameId`. A tool with `null` for `inputSchema`, `outputSchema`, or `annotations`, as Chrome returns for an unset value, is listed with an empty object schema and no annotations, so it counts as mutating and `expectReadOnly` refuses it. The default returns `0`. The runtime never trusts a tool's self-reported origin. If `resolveFrameId` returns something other than a non-negative integer, the tool is left out of the list instead of being given a guessed frame.
 
 ## Execution re-checks
 

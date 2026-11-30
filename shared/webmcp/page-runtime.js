@@ -20,9 +20,11 @@ export function createPageRuntime({ window, document, channel = CHANNEL, resolve
 
   const getContext = () => document?.modelContext || window.navigator?.modelContext || window.modelContext || null;
 
+  // Chrome 160 renamed a tool's `window` to `source`. Read the new name first, then the old one.
   function frameIdOf(rawTool) {
-    if (!rawTool.window || rawTool.window === window) return 0;
-    const id = resolveFrameId(rawTool.window);
+    const toolWindow = rawTool.source ?? rawTool.window;
+    if (!toolWindow || toolWindow === window) return 0;
+    const id = resolveFrameId(toolWindow);
     return Number.isInteger(id) && id >= 0 ? id : null;
   }
 
@@ -37,7 +39,7 @@ export function createPageRuntime({ window, document, channel = CHANNEL, resolve
       const frameId = frameIdOf(rawTool);
       if (frameId === null) continue; // frame could not be identified: do not guess
       const tool = normalizeTool(rawTool, { frameId });
-      if (tool) entries.push({ raw: rawTool, tool });
+      if (tool) entries.push({ raw: rawTool, tool, mc });
     }
     return entries;
   }
@@ -66,11 +68,12 @@ export function createPageRuntime({ window, document, channel = CHANNEL, resolve
     if (expectReadOnly && !isReadOnly(entry.tool)) {
       throw new Error(`Tool "${name}" is not read-only. Refusing to run it without approval.`);
     }
-    const mc = getContext();
+    // A tool from the older shape carries its own execute function. Chrome's Tool interface has none:
+    // modelContext.executeTool takes the Tool object itself, and only one from the getTools() call that was just read.
     let result;
     if (typeof entry.raw.execute === "function") result = await entry.raw.execute(args);
-    else if (typeof mc?.executeTool === "function") result = await mc.executeTool(name, args);
-    else throw new Error(`Tool "${name}" cannot be executed: the page gave no execute function.`);
+    else if (typeof entry.mc?.executeTool === "function") result = await entry.mc.executeTool(entry.raw, args);
+    else throw new Error(`Tool "${name}" cannot be executed: the page gave no way to run it.`);
     return toPlain(result);
   }
 
