@@ -1,0 +1,114 @@
+/* Settings panel styles. Uses the tokens from theme.css. */
+
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.settings h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.settings-notice {
+  margin: 0;
+  color: var(--muted);
+}
+
+.settings-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field > label {
+  font-weight: 600;
+}
+
+.field-row {
+  display: flex;
+  gap: var(--gap);
+}
+
+.field-row > input {
+  flex: 1;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check input {
+  width: auto;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.panel-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-line {
+  min-height: 1.4em;
+  margin: 0;
+}
+
+.status-error {
+  color: var(--danger);
+}
+
+.status-ok {
+  color: var(--ok);
+}
+
+.test-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.test-results .fail {
+  color: var(--danger);
+}
+
+.test-results .pass {
+  color: var(--ok);
+}
+
+.actions {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}

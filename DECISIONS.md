@@ -79,3 +79,20 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Change events.** `onToolChange` wraps an existing `ontoolchange` handler instead of replacing it, restores it on unsubscribe, and de-duplicates an event seen by both `ontoolchange` and the `toolchange` listener. Binding is retried on later `listTools` calls if `modelContext` shows up late.
 - **Trust limit.** Annotation checks run in the page's own JavaScript world, so a hostile page can lie about them. The agent's approval flow (milestone 7) is the real guard for mutating tools. This is stated in `docs/webmcp.mdx`.
 - **Not run against a browser.** Everything is tested with fake `window`, `document`, and `modelContext` objects. No Chrome build with WebMCP was available.
+
+## Milestone 6
+
+- **Style files.** The build joins `theme.css`, `chat.css`, and `settings.css` into one `dist/theme.css`, so all three exist. `theme.css` holds the tokens, base styles, buttons, inputs, and badges. The other two hold the chat and settings components.
+- **Extra module.** `shared/ui/dom.js` holds two small helpers (`el`, `uniqueId`). `PLAN.md` does not list it.
+- **Colors.** Themes are plain CSS variables set under `[data-theme="..."]`: `aurora`, `midnight`, `ember`, `forest`, `paper` (light), and `mono`. They were not checked in a browser.
+- **`applyTheme(root, id)`.** `root` is a document, or any node inside one. An unknown id applies `aurora`.
+- **Chat input flow.** When the user sends, the chat shows the user message, clears the input, then calls `onSend(text)`. The app does not call `appendUser` for typed messages. Clear empties the log first, then calls `onClear`. Calling `clear()` from code does not call `onClear`.
+- **Chat call shapes.** The plan lists only the method names. `appendAssistant(text, usage)`, `appendToolCall({ name, args, badges })`, and `appendToolResult({ name, result, isError, badges })` are my choices. `getAssistantMeta({ text, usage })` returns an optional string for a second badge. `onTrace` events are `{ kind: "user" | "assistant" | "tool_call" | "tool_result" | "error", ... }`.
+- **Token badge.** It always shows total, in, out, and cached. A missing count shows as `–` instead of `0`.
+- **Results per search field.** `PLAN.md` lists no UI for `maxWebResults`, but nothing else can set it, so the Web search section has a number field (1 to 10).
+- **Jev model list.** `JEV_MODELS` (`jev-1.13`, `jev-1.14`, `jev-latest`) was added to `shared/data/settings.js` and drives the Jev model select. A stored model that is not in a list is added to the select, so it is not lost.
+- **Save rules.** The OpenAI base URL is required. The OpenAI-compatible base URL may be empty (the provider is then not ready) but must be secure when set. Save writes the whole form in one call. The theme saves on change and is also part of Save.
+- **Test buttons.** Tests run on the form's values without saving. The top button tests the LLM, plus the selected web provider (when web search is enabled and has a key) and the selected decision provider (when ready). The section buttons run one check and are disabled until their provider has a key. This is how I read "each configured integration" when only one provider of each kind is active. The LLM test sends one short message ("Reply with the single word OK."). The decision test asks one yes/no question. Both cost a small number of tokens.
+- **`mountSettings` extras.** It takes an optional `deps` argument that replaces the network checks (used by tests) and resolves to `{ save, reload, getValues, destroy }`.
+- **Keys in the DOM.** Keys live only in password inputs. They are never put in text, titles, or status lines, and test errors are passed through the same redaction as the providers use.
+- **Untested in a browser.** The tests use a small fake DOM (`tests/dom-fake.mjs`). It throws on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `.style`. Real layout, focus behavior, and CSP are still unchecked.

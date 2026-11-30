@@ -1,0 +1,582 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { createVault } from "../shared/data/crypto.js";
+import { createSettingsStore, THEMES, SENSITIVE_KEYS, SHARED_DEFAULTS } from "../shared/data/settings.js";
+import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
+import { applyTheme, mountThemePicker, THEMES as UI_THEMES } from "../shared/ui/theme.js";
+import { mountChat } from "../shared/ui/chat.js";
+import { mountSettings } from "../shared/ui/settings.js";
+import { FakeDocument, byClass, byTag, findAll, controlFor, isVisible } from "./dom-fake.mjs";
+
+/* ---------- source rules (C4, C5) ---------- */
+
+test("UI sources never use innerHTML, inline styles, or eval", () => {
+  const dir = new URL("../shared/ui/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
+  assert.deepEqual(files.sort(), ["chat.js", "dom.js", "settings.js", "theme.js"]);
+  for (const f of files) {
+    const text = readFileSync(new URL(f, dir), "utf8");
+    for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\.style\b/, /setAttribute\(\s*["']style["']/, /\beval\(/, /new Function/, /\bchrome\s*[.\[]/]) {
+      assert.ok(!banned.test(text), `${f} matches ${banned}`);
+    }
+  }
+});
+
+test("stylesheets load nothing remote and define all six themes", () => {
+  const dir = new URL("../shared/ui/", import.meta.url);
+  const css = readdirSync(dir).filter((f) => f.endsWith(".css"));
+  assert.deepEqual(css.sort(), ["chat.css", "settings.css", "theme.css"]);
+  for (const f of css) {
+    const text = readFileSync(new URL(f, dir), "utf8");
+    assert.ok(!/@import/.test(text), `${f} imports`);
+    assert.ok(!/url\(/.test(text), `${f} uses url()`);
+    assert.ok(!/https?:\/\//.test(text), `${f} has a remote reference`);
+  }
+  const theme = readFileSync(new URL("theme.css", dir), "utf8");
+  for (const t of THEMES) assert.ok(theme.includes(`[data-theme="${t.id}"]`), t.id);
+});
+
+/* ---------- theme ---------- */
+
+test("applyTheme sets data-theme on html and body and falls back for unknown ids", () => {
+  const doc = new FakeDocument();
+  assert.equal(applyTheme(doc, "ember"), "ember");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
+  assert.equal(doc.body.getAttribute("data-theme"), "ember");
+  assert.equal(applyTheme(doc, "nope"), "aurora");
+  assert.equal(doc.body.getAttribute("data-theme"), "aurora");
+  const child = doc.createElement("div");
+  assert.equal(applyTheme(child, "mono"), "mono");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "mono");
+  assert.equal(UI_THEMES, THEMES);
+  assert.equal(THEMES.length, 6);
+});
+
+test("mountThemePicker lists the themes, selects the value, and reports changes", () => {
+  const doc = new FakeDocument();
+  const select = doc.createElement("select");
+  const seen = [];
+  const picker = mountThemePicker(select, { value: "forest", onChange: (v) => seen.push(v) });
+  assert.deepEqual(byTag(select, "option").map((o) => o.value), THEMES.map((t) => t.id));
+  assert.deepEqual(byTag(select, "option").map((o) => o.textContent), THEMES.map((t) => t.label));
+  assert.equal(select.value, "forest");
+  select.value = "paper";
+  select.fire("change");
+  assert.deepEqual(seen, ["paper"]);
+  picker.setValue("bogus");
+  assert.equal(select.value, "aurora");
+  picker.destroy();
+  select.fire("change");
+  assert.equal(seen.length, 1);
+});
+
+/* ---------- chat ---------- */
+
+function chatSetup(options = {}) {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const sent = [];
+  const traces = [];
+  let cleared = 0;
+  const chat = mountChat({
+    container, emptyState: "Ask something.",
+    onSend: async (text) => { sent.push(text); },
+    onClear: () => { cleared++; },
+    onTrace: (e) => traces.push(e),
+    ...options,
+  });
+  const q = {
+    log: byClass(container, "chat-log")[0],
+    input: byTag(container, "textarea")[0],
+    form: byTag(container, "form")[0],
+    buttons: byTag(container, "button"),
+    thinking: byClass(container, "chat-thinking")[0],
+  };
+  return { doc, container, chat, sent, traces, q, cleared: () => cleared };
+}
+
+test("chat renders the empty state and removes it on the first message", () => {
+  const { chat, q } = chatSetup();
+  assert.equal(byClass(q.log, "chat-empty")[0].textContent, "Ask something.");
+  chat.appendUser("hi");
+  assert.equal(byClass(q.log, "chat-empty").length, 0);
+  assert.equal(byClass(q.log, "msg-user")[0].textContent, "hi");
+});
+
+test("assistant messages show a token badge with total, in, out, and cached", () => {
+  const { chat, q } = chatSetup({ getAssistantMeta: ({ usage }) => (usage ? "gemini-3.8-flash" : undefined) });
+  chat.appendAssistant("Hello", { promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedTokens: 4 });
+  const badge = byClass(q.log, "token-badge")[0];
+  assert.equal(badge.textContent, "15 total · 10 in · 5 out · 4 cached");
+  assert.equal(byClass(q.log, "meta-badge")[0].textContent, "gemini-3.8-flash");
+  chat.appendAssistant("No usage");
+  assert.equal(byClass(q.log, "token-badge").length, 1);
+  chat.appendAssistant("Partial", { promptTokens: 1, completionTokens: 2, totalTokens: 3 });
+  assert.equal(byClass(q.log, "token-badge")[1].textContent, "3 total · 1 in · 2 out · – cached");
+});
+
+test("hostile text is rendered as plain text and creates no elements", () => {
+  const { chat, q, doc, container } = chatSetup();
+  const evil = '<img src=x onerror="alert(1)"> <b>bold</b> <script>alert(2)</script>';
+  chat.appendUser(evil);
+  chat.appendAssistant(evil, { totalTokens: 1 });
+  chat.appendError(evil);
+  chat.appendToolCall({ name: evil, args: { html: evil }, badges: [evil] });
+  chat.appendToolResult({ name: evil, result: evil });
+  assert.equal(byClass(q.log, "msg-user")[0].textContent, evil);
+  assert.equal(byClass(q.log, "msg-text")[0].textContent, evil);
+  assert.equal(byClass(q.log, "msg-error")[0].textContent, evil);
+  assert.ok(byClass(q.log, "card-title")[0].textContent.includes(evil));
+  for (const tag of ["img", "script", "b", "iframe"]) assert.equal(findAll(container, (n) => n.tagName === tag.toUpperCase()).length, 0, tag);
+  assert.equal(doc.created.filter((e) => ["IMG", "SCRIPT", "B"].includes(e.tagName)).length, 0);
+});
+
+test("tool calls and results are collapsible cards", () => {
+  const { chat, q } = chatSetup();
+  const call = chat.appendToolCall({ name: "get_page_info", args: { q: "x" }, badges: ["example.com", "read-only"] });
+  assert.equal(call.tagName, "DETAILS");
+  assert.equal(byTag(call, "summary").length, 1);
+  assert.equal(byClass(call, "card-title")[0].textContent, "Tool call: get_page_info");
+  assert.deepEqual(byClass(call, "badge").map((b) => b.textContent), ["example.com", "read-only"]);
+  assert.equal(byTag(call, "pre")[0].textContent, JSON.stringify({ q: "x" }, null, 2));
+  const ok = chat.appendToolResult({ name: "get_page_info", result: { title: "T" } });
+  assert.equal(byClass(ok, "card-title")[0].textContent, "Tool result: get_page_info");
+  assert.equal(ok.className.includes("card-error"), false);
+  const bad = chat.appendToolResult({ name: "append_note", result: { error: "denied" }, isError: true });
+  assert.ok(bad.className.includes("card-error"));
+  assert.equal(byClass(bad, "card-title")[0].textContent, "Tool error: append_note");
+  assert.equal(byClass(q.log, "card").length, 3);
+});
+
+test("large tool results are shortened for display", () => {
+  const { chat } = chatSetup();
+  const card = chat.appendToolResult({ name: "big", result: "x".repeat(50000) });
+  const text = byTag(card, "pre")[0].textContent;
+  assert.ok(text.length < 20100);
+  assert.ok(text.endsWith("…[truncated for display]"));
+});
+
+test("errors use role=alert and thinking shows and hides", () => {
+  const { chat, q } = chatSetup();
+  assert.equal(chat.appendError("boom").getAttribute("role"), "alert");
+  assert.equal(q.thinking.hidden, true);
+  chat.showThinking();
+  assert.equal(q.thinking.hidden, false);
+  assert.equal(q.thinking.textContent, "Thinking…");
+  chat.showThinking("Working");
+  assert.equal(q.thinking.textContent, "Working");
+  chat.hideThinking();
+  assert.equal(q.thinking.hidden, true);
+});
+
+test("Enter sends, Shift+Enter does not, and empty input is ignored", async () => {
+  const { chat, sent, q } = chatSetup();
+  chat.setInput("  hello  ");
+  assert.equal(chat.getInput(), "  hello  ");
+  q.input.fire("keydown", { key: "Enter", shiftKey: true });
+  assert.deepEqual(sent, []);
+  const enter = q.input.fire("keydown", { key: "Enter", shiftKey: false });
+  await Promise.resolve();
+  assert.equal(enter.defaultPrevented, true);
+  assert.deepEqual(sent, ["hello"]);
+  assert.equal(chat.getInput(), "");
+  assert.equal(byClass(q.log, "msg-user")[0].textContent, "hello");
+  chat.setInput("   ");
+  q.form.fire("submit");
+  await Promise.resolve();
+  assert.deepEqual(sent, ["hello"]);
+});
+
+test("the send button submits the form; setSendEnabled(false) blocks sending", async () => {
+  const { chat, sent, q } = chatSetup();
+  const send = q.buttons.find((b) => b.textContent === "Send");
+  assert.equal(send.type, "submit");
+  chat.setInput("one");
+  q.form.fire("submit");
+  await Promise.resolve();
+  assert.deepEqual(sent, ["one"]);
+  chat.setSendEnabled(false);
+  assert.equal(send.disabled, true);
+  chat.setInput("two");
+  q.form.fire("submit");
+  await Promise.resolve();
+  assert.deepEqual(sent, ["one"]);
+  assert.equal(chat.getInput(), "two");
+  chat.setSendEnabled(true);
+  assert.equal(send.disabled, false);
+});
+
+test("an onSend failure is shown as an error message", async () => {
+  const { chat, q } = chatSetup({ onSend: async () => { throw new Error("no provider"); } });
+  chat.setInput("go");
+  q.form.fire("submit");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(byClass(q.log, "msg-error")[0].textContent, "no provider");
+});
+
+test("Clear empties the log, restores the empty state, and calls onClear", () => {
+  const { chat, q, cleared } = chatSetup();
+  chat.appendUser("a");
+  chat.appendAssistant("b");
+  chat.showThinking();
+  q.buttons.find((b) => b.textContent === "Clear").click();
+  assert.equal(cleared(), 1);
+  assert.equal(byClass(q.log, "msg").length, 0);
+  assert.equal(byClass(q.log, "chat-empty").length, 1);
+  assert.equal(q.thinking.hidden, true);
+  chat.appendUser("c");
+  chat.clear();
+  assert.equal(cleared(), 1);
+  assert.equal(byClass(q.log, "chat-empty").length, 1);
+});
+
+test("onTrace sees each item and a throwing tracer does not break the chat", () => {
+  const { chat, traces } = chatSetup();
+  chat.appendUser("u");
+  chat.appendAssistant("a", { totalTokens: 1 });
+  chat.appendToolCall({ name: "t", args: {} });
+  chat.appendToolResult({ name: "t", result: 1, isError: true });
+  chat.appendError("e");
+  assert.deepEqual(traces.map((t) => t.kind), ["user", "assistant", "tool_call", "tool_result", "error"]);
+  const loud = chatSetup({ onTrace: () => { throw new Error("tracer"); } });
+  assert.doesNotThrow(() => loud.chat.appendUser("x"));
+});
+
+/* ---------- settings ---------- */
+
+function memoryStorage(initial = {}) {
+  const data = { ...initial };
+  return {
+    data,
+    async get(keys) { return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])); },
+    async set(obj) { Object.assign(data, obj); },
+  };
+}
+
+async function settingsSetup({ stored = {}, config = {}, deps = {} } = {}) {
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const storage = memoryStorage(stored);
+  const encryption = createVault({ dbName: `ui_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
+  const store = createSettingsStore({ encryption, storage, defaults: { confirmToolCalls: true, includeCrossOriginTools: false } });
+  const saved = [];
+  const ui = await mountSettings({
+    container, store, deps,
+    config: {
+      title: "Test settings", legalNotice: "Keys stay on this device.", showConnectionTest: true,
+      toggles: [{ key: "confirmToolCalls", label: "Ask before running page tools", default: true }],
+      webIntegrations: WEB_INTEGRATIONS,
+      onSaved: (s) => saved.push(s),
+      ...config,
+    },
+  });
+  const click = (text) => findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === text)[0].click();
+  const results = () => byClass(container, "test-results")[0].children.map((li) => li.textContent);
+  const status = () => byClass(container, "status-line")[0];
+  const select = (labelText, value, nth = 0) => { const c = controlFor(container, labelText, nth); c.value = value; c.fire("change"); };
+  const type = (labelText, value, nth = 0) => { const c = controlFor(container, labelText, nth); c.value = value; c.fire("input"); };
+  return { doc, container, storage, store, ui, saved, click, results, status, select, type };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 30));
+
+test("settings render title, notice, and the three sections with defaults", async () => {
+  const { container } = await settingsSetup();
+  assert.equal(byTag(container, "h1")[0].textContent, "Test settings");
+  assert.equal(byClass(container, "settings-notice")[0].textContent, "Keys stay on this device.");
+  assert.deepEqual(byTag(container, "h2").map((h) => h.textContent), ["Language model", "Web search", "Decision model"]);
+  assert.equal(controlFor(container, "Provider").value, "gemini");
+  assert.equal(controlFor(container, "Theme").value, "aurora");
+  assert.equal(controlFor(container, "Ask before running page tools").checked, true);
+  assert.equal(controlFor(container, "Enable web search tools").checked, false);
+  assert.equal(controlFor(container, "Results per search").value, "5");
+});
+
+test("the LLM provider select shows one provider's fields at a time", async () => {
+  const { container, select } = await settingsSetup();
+  const panel = (title) => findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === title)[0];
+  assert.equal(isVisible(panel("Google Gemini")), true);
+  assert.equal(isVisible(panel("OpenAI")), false);
+  select("Provider", "openai");
+  assert.equal(isVisible(panel("Google Gemini")), false);
+  assert.equal(isVisible(panel("OpenAI")), true);
+  select("Provider", "custom");
+  assert.equal(isVisible(panel("OpenAI-compatible")), true);
+  assert.deepEqual(byTag(controlFor(container, "Provider"), "option").map((o) => o.value), ["gemini", "openai", "custom"]);
+});
+
+test("API key fields are password inputs with a Show/Hide button", async () => {
+  const { container } = await settingsSetup();
+  const key = controlFor(container, "API key", 0);
+  assert.equal(key.type, "password");
+  assert.equal(key.getAttribute("autocomplete"), "off");
+  const toggle = key.parentNode.children.find((c) => c.tagName === "BUTTON");
+  assert.equal(toggle.textContent, "Show");
+  toggle.click();
+  assert.equal(key.type, "text");
+  assert.equal(toggle.textContent, "Hide");
+  assert.equal(toggle.getAttribute("aria-pressed"), "true");
+  toggle.click();
+  assert.equal(key.type, "password");
+});
+
+test("save validates base URLs and persists nothing when one is insecure", async () => {
+  const { container, storage, click, status, type, saved } = await settingsSetup();
+  type("Base URL", "http://example.com/v1", 0);
+  type("Theme", "ember");
+  click("Save");
+  await flush();
+  assert.match(status().textContent, /OpenAI base URL: Base URL must use https/);
+  assert.ok(status().className.includes("status-error"));
+  assert.deepEqual(storage.data, {});
+  assert.equal(saved.length, 0);
+  type("Base URL", "https://api.openai.com/v1", 0);
+  type("Base URL", "ftp://bad", 1);
+  click("Save");
+  await flush();
+  assert.match(status().textContent, /OpenAI-compatible base URL/);
+  assert.deepEqual(storage.data, {});
+  type("Base URL", "", 0);
+  click("Save");
+  await flush();
+  assert.match(status().textContent, /OpenAI base URL is required/);
+  assert.deepEqual(storage.data, {});
+  void container;
+});
+
+test("loopback http base URLs are accepted", async () => {
+  const { storage, click, status, type, saved } = await settingsSetup();
+  type("Base URL", "http://localhost:11434/v1", 1);
+  click("Save");
+  await flush();
+  assert.equal(status().textContent, "Saved.");
+  assert.equal(storage.data.customBaseUrl, "http://localhost:11434/v1");
+  assert.equal(saved.length, 1);
+});
+
+test("results per search must be a whole number from 1 to 10", async () => {
+  const { storage, click, status, type } = await settingsSetup();
+  for (const bad of ["0", "11", "2.5", "", "abc"]) {
+    type("Results per search", bad);
+    click("Save");
+    await flush();
+    assert.match(status().textContent, /1 to 10/, bad);
+    assert.deepEqual(storage.data, {});
+  }
+  type("Results per search", "8");
+  click("Save");
+  await flush();
+  assert.equal(storage.data.maxWebResults, 8);
+});
+
+test("saving encrypts every key and calls onSaved with decrypted settings", async () => {
+  const { container, storage, click, status, type, saved, select } = await settingsSetup();
+  type("API key", "G-SECRET", 0);
+  select("Provider", "openai");
+  type("API key", "O-SECRET", 1);
+  select("Active provider", "tavily", 0);
+  type("API key", "T-SECRET", 3);
+  click("Save");
+  await flush();
+  assert.equal(status().textContent, "Saved.");
+  assert.match(storage.data.geminiApiKey, /^enc:v1:/);
+  assert.match(storage.data.openaiApiKey, /^enc:v1:/);
+  assert.match(storage.data.tavilyApiKey, /^enc:v1:/);
+  assert.ok(!JSON.stringify(storage.data).includes("SECRET"));
+  assert.equal(storage.data.llmProvider, "openai");
+  assert.equal(saved[0].geminiApiKey, "G-SECRET");
+  assert.equal(saved[0].tavilyApiKey, "T-SECRET");
+  // keys are never written into the visible text of the page
+  const allText = findAll(container, () => true).map((n) => n._text).join("");
+  assert.ok(!allText.includes("SECRET"));
+});
+
+test("saved settings load back into the form", async () => {
+  const first = await settingsSetup();
+  first.type("API key", "G-1", 0);
+  first.select("Theme", "forest");
+  first.click("Save");
+  await flush();
+  const storage = first.storage;
+  const doc = new FakeDocument();
+  const container = doc.createElement("div");
+  const store = first.store;
+  await mountSettings({ container, store, config: { webIntegrations: WEB_INTEGRATIONS, toggles: [] } });
+  assert.equal(controlFor(container, "API key", 0).value, "G-1");
+  assert.equal(controlFor(container, "Theme").value, "forest");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "forest");
+  void storage;
+});
+
+test("choosing a theme applies it at once and persists it without pressing Save", async () => {
+  const { doc, storage, select } = await settingsSetup();
+  select("Theme", "midnight");
+  await flush();
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "midnight");
+  assert.equal(doc.body.getAttribute("data-theme"), "midnight");
+  assert.equal(storage.data.theme, "midnight");
+});
+
+test("web search: one provider select with None, Tavily, Firecrawl, TinyFish", async () => {
+  const { container } = await settingsSetup();
+  const select = controlFor(container, "Active provider", 0);
+  assert.deepEqual(byTag(select, "option").map((o) => o.textContent), ["None", "Tavily", "Firecrawl", "TinyFish"]);
+  assert.equal(select.value, "none");
+});
+
+test("web search: only the selected provider shows configured / not configured", async () => {
+  const { container, select, type } = await settingsSetup();
+  const statuses = () => WEB_INTEGRATIONS.map((i) => {
+    const panel = findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === i.label)[0];
+    const badge = byClass(panel, "badge")[0];
+    return isVisible(badge) ? badge.textContent : null;
+  });
+  assert.deepEqual(statuses(), [null, null, null]);
+  select("Active provider", "firecrawl", 0);
+  assert.deepEqual(statuses(), [null, "not configured", null]);
+  type("API key", "FC", 4);
+  assert.deepEqual(statuses(), [null, "configured", null]);
+  select("Active provider", "tinyfish", 0);
+  assert.deepEqual(statuses(), [null, null, "not configured"]);
+});
+
+test("switching the web provider keeps the other providers' keys", async () => {
+  const { storage, store, select, type, click } = await settingsSetup();
+  type("API key", "TV", 3);
+  type("API key", "FC", 4);
+  type("API key", "TF", 5);
+  select("Active provider", "tavily", 0);
+  click("Save");
+  await flush();
+  const before = { ...storage.data };
+  select("Active provider", "firecrawl", 0);
+  click("Save");
+  await flush();
+  assert.equal(storage.data.webSearchProvider, "firecrawl");
+  assert.equal(storage.data.tavilyApiKey.startsWith("enc:v1:"), true);
+  assert.equal(storage.data.tinyfishApiKey.startsWith("enc:v1:"), true);
+  assert.notEqual(storage.data.tavilyApiKey, "");
+  assert.equal(before.webSearchProvider, "tavily");
+  const loaded = await store.loadSettings();
+  assert.equal(loaded.tavilyApiKey, "TV");
+  assert.equal(loaded.firecrawlApiKey, "FC");
+  assert.equal(loaded.tinyfishApiKey, "TF");
+});
+
+test("the web Test button tests only the selected provider and is disabled for None", async () => {
+  const calls = [];
+  const { container, select, type, click, results } = await settingsSetup({
+    deps: { testWeb: async (s) => { calls.push(["web", s.webSearchProvider]); return { ok: true, latencyMs: 120, detail: "1 result(s)" }; },
+      testLlm: async () => { calls.push(["llm"]); return { ok: true, latencyMs: 1 }; },
+      testDecision: async () => { calls.push(["decision"]); return { ok: true, latencyMs: 1 }; } },
+  });
+  const testButton = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test selected provider")[0];
+  assert.equal(testButton.disabled, true);
+  select("Active provider", "tavily", 0);
+  assert.equal(testButton.disabled, true); // no key yet
+  type("API key", "TV", 3);
+  assert.equal(testButton.disabled, false);
+  click("Test selected provider");
+  await flush();
+  assert.deepEqual(calls, [["web", "tavily"]]);
+  assert.deepEqual(results(), ["Tavily (web search): OK · 120 ms · 1 result(s)"]);
+});
+
+test("decision model: one provider select, a model field per provider, and kept keys", async () => {
+  const { container, select, type, click, storage } = await settingsSetup();
+  const sel = controlFor(container, "Active provider", 1);
+  assert.deepEqual(byTag(sel, "option").map((o) => o.textContent), ["None", "Jev", "Gemini", "OpenAI"]);
+  const panel = (title) => findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === title)[0];
+  assert.equal(isVisible(panel("Jev")), false);
+  select("Active provider", "jev", 1);
+  assert.equal(isVisible(panel("Jev")), true);
+  assert.equal(isVisible(panel("Gemini")), false);
+  assert.deepEqual(byTag(controlFor(container, "Model", 3), "option").map((o) => o.value), ["jev-1.13", "jev-1.14", "jev-latest"]);
+  type("API key", "JEV", 6);
+  select("Active provider", "gemini", 1);
+  assert.equal(isVisible(panel("Jev")), false);
+  assert.equal(isVisible(panel("Gemini")), true);
+  click("Save");
+  await flush();
+  assert.equal(storage.data.decisionProvider, "gemini");
+  assert.match(storage.data.jevApiKey, /^enc:v1:/);
+  assert.equal(controlFor(container, "Expose decision model to the LLM as a tool").checked, false);
+});
+
+test("decision Gemini and OpenAI panels show whether the shared key is configured", async () => {
+  const { container, select, type } = await settingsSetup();
+  const badge = (title) => byClass(findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === title)[0], "badge")[0];
+  select("Active provider", "gemini", 1);
+  assert.equal(badge("Gemini").textContent, "not configured");
+  type("API key", "G", 0);
+  assert.equal(badge("Gemini").textContent, "configured");
+});
+
+test("the decision Test button needs a ready provider and runs only the decision check", async () => {
+  const calls = [];
+  const { container, select, type, click, results } = await settingsSetup({
+    deps: { testDecision: async (s) => { calls.push(s.decisionProvider); return { ok: true, latencyMs: 42, detail: "answered true" }; },
+      testWeb: async () => { calls.push("web"); return { ok: true, latencyMs: 1 }; },
+      testLlm: async () => { calls.push("llm"); return { ok: true, latencyMs: 1 }; } },
+  });
+  const btn = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test decision model")[0];
+  assert.equal(btn.disabled, true);
+  select("Active provider", "jev", 1);
+  assert.equal(btn.disabled, true);
+  type("API key", "JEV", 6);
+  assert.equal(btn.disabled, false);
+  click("Test decision model");
+  await flush();
+  assert.deepEqual(calls, ["jev"]);
+  assert.deepEqual(results(), ["Jev (decision model): OK · 42 ms · answered true"]);
+});
+
+test("Test connection reports latency for the LLM and each set-up integration, and redacts keys", async () => {
+  const { container, select, type, click, results } = await settingsSetup({
+    deps: {
+      testLlm: async () => ({ ok: true, latencyMs: 310 }),
+      testWeb: async () => { throw new Error("Tavily 401 Unauthorized: bad key TV-SECRET"); },
+      testDecision: async () => ({ ok: true, latencyMs: 55, detail: "answered true" }),
+    },
+  });
+  type("API key", "G-KEY", 0);
+  controlFor(container, "Enable web search tools").checked = true;
+  select("Active provider", "tavily", 0);
+  type("API key", "TV-SECRET", 3);
+  select("Active provider", "gemini", 1);
+  click("Test connection");
+  await flush();
+  const lines = results();
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], "Google Gemini: OK · 310 ms");
+  assert.match(lines[1], /^Tavily \(web search\): Failed · \d+ ms · Tavily 401 Unauthorized: bad key \[redacted\]$/);
+  assert.equal(lines[2], "Gemini (decision model): OK · 55 ms · answered true");
+});
+
+test("Test connection skips integrations that are off and reports a missing LLM key", async () => {
+  const { click, results } = await settingsSetup({ deps: { testLlm: async () => { throw new Error("should not run"); } } });
+  click("Test connection");
+  await flush();
+  assert.deepEqual(results(), ["Google Gemini: Failed · 0 ms · Not configured."]);
+});
+
+test("showConnectionTest: false hides the top Test connection button", async () => {
+  const { container } = await settingsSetup({ config: { showConnectionTest: false } });
+  assert.equal(findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test connection").length, 0);
+});
+
+test("app toggles are saved with the form", async () => {
+  const { storage, container, click } = await settingsSetup();
+  controlFor(container, "Ask before running page tools").checked = false;
+  click("Save");
+  await flush();
+  assert.equal(storage.data.confirmToolCalls, false);
+});
+
+test("every sensitive key has a password field", async () => {
+  const { container } = await settingsSetup();
+  const passwords = findAll(container, (n) => n.tagName === "INPUT" && n.type === "password");
+  assert.equal(passwords.length, SENSITIVE_KEYS.length);
+  assert.ok(SHARED_DEFAULTS.maxWebResults === 5);
+});

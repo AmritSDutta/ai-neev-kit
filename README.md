@@ -12,7 +12,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 3. Web research integrations | Done: `shared/web/` (Tavily, Firecrawl, TinyFish, registry) |
 | 4. Decision models | Done: `shared/decision/` (Jev, Gemini, OpenAI, `builtin_decide`) |
 | 5. WebMCP shared runtime | Done: `shared/webmcp/` |
-| 6 to 11 | Not started |
+| 6. Shared UI | Done: `shared/ui/` (theme, chat, settings, stylesheets) |
+| 7 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -40,6 +41,12 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 
 - `shared/webmcp/` finds page tools on `document.modelContext`, normalizes them, and runs them through a page runtime and a content client. It never touches extension APIs. The app supplies the transport.
 - Tools with names outside `[A-Za-z0-9_.-]` (1 to 64 characters) are skipped. The agent app will need to map dots when it builds LLM tool names.
+
+## Milestone 6 notes
+
+- `mountChat` and `mountSettings` work in both extensions. They build the page with `createElement` and `textContent`, use no inline style, and load no remote resource.
+- The settings panel selects one LLM, one web provider, and one decision provider. It keeps the keys of the others, validates base URLs before saving, and can test each connection.
+- The UI is tested against a small fake DOM, not a real browser. Check the look in Chrome once the extensions exist.
 
 ## Commands
 
