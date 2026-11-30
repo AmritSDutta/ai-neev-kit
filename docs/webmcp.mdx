@@ -1,0 +1,64 @@
+---
+title: WebMCP
+description: How page tools are discovered, normalized, and executed through shared/webmcp, with no chrome APIs.
+---
+
+# WebMCP
+
+Source: `PLAN.md` sections 5.10, 6.2, and W1 to W6. The code is in `shared/webmcp/`.
+
+WebMCP lets a page register tools through `document.modelContext`. This library finds those tools, normalizes them, and runs them. It is shared code and has no `chrome.*` calls. The app supplies the transport.
+
+## Boundaries
+
+- `shared/webmcp/` imports in Node and runs against a fake `window` and `document`.
+- The `agent` app uses it through two thin wrappers. `injected.js` installs the page runtime in the page's MAIN world. `content.js` wraps the content client and supplies the `chrome.runtime` and `chrome.tabs` transport.
+- The `reader` app does not inject WebMCP by default.
+
+## Page runtime
+
+`createPageRuntime({ window, document, channel, resolveFrameId })` returns four functions.
+
+- `install()` adds the message listener and returns an uninstall function.
+- `listTools({ fromOrigins })` returns normalized tools or an error. Same-origin tools are the default. Cross-origin tools are opt-in.
+- `executeTool(name, args, { expectReadOnly })` returns the result or throws.
+- `onToolChange(callback)` returns an unsubscribe function.
+
+The runtime finds the registry in this order: `document.modelContext`, then `navigator.modelContext`, then `window.modelContext`. If none exists, it returns a clear error.
+
+## Normalized tool
+
+```text
+{ name, description, inputSchema, annotations, frameId }
+```
+
+## Annotations
+
+The runtime copies an annotation only when the page sets it to exactly `true`. A missing value or a truthy non-boolean value becomes `false`.
+
+| Page value | Stored value |
+| --- | --- |
+| `readOnlyHint: true` | `true` |
+| `readOnlyHint` missing | `false` |
+| `readOnlyHint: "yes"` | `false` |
+
+A tool is read-only only when `readOnlyHint === true && consequentialHint !== true`.
+
+## Frame identity
+
+A tool that lives in another frame gets its `frameId` from `resolveFrameId(tool.window)`. The default returns `0`. The runtime never trusts a tool's self-reported origin.
+
+## Execution re-checks
+
+`executeTool` reads the real tool again from `getTools()` at run time. It checks the annotations again. When `expectReadOnly` is true, it throws unless the real tool is read-only. The extension's stored belief about a tool is never authoritative.
+
+## Content client
+
+`createContentClient({ window, channel, timeoutMs, executeTimeoutMs, sendToBackground })` returns `listTools`, `executeTool`, and `destroy`.
+
+- It sends messages with `window.postMessage` on the shared channel.
+- It accepts only messages whose `event.source` is its own window.
+- It tracks pending requests by ID.
+- List requests time out after 8 seconds. Execute requests time out after 20 seconds.
+- `destroy` clears all pending requests.
+- `TOOLS_CHANGED` events are forwarded through `sendToBackground`, so the app can refresh its list.

@@ -1,0 +1,61 @@
+---
+title: Limits and timeouts
+description: Every size cap, count cap, and timeout in the project, in one table.
+---
+
+# Limits and timeouts
+
+Source: `PLAN.md` sections 2 (C11, C12), 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, and 5.10.
+
+## Tool declarations
+
+| Limit | Value |
+| --- | --- |
+| Tools declared to an LLM | 20 |
+| Characters per tool description | 2,000 |
+| Characters per tool schema | 8,000 |
+| Characters of all declarations | 40,000 |
+
+## Tool results
+
+| Limit | Value |
+| --- | --- |
+| Tool result sent back to the LLM | 32,000 characters, marked `[truncated N chars]` |
+| Web result count, default | 5 |
+| Web result count, maximum | 10 (set by `maxWebResults`) |
+| Snippet or content per web result | 2,000 characters |
+| Whole web tool result | 12,000 characters, marked with a truncation suffix |
+| Built-in web tool calls per turn | 10 |
+| Characters returned by built-in web tools per turn | 60,000 |
+| Decision calls per turn | 10 |
+| `builtin_decide` `state` | 20,000 characters |
+| Jev `state` | 100,000 characters |
+| Reader page text | 40,000 characters |
+
+## Loops
+
+| Limit | Value |
+| --- | --- |
+| Tool loop steps per chat turn | 8 |
+
+## Timeouts
+
+| Operation | Timeout |
+| --- | --- |
+| LLM, web, and decision HTTP calls | 30 seconds |
+| Firecrawl scrape | 60 seconds |
+| WebMCP list | 8 seconds |
+| WebMCP execute | 20 seconds |
+| Approval for a mutating tool | 60 seconds, then denied |
+
+## Retries
+
+A request that gets HTTP 429 or 503 is retried once after 1,000 milliseconds. No other status is retried.
+
+## Error format
+
+```text
+<Provider> <status> <statusText>: <first 300 characters of the response>
+```
+
+The API key is replaced with `[redacted]` if the response echoes it.

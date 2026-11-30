@@ -1,0 +1,19 @@
+{
+  "name": "ai-neev-kit",
+  "theme": "maple",
+  "colors": {
+    "primary": "#009688",
+    "light": "#009688",
+    "dark": "#009688"
+  },
+  "filterSidebar": true,
+  "navigation": {
+    "groups": [
+      { "group": "Getting Started", "pages": ["index", "installation", "build-and-test"] },
+      { "group": "Architecture", "pages": ["architecture", "shared-library", "web-research", "decision-models", "webmcp", "settings"] },
+      { "group": "Apps", "pages": ["agent", "reader", "playground"] },
+      { "group": "Safety and Limits", "pages": ["security", "limits"] },
+      { "group": "Quality and Process", "pages": ["testing", "kiro-workflow"] }
+    ]
+  }
+}

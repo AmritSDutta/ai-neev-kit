@@ -1,0 +1,54 @@
+---
+title: Security
+description: The rules that keep API keys safe, page content inert, and page changes under user control.
+---
+
+# Security
+
+Source: `PLAN.md` sections 2 (C4 to C8, C10), 5.2, 6.2, 7.1, and checks 36 to 39 in section 11.
+
+## Constraints
+
+| Rule | What it means in practice |
+| --- | --- |
+| C4 | Extension pages have no inline `<script>`, no inline `style=`, and no remote resources. The manifest CSP enforces this. |
+| C5 | Every value from a page, a bridge, or a web API is rendered with `textContent`. Nothing uses `innerHTML`. |
+| C6 | API keys are encrypted with AES-GCM-256 under a non-extractable key before they reach `chrome.storage.local`. |
+| C7 | A model cannot change a page without approval. Built-in web and decision tools are read-only and run without approval. |
+| C8 | External calls use `https`. `http` is allowed only for loopback hosts in custom LLM base URLs. |
+| C10 | No secrets, `.env` files, or personal data are committed. |
+
+## Content Security Policy
+
+Both manifests use the same extension-page policy.
+
+```text
+script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'
+```
+
+## Page tools are untrusted
+
+A page can describe its tools however it likes. The shared runtime handles that in three ways.
+
+- The runtime copies an annotation only when it is exactly `true`.
+- It reads the real tool again before every execution, so a page cannot change its annotations after approval.
+- Tool names, descriptions, and results are shown as plain text. A description with `<img src=x onerror=...>` appears as visible text. It does not run and it does not create an image element.
+
+## Approval
+
+A mutating page tool needs a user choice. The approval prompt shows the tool, its origin, and its full arguments. An approval that is not answered within 60 seconds is denied. Approval for an origin lasts only until you switch tabs.
+
+## Keys
+
+- Keys are encrypted at rest. See [Settings](/settings).
+- A key is sent only in its documented header. It never appears in a URL.
+- Errors replace any echoed key with `[redacted]`.
+- A key never appears in the activity log or a committed file.
+
+## URL checks
+
+Scrape and fetch accept only `http` and `https` URLs. They reject loopback addresses and private IP literals, so a model cannot make the extension request an internal address.
+
+## Data
+
+The project has no backend, no accounts, no telemetry, and no cloud sync. Requests go only to the provider endpoints you configure.

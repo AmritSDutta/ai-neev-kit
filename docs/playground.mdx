@@ -1,0 +1,42 @@
+---
+title: Playground
+description: A local demo site for the agent and reader extensions, with no build step.
+---
+
+# Playground
+
+Source: `PLAN.md` section 8. The code is in `public/` and `server.js`.
+
+The playground is a static site that exercises both extensions without a live website. It has no build step.
+
+## Run it
+
+```bash
+npm start
+```
+
+The server uses Node's built-in modules only. It binds `127.0.0.1` on port `8000` by default. Set `PORT` or `HOST` to change either value. It serves files from `public/` and nothing else.
+
+## Pages
+
+| Page | Purpose |
+| --- | --- |
+| `index.html` | Explains both extensions, gives install steps, and links to both demos. |
+| `agent-demo.html` | Registers sample page tools for the agent. |
+| `reader-demo.html` | An article with headings, selectable text, and an About section, for testing extraction and notes. |
+| `article.html` | A second article page, used with the reader demo. |
+
+## Sample page tools
+
+`public/js/webmcp-polyfill.js` defines `document.modelContext` with six tools.
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `get_page_info` | Read-only | Returns page information |
+| `list_notes` | Read-only | Lists notes stored on the page |
+| `search_catalog` | Read-only | Searches a sample catalog |
+| `append_note` | Mutating | Adds a note to the page |
+| `set_theme` | Mutating | Changes the page theme |
+| `increment_counter` | Mutating | Increments a counter on the page |
+
+Use the mutating tools to test approval. Choose Deny and confirm the page does not change. Then choose Allow once and confirm it does.

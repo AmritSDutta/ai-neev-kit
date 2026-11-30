@@ -1,0 +1,28 @@
+---
+title: ai-neev-kit
+description: One shared AI library and two Chrome MV3 extensions, agent and reader.
+---
+
+# ai-neev-kit
+
+ai-neev-kit is a public, dependency-light Chrome extension kit. It has one shared AI library and two extensions that use it.
+
+**Status: planned.** The code is not built yet. These pages describe the design in `PLAN.md` and the spec in `.kiro/specs/ai-neev-kit/`. Each page names the source it was written from.
+
+## The three code folders
+
+- `shared/` is one AI library. It holds LLM providers, web research, decision models, encrypted settings, WebMCP page-tool discovery, and UI components.
+- `agent/` is a Chrome extension. It finds tools on web pages (WebMCP), chats with an LLM, and runs a page tool only after approval when the tool changes the page.
+- `reader/` is a Chrome extension. It chats about the current page and searches the web. It never changes the page.
+
+Both extensions import the same `shared/` code. They differ in permissions, capabilities, and layout. They are not re-skins of each other.
+
+## Where to start
+
+| If you want to | Read |
+| --- | --- |
+| Load the extensions in Chrome | [Installation](/installation) |
+| Build, test, and package the repo | [Build and test](/build-and-test) |
+| Understand how the pieces fit | [Architecture](/architecture) |
+| Check the safety rules | [Security](/security) |
+| Find a limit or timeout | [Limits and timeouts](/limits) |

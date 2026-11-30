@@ -1,0 +1,65 @@
+---
+title: Decision models
+description: Typed decisions from one active provider (Jev, Gemini, or OpenAI), and the builtin_decide tool.
+---
+
+# Decision models
+
+Source: `PLAN.md` sections 5.9, 9 (items 9 to 11), and D1 to D6. The code is in `shared/decision/`.
+
+Decision models return typed answers. They do not return free text. Jev is never used as a chat model. Gemini and OpenAI are used only in structured-output mode.
+
+## One active provider
+
+`decisionProvider` is exactly one of `none`, `jev`, `gemini`, or `openai`. It works like the LLM provider choice.
+
+- With `none`, the app makes no decision calls and declares no decision tool.
+- Gemini and OpenAI reuse the keys `geminiApiKey` and `openaiApiKey`. Jev uses `jevApiKey`.
+- Only the selected provider is called. Keys for the others are stored and ignored.
+- `decisionReady(settings)` is true only when the selected provider is not `none` and its key is present. It does not affect the LLM.
+
+## Questions
+
+The question shape does not depend on the provider.
+
+```text
+{ type: "yes_no", instructions? }
+{ type: "choice", instructions?, options: [{ value, description }] }   2 to 24 options
+{ type: "score", instructions?, tiers: [string] }                     2 to 10 tiers
+```
+
+## Normalized result
+
+Every provider returns the same shape.
+
+```text
+{
+  provider: "jev" | "gemini" | "openai",
+  model: string,
+  latencyMs: number,
+  type: "yes_no" | "choice" | "score",
+  value: boolean | string | number,
+  confidence?: number,
+  probabilities?: Record<string, number>,
+  legend?: Record<string, string>
+}
+```
+
+## Provider contracts
+
+- **Jev** sends `POST https://jev-ai.org/api/v1/systemone/` with a trailing slash. Its body is `{ model, state, questions: { decision } }`. A `yes_no` question maps to a `noul` decision. A `choice` question maps to a `choice` decision with `criteria` built from the option values and descriptions. A `score` question maps to a `score` decision whose `criteria` are the tiers. A `noul` answer between 0 and 1 gives `value = noul >= 0.5`. A score is a decimal expected value and is never rounded before thresholding. The Jev state is at most 100,000 characters.
+- **Gemini** sends `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with the key in the `x-goog-api-key` header. It sets `responseMimeType` to `application/json` and gives a `responseSchema` that produces `value`, `confidence`, and optional `probabilities`. The response JSON is parsed and validated.
+- **OpenAI-compatible** sends `POST <openaiBaseUrl>/chat/completions` with a `json_schema` response format. If the endpoint returns HTTP 400, the adapter retries once with `json_object` and a JSON-only instruction. Each fallback is recorded in `DECISIONS.md`.
+
+## The builtin_decide tool
+
+`builtin_decide` is declared only when `decisionReady(settings)` is true and `decisionAsTool` is true.
+
+- Input: `state` (at most 20,000 characters) and `question` (one of the shapes above).
+- It is read-only, so it runs without approval.
+- Calls over 20,000 characters in `state` are rejected before any request is sent.
+- `executeDecisionTool` rejects unknown names, rechecks readiness at run time, and allows 10 decision calls per turn.
+
+## Errors
+
+Errors start with the provider name and never include the key. Each call has a 30-second timeout. A 429 or 503 response is retried once after 1,000 ms.

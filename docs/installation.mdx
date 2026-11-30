@@ -1,0 +1,43 @@
+---
+title: Installation
+description: Load the agent and reader extensions in Chrome, and run the playground.
+---
+
+# Installation
+
+Source: `PLAN.md` sections 6.1, 7.1, and 8.
+
+## Requirements
+
+- Google Chrome 116 or later (`minimum_chrome_version` is `116` in both manifests).
+- Node.js with npm, to run the playground server. `PLAN.md` does not pin a Node version. Record the chosen version in `DECISIONS.md`.
+
+## Load the extensions
+
+`agent/dist/` and `reader/dist/` are committed build output. You do not need to build before loading.
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Select **Load unpacked** and choose the `agent` folder. Chrome reads `agent/manifest.json`.
+4. Select **Load unpacked** again and choose the `reader` folder.
+
+Each extension opens its side panel from the toolbar action. The options page holds the API keys and settings. See [Settings](/settings).
+
+## Run the playground
+
+```bash
+npm start
+```
+
+The server binds `127.0.0.1` on port `8000` by default. Open `http://127.0.0.1:8000`. The page links to the agent and reader demos. See [Playground](/playground).
+
+## Permissions at install time
+
+Chrome asks for different permissions for each extension. The difference is intentional.
+
+| Extension | Permissions | Host access |
+| --- | --- | --- |
+| agent | `sidePanel`, `scripting`, `webNavigation`, `storage` | All URLs |
+| reader | `sidePanel`, `scripting`, `storage`, `activeTab` | Only the LLM, web, and decision API hosts |
+
+Read [Agent](/agent) and [Reader](/reader) for what each permission is used for.

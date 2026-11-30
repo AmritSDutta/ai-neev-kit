@@ -1,0 +1,59 @@
+---
+title: Reader
+description: The reader extension chats about the active page and searches the web. It never changes the page.
+---
+
+# Reader
+
+Source: `PLAN.md` sections 1.3, 7.1, and 7.2, and checks 31 to 35 in section 11. The code is in `reader/`.
+
+The reader is a chat-first side panel. It answers questions from the page you are reading and from one web provider. It has no page tools, no approval UI, and no content scripts.
+
+## Permissions
+
+| Item | Value |
+| --- | --- |
+| Permissions | `sidePanel`, `scripting`, `storage`, `activeTab` |
+| Host access | The LLM, web, and decision API hosts listed in the manifest |
+| Content scripts | None |
+| `<all_urls>` | Not used |
+
+Page access comes from `activeTab`. Chrome grants it when you click the toolbar action to open the side panel. If the grant is missing, the panel shows "Click the extension icon to grant page access."
+
+## Page snapshot
+
+On open or tab change, the reader runs `extractPage` with `chrome.scripting.executeScript`. It returns `{ title, url, description, headings, text, selection, wordCount }`.
+
+- It removes `script`, `style`, `nav`, `footer`, `aside`, `noscript`, and `svg` elements.
+- It reads from `article`, `main`, or `[role=main]` first, and falls back to `body`.
+- It collapses whitespace and caps `text` at 40,000 characters.
+- The selection toggle decides whether the selected text is included.
+
+## Layout
+
+- A "Page context" accordion with the title, word count, selection toggle, "Route with decision model" toggle, and a Refresh button.
+- The chat window. Source chips appear above each answer.
+- A notes list below the chat.
+
+There is no tool table and no approval bar.
+
+## Answers
+
+- Page sections are cited as `[p1]`, `[p2]`, and so on.
+- Web results are cited by URL.
+- When the answer is not on the page or in the results, the reader says so.
+
+The reader declares only the active web provider's tools and the optional `builtin_decide`. It never declares page tools. When decision routing is on and a decision provider is ready, the reader first asks the decision model whether the answer comes from the page, the web, or both. That result shows as a chip and is added to the system prompt as a hint. If no decision provider is active, this step is skipped.
+
+## Notes
+
+"Save note" stores `{ title, url, answer, createdAt }` under the `readerNotes` key in `chrome.storage.local`. The notes list shows the 10 most recent.
+
+## Known gap: host permissions
+
+`PLAN.md` lists these reader host permissions: Gemini, `api.openai.com`, Tavily, Firecrawl, and both TinyFish hosts. Two hosts are missing.
+
+- `https://jev-ai.org/*`, which the Jev decision adapter calls. With the current list, Chrome blocks Jev calls from the reader.
+- Any custom LLM base URL. The list has no entry for it.
+
+Decide how to handle both before building the reader. Record the decision in `DECISIONS.md`, and update the manifest in the same change.

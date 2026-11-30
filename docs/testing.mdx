@@ -1,0 +1,50 @@
+---
+title: Testing
+description: The node --test suites and the hermetic end-to-end test that runs with no network.
+---
+
+# Testing
+
+Source: `PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `tests/`.
+
+## Rules
+
+- Tests use `node --test` only. The project uses no test framework.
+- `fetch` is mocked. No test makes a real network call.
+- No test uses a live key, a browser, or a DOM.
+- `npm test` runs every suite.
+
+## Suites
+
+| File | Covers |
+| --- | --- |
+| `schema.test.mjs` | Tool caps, OpenAI and Gemini mappings, custom `nameOf`, name encoding |
+| `providers.test.mjs` | Request URLs, headers, and bodies; the tool loop; usage; truncation; insecure base URLs |
+| `settings.test.mjs` | Defaults, encryption on save, decryption on load, unknown keys |
+| `crypto.test.mjs` | Round trip, unique IVs, tampered values, plain text |
+| `registry.test.mjs` | Disabled and keyless providers, exact tool names, budgets, routing |
+| `firecrawl.test.mjs`, `tavily.test.mjs`, `tinyfish.test.mjs` | Method, URL, headers, body, parsing, caps, errors, redaction, timeouts |
+| `reader-extract.test.mjs` | Page extraction over a fake DOM |
+| `decision.test.mjs` | One active provider, normalization, readiness |
+| `decision-adapters.test.mjs` | Jev, Gemini, and OpenAI request shapes, fallback, redaction, timeout |
+| `decision-tool.test.mjs` | `builtin_decide` declaration, size limit, routing, budget |
+| `webmcp.test.mjs` | Tool normalization, annotations, read-only checks, client timeouts and filtering, no `chrome.*` |
+| `hermetic-e2e.test.mjs` | One smoke test for the skeleton and both apps |
+
+## The hermetic end-to-end test
+
+`tests/hermetic-e2e.test.mjs` runs in under 5 seconds. It replaces `globalThis.fetch` with a route table. Any URL that has no route fails the suite, so a real request cannot get out. It imports from source, not from `dist/`.
+
+| Case | What it checks |
+| --- | --- |
+| E2E-1 | One chat turn with a function call, a fake executor, and a final text reply. The executor receives the original tool object. |
+| E2E-2 | One web provider is declared, and the other providers' tools are absent even when their keys exist. |
+| E2E-3 | Jev, Gemini, and OpenAI return the same shape. Switching providers stops calls to the old one. |
+| E2E-4 | The reader builds its prompt from a page snapshot and runs one turn with one web result. |
+| E2E-5 | Page tools, web tools, and `builtin_decide` route to the right handler. |
+| E2E-6 | Both manifests are valid, every `dist/` reference exists, and both apps import from `shared/`. |
+| E2E-7 | The shared page runtime lists tools, runs a read-only tool, and refuses an unannotated tool when read-only is required. |
+
+## Acceptance checks
+
+The acceptance criteria in `PLAN.md` section 11 are checked by hand against the built apps. They cover things a test cannot see, such as the side panel layout and the approval prompt.

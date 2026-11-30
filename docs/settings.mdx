@@ -1,0 +1,75 @@
+---
+title: Settings
+description: Defaults, encrypted API keys, base URL rules, and the settings panel sections.
+---
+
+# Settings
+
+Source: `PLAN.md` sections 5.1, 5.2, and 5.8, and constraints C6 and C8. The code is in `shared/data/` and `shared/ui/settings.js`.
+
+## Storage
+
+Settings live in `chrome.storage.local`. `saveSettings` encrypts every sensitive key before writing. `loadSettings` decrypts them. Missing keys get defaults. Unknown keys are ignored.
+
+Sensitive keys:
+
+- `geminiApiKey`
+- `openaiApiKey`
+- `customApiKey`
+- `tavilyApiKey`
+- `firecrawlApiKey`
+- `tinyfishApiKey`
+- `jevApiKey`
+
+## Encryption
+
+The vault uses AES-GCM-256. Each value gets a random 12-byte IV. The key is generated with `extractable: false` and kept in IndexedDB. If IndexedDB is not available, the vault uses an in-memory key instead. A stored value looks like this:
+
+```text
+<prefix><base64(iv)>:<base64(ciphertext)>
+```
+
+If decryption fails, the vault returns an empty string and logs a warning. The warning does not include the ciphertext. The `agent` vault uses the ID `ai_neev_kit_agent`. The `reader` vault uses `ai_neev_kit_reader`.
+
+## Defaults
+
+| Key | Default |
+| --- | --- |
+| `llmProvider` | `gemini` |
+| `geminiModel` | First entry in `GEMINI_MODELS` |
+| `openaiBaseUrl` | `https://api.openai.com/v1` |
+| `openaiModel` | `gpt-4o-mini` |
+| `customBaseUrl` | empty |
+| `customModel` | `gpt-4o-mini` |
+| `theme` | `aurora` |
+| `webSearchEnabled` | `false` |
+| `webSearchProvider` | `none` |
+| `decisionProvider` | `none` |
+| `jevDecisionModel` | `jev-1.14` |
+| `decisionGeminiModel` | First entry in `GEMINI_MODELS` |
+| `decisionOpenaiModel` | `gpt-4o-mini` |
+| `decisionAsTool` | `false` |
+| `maxWebResults` | `5` |
+
+App-specific defaults:
+
+- `agent`: `confirmToolCalls` is `true`. `includeCrossOriginTools` is `false`.
+- `reader`: `includeSelection` is `true`. `decisionRouting` is `false`.
+
+## Base URL rule
+
+Every base URL must use `https`. The one exception is `http` for a loopback host (`localhost`, `127.0.0.1`, or `[::1]`) in a custom LLM base URL. A form with any other base URL is rejected on save, and nothing is written.
+
+## Settings panel
+
+The panel has these sections.
+
+1. **LLM.** A provider select (Gemini, OpenAI, or OpenAI-compatible), a model field, an API key field with show and hide, a base URL when the provider needs one, a theme picker, and a connection test.
+2. **Web search.** One master checkbox, one provider select (None, Tavily, Firecrawl, or TinyFish), and one credential block per provider. Only the selected provider's block shows `configured` or `not configured`. The Test button tests only the selected provider.
+3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI), a model field per provider, the Jev key, a Test button, and the "Expose decision model to the LLM as a tool" checkbox.
+
+Switching a provider never deletes the other providers' keys. The UI cannot select two providers at once.
+
+## Theme
+
+Choosing a theme applies it at once and saves it. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The theme list is recorded in `DECISIONS.md`.

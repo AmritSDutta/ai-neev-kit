@@ -1,0 +1,52 @@
+---
+title: Kiro workflow
+description: How the project uses Kiro steering, one spec, and hooks, and how the docs stay in sync with them.
+---
+
+# Kiro workflow
+
+Source: `PLAN.md` section 10. The full account of how the spec was produced belongs in `KIRO_USAGE.md`.
+
+## Files
+
+<Tree>
+  <Tree.Folder name=".kiro" defaultOpen>
+    <Tree.Folder name="steering" defaultOpen>
+      <Tree.File name="project.md" highlight />
+    </Tree.Folder>
+    <Tree.Folder name="specs" defaultOpen>
+      <Tree.Folder name="ai-neev-kit" defaultOpen>
+        <Tree.File name="requirements.md" highlight />
+        <Tree.File name="design.md" highlight />
+        <Tree.File name="tasks.md" highlight />
+      </Tree.Folder>
+    </Tree.Folder>
+    <Tree.Folder name="hooks" defaultOpen>
+      <Tree.File name="build.json" />
+      <Tree.File name="test.json" />
+    </Tree.Folder>
+  </Tree.Folder>
+</Tree>
+
+`.kiro/` is committed. It is never gitignored.
+
+## Steering
+
+`project.md` holds the constraints C1 to C13, the repo layout, the provider rules, the WebMCP boundary, and the key contracts. Kiro loads it when it works on files that match its patterns.
+
+## Spec
+
+The spec has three files. `requirements.md` lists what must be true. `design.md` describes how the parts fit together. `tasks.md` breaks the build into milestones. Each task names the requirements it covers.
+
+## Hooks
+
+| Hook | Trigger | Action |
+| --- | --- | --- |
+| `build.json` | Save of a `.js` or `.css` file under `shared/` | Runs `npm run build` |
+| `test.json` | Stop | Runs `npm test` |
+
+The hooks are part of the plan. They are not created yet.
+
+## Keeping these docs in sync
+
+The pages in this site are written from `PLAN.md`, the spec, and the steering file. When any of those change, update the matching page in the same change, then run the docs checks. Each page names its source, so you can find the page to update.

@@ -1,0 +1,145 @@
+﻿---
+title: Architecture
+description: How shared, agent, and reader fit together, and how the build produces each extension.
+---
+
+# Architecture
+
+Source: `PLAN.md` sections 1, 3, and 5.10. The rules here also appear in the steering file `.kiro/steering/project.md`.
+
+## Components
+
+The `shared/` library is plain ES modules with no runtime dependencies. Each app imports it with relative paths such as `../shared/llm/providers.js`. esbuild bundles each app's entry points and inlines the shared code into that app's `dist/` folder. Chrome loads only `dist/`, so each extension is self-contained.
+
+### How the pieces connect
+
+Each app imports the same shared library. Chrome loads only each app's bundled `dist/` folder.
+
+```mermaid
+flowchart TD
+  Shared["shared library"]
+  Agent["agent extension"]
+  Reader["reader extension"]
+  Agent --> Shared
+  Reader --> Shared
+  Agent --> AgentDist["agent/dist"]
+  Reader --> ReaderDist["reader/dist"]
+```
+
+### Inside the shared library
+
+Both apps use the LLM, web, decision, and UI modules. Only the agent uses the WebMCP module. The LLM, web, and decision modules all take their settings and keys from the data module, which stores and decrypts them. The apps pass those settings in as arguments.
+
+```mermaid
+flowchart TD
+  LLM["llm"]
+  WEB["web"]
+  DEC["decision"]
+  DATA["data - settings and vault"]
+  LLM --> DATA
+  WEB --> DATA
+  DEC --> DATA
+```
+
+### Agent page tool path
+
+A page tool call travels from the page to the side panel and back. The `shared/webmcp/` code runs at both ends of the page side.
+
+```mermaid
+flowchart TD
+  MC["document.modelContext tools"]
+  INJ["injected.js - MAIN world"]
+  CS["content.js - isolated world"]
+  BG["background.js"]
+  SB["sidebar.js"]
+  MC --> INJ
+  INJ --> CS
+  CS --> BG
+  BG --> SB
+```
+
+### Reader page snapshot path
+
+The reader reads the page on demand through `activeTab`. It runs no content script.
+
+```mermaid
+flowchart TD
+  Click["toolbar click grants activeTab"]
+  Exec["chrome.scripting.executeScript"]
+  Extract["extractPage"]
+  Panel["sidebar.js"]
+  Click --> Exec
+  Exec --> Extract
+  Extract --> Panel
+```
+
+Only `agent/content.js` and `agent/background.js` use `chrome.runtime`. The `shared/webmcp/` folder never imports `chrome.*`. The apps supply the transport.
+
+## Why `dist/` is committed
+
+Chrome loads an extension folder directly and cannot import files outside it. Committing `dist/` lets someone load `agent/` and `reader/` with no setup. `npm run build` reproduces it.
+
+## Layout
+
+<Tree>
+  <Tree.Folder name="shared" defaultOpen>
+    <Tree.Folder name="llm">
+      <Tree.File name="providers.js" highlight />
+      <Tree.File name="schema.js" />
+      <Tree.File name="prompt.js" />
+    </Tree.Folder>
+    <Tree.Folder name="web">
+      <Tree.File name="registry.js" highlight />
+      <Tree.File name="tavily.js" />
+      <Tree.File name="firecrawl.js" />
+      <Tree.File name="tinyfish.js" />
+      <Tree.File name="result.js" />
+      <Tree.File name="url-guard.js" />
+    </Tree.Folder>
+    <Tree.Folder name="decision">
+      <Tree.File name="index.js" highlight />
+      <Tree.File name="jev.js" />
+      <Tree.File name="gemini.js" />
+      <Tree.File name="openai.js" />
+      <Tree.File name="tool.js" />
+    </Tree.Folder>
+    <Tree.Folder name="webmcp">
+      <Tree.File name="index.js" highlight />
+      <Tree.File name="protocol.js" />
+      <Tree.File name="tool-model.js" />
+      <Tree.File name="page-runtime.js" />
+      <Tree.File name="content-client.js" />
+    </Tree.Folder>
+    <Tree.Folder name="data">
+      <Tree.File name="crypto.js" highlight />
+      <Tree.File name="settings.js" />
+    </Tree.Folder>
+    <Tree.Folder name="ui">
+      <Tree.File name="chat.js" />
+      <Tree.File name="settings.js" />
+      <Tree.File name="theme.js" />
+      <Tree.File name="theme.css" />
+    </Tree.Folder>
+  </Tree.Folder>
+  <Tree.Folder name="agent" defaultOpen>
+    <Tree.File name="manifest.json" highlight />
+    <Tree.File name="background.js" />
+    <Tree.File name="content.js" />
+    <Tree.File name="injected.js" />
+    <Tree.File name="sidebar.js" />
+    <Tree.File name="options.js" />
+    <Tree.File name="dist" />
+  </Tree.Folder>
+  <Tree.Folder name="reader" defaultOpen>
+    <Tree.File name="manifest.json" highlight />
+    <Tree.File name="background.js" />
+    <Tree.File name="sidebar.js" />
+    <Tree.File name="options.js" />
+    <Tree.File name="dist" />
+  </Tree.Folder>
+  <Tree.Folder name="public" />
+  <Tree.Folder name="scripts" />
+  <Tree.Folder name="tests" />
+</Tree>
+
+The `public/` folder is the playground. The `scripts/` folder holds `build.mjs`, `package.mjs`, and `check.mjs`. The `tests/` folder holds the `node --test` suites.

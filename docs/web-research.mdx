@@ -1,0 +1,62 @@
+---
+title: Web research
+description: Single active web search provider, the built-in tools it declares, and its endpoints.
+---
+
+# Web research
+
+Source: `PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `shared/web/registry.js`.
+
+## One active provider
+
+Web search works like the LLM provider choice. You can store keys for all three providers. The `webSearchProvider` setting selects exactly one provider, or `none`.
+
+- `webSearchEnabled` is the master switch. When it is `false`, no web tools exist.
+- `activeWebIntegration(settings)` returns a provider only when `webSearchEnabled` is `true`, the provider is not `none`, and that provider's key is not empty.
+- Keys for the other providers are kept, but they never declare or run a tool.
+- Switching providers is atomic. The old tools disappear and the new tools appear in the same save. Tools from two providers are never declared together.
+
+## Which tools the model sees
+
+| webSearchEnabled | webSearchProvider | Selected key | Declared web tools |
+| --- | --- | --- | --- |
+| false | any | any | none |
+| true | none | any | none |
+| true | tavily | empty | none |
+| true | tavily | present | Tavily tools only |
+| true | firecrawl | present | Firecrawl tools only |
+| true | tinyfish | present | TinyFish tools only |
+
+## Built-in tools
+
+Every built-in tool name starts with `builtin_`. Every one has `annotations: { readOnlyHint: true, consequentialHint: false }`, so it runs without approval. Each tool description says what the tool does, that its results are untrusted external content, and the normal result limit.
+
+| Tool | Input | Returns |
+| --- | --- | --- |
+| `builtin_tavily_search` | `query`, `max_results` (1 to 10), `search_depth` (basic or advanced) | Provider, query, and a list of results with title, URL, snippet, and score |
+| `builtin_firecrawl_search` | `query`, `limit` (1 to 10), `include_content` | Provider, query, and results with title, URL, snippet, and optional content |
+| `builtin_firecrawl_scrape` | `url` | Provider, URL, title, and content |
+| `builtin_tinyfish_search` | `query`, `domain_type` (web, news, or research_paper) | Provider, query, and results with title, URL, and snippet |
+| `builtin_tinyfish_fetch` | `urls` (1 to 5 items), `format` (markdown, html, or json) | Provider and results with URL, title, and content |
+
+## Routing and errors
+
+- `executeWebTool` finds the provider that owns the tool name. If that provider is not active, it throws `"<Provider> is not the active web search provider."`
+- Each turn allows 10 built-in calls and 60,000 returned characters. Going over throws `"Built-in web tool budget exceeded for this turn."` The app resets the budget at the start of each user prompt.
+- Scrape and fetch accept only `http` and `https` URLs. Loopback and private IP literals are rejected. See [Security](/security).
+
+## Endpoints
+
+| Provider | Request | Auth |
+| --- | --- | --- |
+| Tavily | `POST https://api.tavily.com/search` | `Authorization: Bearer` header |
+| Firecrawl search | `POST https://api.firecrawl.dev/v2/search` | `Authorization: Bearer` header |
+| Firecrawl scrape | `POST https://api.firecrawl.dev/v2/scrape` | `Authorization: Bearer` header |
+| TinyFish search | `GET https://api.search.tinyfish.ai` with `query` and `domain_type` in the query string | `X-API-Key` header |
+| TinyFish fetch | `POST https://api.fetch.tinyfish.ai` | `X-API-Key` header |
+
+Keys go only in the header. A key never goes in the URL. If the live Firecrawl API differs from this page, follow the live API and record the change in `DECISIONS.md` and in the README.
+
+## Normalization
+
+`shared/web/result.js` returns plain objects only. It returns at most 5 results by default and at most 10 when `maxWebResults` is raised. Each snippet or content is capped at 2,000 characters. The whole tool result is capped at 12,000 characters. Truncated text ends with ` …[truncated]`. TinyFish per-URL failures appear in an `errors` list. They do not throw.
