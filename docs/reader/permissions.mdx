@@ -42,13 +42,13 @@ The reader has no `<all_urls>` and no content scripts. This is the main differen
 
 ## How page access works
 
-`activeTab` is the reader's only way to see a page. Chrome grants it when you click the toolbar icon, for that tab only, until you navigate away or close the tab. The service worker sets the panel to open on an icon click, so one click opens the panel and grants access together.
+`activeTab` is the reader's only way to see a page. Chrome grants it when you click the toolbar icon, for that tab only, until you navigate away or close the tab. One click opens the panel and grants access together. The service worker handles the click with `chrome.action.onClicked` and opens the panel itself with `chrome.sidePanel.open`. It does not use Chrome's automatic "open the panel on click" setting, because Chrome grants no `activeTab` when the panel opens that way ([Chromium issue 336592430](https://issues.chromium.org/issues/336592430)).
 
 | You do | Result |
 | --- | --- |
 | Click the icon on a tab | The panel opens, and the reader can read that tab. |
 | Switch to another tab | The panel follows, but cannot read the new tab yet. It says `Click the extension icon to grant page access.` |
-| Click the icon on the new tab | Access is granted for that tab. |
+| Click the icon on the new tab | Access is granted for that tab. The open panel reads the tab again at once. |
 | Open `chrome://` pages and similar | Chrome refuses. The panel says `This kind of page cannot be read by extensions.` |
 
 The reader treats `http`, `https`, and `file` addresses as readable. Anything else gets the "cannot be read" message.

@@ -75,7 +75,7 @@ async function main() {
   function showContext() {
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
-      : "Page context";
+      : snapshotMessage ? `Page context: ${snapshotMessage}` : "Page context";
     renderContextPanel({
       container: contextBody,
       snapshot,
@@ -230,6 +230,12 @@ async function main() {
   });
   chrome.tabs.onUpdated.addListener((id, info) => {
     if (id === tabId && info.status === "complete") refreshSnapshot();
+  });
+
+  // The toolbar click grants page access for that tab. If the panel was already open, read the tab again now.
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id === chrome.runtime.id && message?.type === "READER_ACCESS_GRANTED" && message.tabId === tabId) refreshSnapshot();
+    return false;
   });
 
   store.onChanged((next) => {

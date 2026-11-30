@@ -20,7 +20,7 @@ Source: `reader/sidebar.js`, `reader/extract.js`, `reader/permissions.js`, `read
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `Click the extension icon to grant page access.` | `activeTab` is granted per tab, when you click the icon | Click the reader's toolbar icon while that tab is active. Repeat after switching tabs. |
+| `Click the extension icon to grant page access.` | `activeTab` is granted per tab, when you click the icon | Click the reader's toolbar icon while that tab is active. Repeat after switching tabs. If it still shows after a click, reload the extension on `chrome://extensions` so the click handling from the new build is in place. |
 | `This kind of page cannot be read by extensions.` | The address is not `http`, `https`, or `file` | Open a normal web page. |
 | `The page returned nothing.` | The extraction script ran but returned no result | Press **Refresh** in Page context. Reload the page if it persists. |
 | `There is no active tab.` | The panel has no tab, for example in a detached window | Click a normal browser tab. |

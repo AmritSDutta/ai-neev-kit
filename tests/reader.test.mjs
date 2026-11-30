@@ -527,3 +527,43 @@ test("the reader sidebar mounts the theme selector from the saved theme, saves a
   assert.match(onChanged.slice(0, 300), /themeSelector\.sync\(next\.theme\)/);
   assert.ok(!/innerHTML/.test(text));
 });
+/* ---------- page access: the toolbar click must grant activeTab ---------- */
+
+// Chrome does not grant activeTab when the panel opens through setPanelBehavior({ openPanelOnActionClick: true })
+// (https://issues.chromium.org/issues/336592430). The click has to reach action.onClicked, which does grant it.
+test("the toolbar click opens the panel from action.onClicked, so Chrome grants activeTab", async () => {
+  const calls = [];
+  const on = {};
+  globalThis.chrome = {
+    sidePanel: {
+      setPanelBehavior: (o) => { calls.push(["behavior", o]); return Promise.resolve(); },
+      open: (o) => { calls.push(["open", o]); return Promise.resolve(); },
+    },
+    runtime: {
+      onInstalled: { addListener: (f) => { on.installed = f; } },
+      onStartup: { addListener: (f) => { on.startup = f; } },
+      sendMessage: (m) => { calls.push(["message", m]); return Promise.reject(new Error("no panel open")); },
+    },
+    action: { onClicked: { addListener: (f) => { on.clicked = f; } } },
+  };
+  try {
+    await import(`../reader/background.js?access-test=${Date.now()}`);
+    on.installed();
+    assert.deepEqual(calls.shift(), ["behavior", { openPanelOnActionClick: false }]);
+    assert.equal(typeof on.clicked, "function", "the click must be handled by action.onClicked");
+    on.clicked({ id: 7, windowId: 3 });
+    // sidePanel.open runs in the click itself, before any await, or Chrome rejects it as not user-initiated.
+    assert.deepEqual(calls[0], ["open", { windowId: 3 }]);
+    assert.deepEqual(calls[1], ["message", { type: "READER_ACCESS_GRANTED", tabId: 7 }]);
+  } finally {
+    delete globalThis.chrome;
+  }
+});
+
+test("an open panel re-reads the tab when the click grants access, and says why it cannot read", () => {
+  const src = read("reader/sidebar.js");
+  assert.match(src, /READER_ACCESS_GRANTED/);
+  assert.match(src, /sender\.id === chrome\.runtime\.id/);
+  assert.match(src, /Page context: \$\{snapshotMessage\}/, "the reason must be visible on the collapsed Page context line");
+  assert.ok(!read("reader/background.js").replace(/\/\/.*$/gm, "").includes("openPanelOnActionClick: true"));
+});
