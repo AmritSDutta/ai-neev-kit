@@ -34,7 +34,21 @@ Source: `PLAN.md` sections 5.1 to 5.10. This page lists the public surface. The 
 - `baseSystemInstruction()` returns the shared instruction. Each app appends its own role and rules.
 - `createSettingsStore({ encryption, defaults, storage, changeSource })` returns `{ loadSettings, saveSettings, providerReady, onChanged }`. Only `encryption` is required. See [Settings](/settings).
 - `createVault({ dbName, storeName, keyId, prefix })` returns `{ encryptString, decryptString, isEncrypted, getMasterKey }`.
-- `mountChat(...)` and `mountSettings(...)` mount the UI components into any app.
+- `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })` returns `{ appendUser, appendAssistant, appendToolCall, appendToolResult, appendError, showThinking, hideThinking, clear, getInput, setInput, setSendEnabled }`. See [Chat window](#chat-window).
+- `mountSettings({ container, store, config })` renders the settings panel. See [Settings](/settings).
+- `applyTheme(document, id)` and `mountThemePicker(select, { value, onChange })` apply and pick a theme.
+
+## Chat window
+
+- `appendUser(text)` and `appendError(message)` add a message. `onSend` receives the text after the chat has shown it and cleared the input. Enter sends and Shift+Enter adds a line. If `onSend` throws, the chat shows the error.
+- `appendAssistant(text, usage)` adds a reply with a badge such as `15 total · 10 in · 5 out · 4 cached`. A count the provider did not report shows as `–`. `getAssistantMeta({ text, usage })` may return a short string, such as the model name, to show as a second badge.
+- `appendToolCall({ name, args, badges })` and `appendToolResult({ name, result, isError, badges })` add collapsible cards. `badges` is a list of short strings, such as an origin or `read-only`. Card text is cut to 20,000 characters.
+- `onTrace` receives `{ kind, ... }` for every item: `user`, `assistant`, `tool_call`, `tool_result`, `error`. A tracer that throws is ignored.
+- Every value is set with `textContent`, so text such as `<img src=x onerror=...>` is shown as text and creates no element.
+
+## Styles
+
+`shared/ui/theme.css` (tokens and base), `chat.css`, and `settings.css` are joined into one `dist/theme.css` by the build. They have no `@import`, no `url()`, and no remote reference. The six themes are selected by `data-theme` on `<html>`.
 
 ## Rules every module follows
 

@@ -19,6 +19,8 @@ export const GEMINI_MODELS = [
 
 export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 
+export const JEV_MODELS = ["jev-1.13", "jev-1.14", "jev-latest"];
+
 export const THEMES = [
   { id: "aurora", label: "Aurora" },
   { id: "midnight", label: "Midnight" },

@@ -75,14 +75,26 @@ Every base URL must use `https`. The one exception is `http` for a loopback host
 
 ## Settings panel
 
-The panel has these sections.
+`mountSettings({ container, store, config })` builds the panel. `config` has `title`, `legalNotice`, `showConnectionTest`, `toggles` (`[{ key, label, default }]`), `webIntegrations`, and `onSaved(settings)`. The `store` is the object from `createSettingsStore`. The function resolves to `{ save, reload, getValues, destroy }`.
 
-1. **LLM.** A provider select (Gemini, OpenAI, or OpenAI-compatible), a model field, an API key field with show and hide, a base URL when the provider needs one, a theme picker, and a connection test.
-2. **Web search.** One master checkbox, one provider select (None, Tavily, Firecrawl, or TinyFish), and one credential block per provider. Only the selected provider's block shows `configured` or `not configured`. The Test button tests only the selected provider.
-3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI), a model field per provider, the Jev key, a Test button, and the "Expose decision model to the LLM as a tool" checkbox.
+1. **Language model.** A provider select (Gemini, OpenAI, or OpenAI-compatible). Only the selected provider's fields are visible: a model, an API key with Show and Hide, and a base URL where the provider needs one. Below them are the theme picker and the app's toggles.
+2. **Web search.** One master checkbox, one provider select (None, Tavily, Firecrawl, or TinyFish), one key field per provider, and a "Results per search" field (1 to 10). Only the selected provider's block shows `configured` or `not configured`. The Test button tests only the selected provider and is disabled until that provider has a key.
+3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI). Jev has a model select (`jev-1.13`, `jev-1.14`, `jev-latest`) and its key. Gemini and OpenAI show a model field and whether the shared key from the language model section is set. The "Expose decision model to the LLM as a tool" checkbox sits below. The Test button is disabled until the selected provider is ready.
 
-Switching a provider never deletes the other providers' keys. The UI cannot select two providers at once.
+Switching a provider never deletes the other providers' keys. The UI cannot select two providers at once, because each choice is a single select.
+
+### Saving
+
+Save checks the form first. It rejects the form, shows the reason, and writes nothing when the OpenAI base URL is empty or insecure, when the OpenAI-compatible base URL is set and insecure, or when "Results per search" is not a whole number from 1 to 10. Otherwise it writes every field in one `saveSettings` call, so a provider switch is atomic. Key fields are plain password inputs. A key is never written into the page text or into a status message.
+
+### Connection tests
+
+Tests use the values in the form, saved or not.
+
+- **Test connection** (when `showConnectionTest` is not `false`) runs the selected language model. It also runs the selected web provider when web search is enabled and has a key, and the selected decision provider when it is ready. Each result line shows the provider, OK or Failed, the latency, and a detail.
+- The Test buttons in the Web search and Decision model sections run only that check, and say why when it cannot run.
+- Error details are stripped of any key typed into the form.
 
 ## Theme
 
-Choosing a theme applies it at once and saves it. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The six themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `mono`. The choices are recorded in `DECISIONS.md`.
+Choosing a theme applies it at once and saves it, without pressing Save. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The six themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `mono`. The choices are recorded in `DECISIONS.md`.

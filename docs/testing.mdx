@@ -25,6 +25,7 @@ Source: `PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `t
 | `web-helpers.test.mjs` | URL guard, result normalization and caps, the shared HTTP helper (retry, timeout, redaction) |
 | `registry.test.mjs` | Disabled and keyless providers, exact tool names, budgets, routing |
 | `firecrawl.test.mjs`, `tavily.test.mjs`, `tinyfish.test.mjs` | Method, URL, headers, body, parsing, caps, errors, redaction, timeouts |
+| `ui.test.mjs` | Theme, chat, and settings panel against a small fake DOM that throws on `innerHTML` and inline `style`; hostile text, token badge, cards, provider switching, save validation, encrypted keys, connection tests; source and stylesheet rules |
 | `reader-extract.test.mjs` | Page extraction over a fake DOM |
 | `decision.test.mjs` | One active provider, normalization, readiness |
 | `decision-adapters.test.mjs` | Jev, Gemini, and OpenAI request shapes, fallback, redaction, timeout |
