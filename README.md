@@ -105,7 +105,9 @@ Tools from other origins (such as a cross-origin frame) are hidden unless you tu
 
 ## How it stays safe
 
-- A tool that changes a page needs your approval every time, unless you chose "Always allow" for that origin in the current tab. The reader has no such tools.
+- A tool that changes a page needs your approval every time, unless you chose "Always allow" for that origin in the current tab. The reader has no such tools and cannot change a page.
+- When the model chooses to scrape or fetch a web address, you are asked first, unless the address is on the page you are reading or was in your message. You can Allow once or Deny, and no answer within 60 seconds counts as Deny. Addresses that only appeared in search results do not count as safe.
+- Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them.
 - Tool names, descriptions, page text, and web results are shown as plain text and are treated as untrusted data by the model.
 - Keys are encrypted at rest and are never written to a URL, a log, or an error message.
 - Every request has a timeout. Every tool result and every tool list is size-limited. See [`docs/limits.mdx`](docs/limits.mdx).

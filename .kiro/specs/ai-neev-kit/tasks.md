@@ -190,7 +190,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Add the `kind` option and `cancelAll()`, and call it from the agent's `setTab`
     - Tests in `tests/ui.test.mjs`: `cancelAll` denies and hides the bar, a queued request is not blocked, and an `egress` bar shows full URLs and two buttons
     - _Requirements: 14.5_
-  - [ ] 13.5 Reserve room for built-ins (B3)
+  - [x] 13.5 Reserve room for built-ins (B3)
     - Add `maxTools` and `maxTotalChars` options to `capTools`, add `buildToolsWithReport` in `agent/tools.js` (page tools 15 and 32,000 characters, built-ins 5 and 8,000, page tools first, no second cap), and show a chip when page tools were trimmed
     - Tests in `tests/agent.test.mjs`, `tests/schema.test.mjs`, and E2E-5: large page tools still leave both built-in sets declared, the totals never exceed 20 tools and 40,000 characters, and `executeTool` still receives the original object
     - _Requirements: 14.7_
@@ -198,23 +198,23 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Add an optional `signal` to `sendChat`, add `shared/ui/turn.js`, and use it in both sidebars
     - Tests in `tests/providers.test.mjs` and a new turn-gate test: abort after step 1 gives no second model call and no further tool call, and a superseded turn does not touch the new turn's state
     - _Requirements: 14.6_
-  - [ ] 13.7 Egress guard core (S1)
+  - [x] 13.7 Egress guard core (S1)
     - Write `shared/web/egress-guard.js` with `urlsFor`, `hostsInText`, and `createEgressGuard`
     - Tests in a new `tests/egress-guard.test.mjs`: the active host runs, a message host runs, a search-result-only host asks, a multi-URL call asks once, deny and 60 s send no request, trailing-dot and case variants match, the budget is untouched on deny, and search tools never ask
     - _Requirements: 14.8, 14.9_
-  - [ ] 13.8 Wire the egress guard into the agent (S1)
+  - [x] 13.8 Wire the egress guard into the agent (S1)
     - Store the top-frame host on the tab session, wrap the web branch of `executeRouted`, mount the `egress` bar, and add one system-prompt line about not putting user data in URLs and not retrying a denied fetch
     - Tests in `tests/agent.test.mjs` and E2E-5
     - _Requirements: 14.8, 14.9_
-  - [ ] 13.9 Wire the egress guard into the reader (S1)
+  - [x] 13.9 Wire the egress guard into the reader (S1)
     - Add `<div id="approval" hidden></div>` to `reader/sidebar.html`, mount the shared bar, use the snapshot URL's host, and wrap `executeReaderTool`
     - Rewrite the reader tests that assert "no approval UI" so they assert no page-tool approval, no page tools, no content scripts, no `webNavigation`, no `<all_urls>`, and no page mutation, and add allowed, asking, and denied cases to `tests/reader.test.mjs` and E2E-4
     - _Requirements: 14.8, 14.9, 14.10_
-  - [ ] 13.10 Add the disclosure sentence (C1)
+  - [x] 13.10 Add the disclosure sentence (C1)
     - Add the sentence to both `legalNotice` strings, `DISCLOSURE.md`, and the README safety section
     - Tests in `tests/ui.test.mjs` or the app tests: both notices contain it
     - _Requirements: 14.11_
-  - [ ] 13.11 Sync the plan, steering, spec, decisions, and docs
+  - [x] 13.11 Sync the plan, steering, spec, decisions, and docs
     - Update `PLAN.md` (C7, 5.5, 5.10, 6.2, 7.1, 7.2, section 9, section 11 criteria), `.kiro/steering/project.md`, `KIRO_USAGE.md`, `SUBMISSION.md`, and the affected `docs/` pages
     - Run `check-pages.mjs`, `validate-mermaid.mjs`, and a manual link and navigation check for `docs/agent/` and `docs/reader/`, and grep for stale phrases ("no approval UI", "no approval bar", "always safe to run without approval")
     - _Requirements: 14.12, 14.13_

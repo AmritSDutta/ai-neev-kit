@@ -11,6 +11,7 @@ import { hostPatternsFor } from "../reader/permissions.js";
 import { renderContextPanel } from "../reader/context-panel.js";
 import { renderNotes } from "../reader/notes-view.js";
 import { createVault } from "../shared/data/crypto.js";
+import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -75,14 +76,36 @@ test("reader pages have no inline script, inline style, or remote resource", () 
   assert.ok(!/@import|url\(|https?:\/\//.test(read("reader/app.css")));
 });
 
-test("reader sources cannot mutate the page: no approval UI, no page tools, no innerHTML", () => {
+test("reader sources cannot mutate the page: no page-tool approval, no page tools, no content scripts, no innerHTML", () => {
   for (const f of ["background", "context-panel", "extract", "notes", "notes-view", "options", "permissions", "prompt", "sidebar", "store", "tools"]) {
     const text = read(`reader/${f}.js`);
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\(/, /new Function/, /document\.write/]) assert.ok(!banned.test(text), `${f}.js matches ${banned}`);
-    assert.ok(!/approval|guardedExecute|frames\.js|webmcp|executeInFrame/i.test(text.replace(/\/\/.*$/gm, "")), `${f}.js mentions page tools or approval`);
-    assert.ok(!/executeScript\([^)]*(world|files)/.test(text), `${f}.js injects files`);
+    assert.ok(!/guardedExecute|frames\.js|webmcp|executeInFrame|page-tool|Always allow|allowedOrigins/i.test(code), `${f}.js mentions page tools or page-tool approval`);
+    assert.ok(!/executeScript\([^)]*(world|files)/.test(code), `${f}.js injects files`);
+    if (f !== "sidebar") assert.ok(!/approval/i.test(code), `${f}.js mentions the approval bar`);
+    assert.ok(!/from "\.\.\/agent\//.test(code), `${f}.js imports from the agent`);
   }
   assert.match(read("reader/sidebar.js"), /executeScript\(\{ target: \{ tabId: id \}, func: extractPage/);
+});
+
+test("S1: the reader's approval bar is only for a fetch the model chose", () => {
+  const sidebar = read("reader/sidebar.js");
+  assert.match(sidebar, /createApprovalBar\(\{ container: \$\("approval"\) \}\)/);
+  assert.match(sidebar, /from "\.\.\/shared\/ui\/approval\.js"/);
+  const runTurn = functionBody(sidebar, "runTurn");
+  assert.match(runTurn, /createEgressGuard\(/);
+  assert.match(runTurn, /allowedHosts: \(\) => \[hostOfUrl\(current\?\.url\), \.\.\.hostsInText\(text\)\]/);
+  assert.match(runTurn, /requestApproval: approval\.request/);
+  assert.match(runTurn, /executeReaderTool\(\{ tool, args, settings, egress \}\)/);
+  assert.match(functionBody(sidebar, "setTab"), /approval\.cancelAll\(\)/);
+  assert.ok(!/kind: "page-tool"|origin:|always/i.test(sidebar.replace(/\/\/.*$/gm, "")), "the reader never asks about a page tool");
+  const html = read("reader/sidebar.html");
+  assert.match(html, /<div id="approval" class="approval-host" hidden><\/div>/);
+  assert.ok(!/<script(?![^>]*\bsrc=)/i.test(html) && !/\sstyle\s*=/i.test(html));
+  const m = JSON.parse(read("reader/manifest.json"));
+  assert.equal("content_scripts" in m, false);
+  assert.ok(!m.permissions.includes("webNavigation") && !JSON.stringify(m).includes("<all_urls>"));
 });
 
 test("the pure reader modules import in Node without chrome", async () => {
@@ -398,4 +421,82 @@ test("B2: the reader sidebar cancels the turn when the tab changes, and a cancel
   assert.match(runTurn, /finally \{\s*gate\.finish\(turn\)/);
   assert.ok(!/finally \{[^}]*hideThinking/.test(runTurn), "finally must go through the gate, not reset the screen directly");
   assert.ok(!/\blet busy\b|(?<!gate\.)\bbusy = /.test(text), "the old busy flag is gone");
+});
+
+/* ---------- S1: model-chosen fetches in the reader ---------- */
+
+function readerEgress({ page = "https://example.com/whales", message = "", choice = "once" } = {}) {
+  const asked = [];
+  const egress = createEgressGuard({
+    allowedHosts: () => [hostOfUrl(page), ...hostsInText(message)],
+    requestApproval: async (request) => { asked.push(request); return typeof choice === "function" ? choice(request) : choice; },
+    timeoutMs: 1000,
+  });
+  const web = [];
+  const deps = {
+    settings: web_settings(),
+    egress,
+    runWeb: async (name, args) => { web.push([name, args]); return { provider: "x" }; },
+    runDecision: async () => "decision",
+  };
+  return { asked, web, deps };
+}
+function web_settings() { return { webSearchEnabled: true, webSearchProvider: "tinyfish", tinyfishApiKey: "tf" }; }
+const fetchTool = { name: "builtin_tinyfish_fetch", description: "d", inputSchema: { type: "object", properties: {} } };
+
+test("S1: the page's own host is allowed, with no prompt", async () => {
+  const { asked, web, deps } = readerEgress();
+  await executeReaderTool({ tool: fetchTool, args: { urls: ["https://example.com/more"] }, ...deps });
+  assert.equal(asked.length, 0);
+  assert.equal(web.length, 1);
+});
+
+test("S1: a host the user typed is allowed, with no prompt", async () => {
+  const { asked, web, deps } = readerEgress({ message: "What does https://other.example/paper say?" });
+  await executeReaderTool({ tool: fetchTool, args: { urls: ["https://other.example/paper"] }, ...deps });
+  assert.equal(asked.length, 0);
+  assert.equal(web.length, 1);
+});
+
+test("S1: any other host asks with the full address, and Allow once runs it", async () => {
+  const { asked, web, deps } = readerEgress({ choice: "once" });
+  await executeReaderTool({ tool: fetchTool, args: { urls: ["https://example.com/a", "https://evil.example/c?secret=1"] }, ...deps });
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].kind, "egress");
+  assert.deepEqual(asked[0].urls, ["https://example.com/a", "https://evil.example/c?secret=1"]);
+  assert.equal(web.length, 1);
+});
+
+test("S1: Deny sends nothing, and the web tool is never called", async () => {
+  const { web, deps } = readerEgress({ choice: "deny" });
+  await assert.rejects(executeReaderTool({ tool: fetchTool, args: { urls: ["https://evil.example/c"] }, ...deps }), /^Error: The user did not allow fetching evil\.example\.$/);
+  assert.equal(web.length, 0);
+});
+
+test("S1: search tools are not gated, and a page tool is still refused", async () => {
+  const { asked, web, deps } = readerEgress({ choice: "deny" });
+  await executeReaderTool({ tool: { name: "builtin_tinyfish_search" }, args: { query: "https://evil.example/" }, ...deps });
+  assert.equal(asked.length, 0);
+  assert.equal(web.length, 1);
+  await assert.rejects(executeReaderTool({ tool: { name: "_0_x", source: "page" }, args: {}, ...deps }), /Unknown tool/);
+});
+
+test("S1: the system prompt tells the model not to put user data in addresses or retry a denied fetch", () => {
+  assert.match(buildSystemInstruction({ snapshot: snapshot() }), /Never put the user's data, page text, or secrets into an address you ask a web tool to fetch\. If the user denies a fetch, do not try the same address again\./);
+});
+
+/* ---------- C1: the disclosure sentence ---------- */
+
+const DISCLOSURE_SENTENCE = "Page text, your questions, and tool results are sent to the model provider you select.";
+
+test("C1: both settings notices, DISCLOSURE.md, and the README say where page text goes", () => {
+  for (const f of ["agent/options.js", "reader/options.js"]) {
+    const legal = /legalNotice:\s*"([^"]+)"/.exec(read(f));
+    assert.ok(legal, `${f} has a legalNotice`);
+    assert.ok(legal[1].includes(DISCLOSURE_SENTENCE), `${f} notice is missing the sentence`);
+  }
+  assert.ok(read("DISCLOSURE.md").includes(DISCLOSURE_SENTENCE));
+  const readme = read("README.md");
+  const safety = readme.slice(readme.indexOf("## How it stays safe"), readme.indexOf("## Repository layout"));
+  assert.ok(safety.includes(DISCLOSURE_SENTENCE), "the README safety section is missing the sentence");
 });

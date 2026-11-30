@@ -28,7 +28,7 @@ The software calls these only when you enter a key and select the service. No ca
 | Tavily, Firecrawl, TinyFish | Web search, page scrape and fetch |
 | Jev (`jev-ai.org`) | Decision model |
 
-Your page content, questions, and tool results are sent to the services you select. Read their terms before you use them with private data. The extensions have no server of their own, no accounts, no telemetry, and no cloud sync.
+Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. Read their terms before you use them with private data. The extensions have no server of their own, no accounts, no telemetry, and no cloud sync.
 
 ## Standards and concepts
 

@@ -34,6 +34,7 @@ Both import the same `shared/` library, so a fix or a new provider shows up in b
 - **Read-only tool.** A tool the page marks with `readOnlyHint: true`. It runs without a prompt, but only after the shared runtime re-reads the tool and confirms the flag.
 - **Mutating tool.** Any tool that is not clearly read-only, including a tool with no annotations. It needs your approval.
 - **Approval.** A bar in the side panel that shows the tool, where it came from, and the full arguments. You choose **Allow once**, **Always allow from this origin** (this tab only), or **Deny**. If you do nothing for 60 seconds, the call is denied.
+- **Fetch approval.** When the model asks to scrape or fetch a web address, the app asks first, unless the address is on the page you are using or in your message. You choose **Allow once** or **Deny**. This protects against hidden text that tries to send your conversation to another site.
 - **Untrusted content.** Tool names, descriptions, page text, and web results can all be written by someone else. They are shown as plain text and the model is told to treat them as data, not instructions. See [Security](/security).
 
 ## Providers

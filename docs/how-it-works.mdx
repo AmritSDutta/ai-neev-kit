@@ -43,7 +43,7 @@ You type: `Add a note saying hello.` on a page that registers `append_note`.
 flowchart TD
   A["You send a message"]
   B["Panel builds one tool list: page tools, web tools, decision tool"]
-  C["List is capped at 20 tools and 40,000 characters"]
+  C["Page tools capped at 15 tools, built-ins keep 5, total 20 tools and 40,000 characters"]
   D["Model asks to call append_note"]
   E["guardedExecute refreshes frame origins"]
   F{"Read-only and verified?"}
@@ -125,7 +125,7 @@ flowchart TD
 4. **Answer.** The model can call the active web provider's tools. It cites page sections by number and web results by URL, and says so when neither has the answer.
 5. **Notes.** **Save note** stores `{ title, url, answer, createdAt }` locally. The list shows the ten most recent.
 
-The reader has no page tools, no approval bar, and no content scripts. It cannot change a page even if a model asks.
+The reader has no page tools and no content scripts, and it cannot change a page even if a model asks. Its only approval prompt is for a fetch or scrape the model chose: when the model asks to fetch an address that is not on the page you are reading and not in your message, the reader asks you first.
 
 ## Where your key goes
 

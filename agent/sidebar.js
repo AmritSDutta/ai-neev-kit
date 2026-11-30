@@ -11,10 +11,11 @@ import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
+import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
 import { listFrameTools, frameOrigins, executeInFrame } from "./frames.js";
 import {
-  buildTools, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
+  buildToolsWithReport, PAGE_TOOL_LIMITS, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
 } from "./tools.js";
 
 const api = {
@@ -91,6 +92,7 @@ async function main() {
         const frames = await listFrameTools({ api, tabId });
         if (session.token !== token) continue; // the tab changed while we waited
         const top = topOrigin(frames);
+        session.setTopHost(hostOfUrl(top)); // fetches of this host need no approval
         const all = collectPageTools(frames);
         const { visible, hidden } = visiblePageTools(all, { top, includeCrossOrigin: settings.includeCrossOriginTools === true });
         session.setTools(visible);
@@ -143,13 +145,22 @@ async function main() {
       execute: (tool, args, { expectReadOnly }) => executeInFrame({ api, tabId: turnTab, tool, args, expectReadOnly }),
       requestApproval: approval.request,
     });
+    // A fetch or scrape the model chose asks first, unless the address is the tab's own host or one the user typed.
+    const messageHosts = hostsInText(text);
+    const egress = createEgressGuard({
+      allowedHosts: () => [session.topHost, ...messageHosts],
+      requestApproval: approval.request,
+    });
     const runPage = async (tool, args) => {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       return guard.guardedExecute(tool, args);
     };
 
     try {
-      const tools = buildTools({ pageTools: session.tools, settings });
+      const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: session.tools, settings });
+      if (droppedPageTools > 0) {
+        chat.appendChips([`${droppedPageTools} page tool${droppedPageTools === 1 ? "" : "s"} left out: page tools are limited to ${PAGE_TOOL_LIMITS.maxTools} tools and ${PAGE_TOOL_LIMITS.maxTotalChars.toLocaleString("en-US")} characters`]);
+      }
       const reply = await sendChat({
         settings,
         message: text,
@@ -158,7 +169,7 @@ async function main() {
         nameOf,
         signal: turn.signal,
         systemInstruction: buildSystemInstruction(),
-        executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage }),
+        executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage, egress }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges: toolBadges(event.tool) });

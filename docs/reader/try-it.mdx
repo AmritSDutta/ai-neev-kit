@@ -43,7 +43,7 @@ Each row is one test. Run them in order.
 | 9 | Choose **Save note** under an answer | The button says `Saved`, and a row appears in **Saved notes**. |
 | 10 | Close and reopen the panel | The note is still listed. |
 | 11 | Open `article.html` in a new tab, then switch back | The chat is empty after each switch. On the new tab, the panel asks you to click the icon until you do. |
-| 12 | Check the panel | There is no tool list and no approval bar at any point. |
+| 12 | Check the panel | There is no tool list. The approval bar appears only if the model asks to fetch an address that is not this page's host and was not in your message. |
 
 ## Seeing what was sent
 
@@ -54,7 +54,7 @@ The prompt is built from the snapshot, so you can predict it. A page with five p
 1. In Settings, turn on web search, choose a provider, enter its key, and save.
 2. Ask: `What is the latest news about lighthouse keepers? Cite sources.`
 
-You should see a `web` and `read-only` tool card, then an answer that cites URLs. A `Web: <host>` chip appears for each host returned, up to five. No approval bar appears. See [Web research](/web-research).
+You should see a `web` and `read-only` tool card, then an answer that cites URLs. A `Web: <host>` chip appears for each host returned, up to five. A search does not ask for approval. See [Web research](/web-research).
 
 ## Routing
 

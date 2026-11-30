@@ -39,6 +39,10 @@ Every built-in tool name starts with `builtin_`. Every one has `annotations: { r
 | `builtin_tinyfish_search` | `query`, `domain_type` (web, news, or research_paper) | Provider, query, and results with title, URL, and snippet |
 | `builtin_tinyfish_fetch` | `urls` (1 to 5 items), `format` (markdown, html, or json) | Provider and results with URL, title, and content |
 
+## Approval for fetch and scrape
+
+Search tools run without a prompt. `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first, in both apps, unless every URL's host is the active tab's host or a host you typed in your current message. Hosts that came back in search results never count. The bar offers Allow once and Deny only. No answer in 60 seconds is Deny. A denied call throws `The user did not allow fetching <host>.` before any request is made, and it does not use the per-turn budget. The code is in `shared/web/egress-guard.js`.
+
 ## Routing and errors
 
 - `executeWebTool` finds the provider that owns the tool name. If that provider is not active, it throws `"<Provider> is not the active web search provider."`

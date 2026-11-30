@@ -7,6 +7,8 @@ import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
 import { createTurnGate } from "../shared/ui/turn.js";
+import { createApprovalBar } from "../shared/ui/approval.js";
+import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
@@ -37,6 +39,8 @@ async function main() {
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
   const notesHost = $("notes");
+  // This bar is only for a fetch or scrape the model chose. The reader has no page tools to approve.
+  const approval = createApprovalBar({ container: $("approval") });
 
   const chat = mountChat({
     container: $("chat"),
@@ -135,6 +139,11 @@ async function main() {
       const current = (await refreshSnapshot()) ?? snapshot; // read the page as it is now, including the selection
       if (!gate.isCurrent(turn)) return;
       const routing = await routeWithDecision({ settings, message: text, snapshot: current });
+      // A fetch or scrape the model chose asks first, unless the address is the page's own host or one the user typed.
+      const egress = createEgressGuard({
+        allowedHosts: () => [hostOfUrl(current?.url), ...hostsInText(text)],
+        requestApproval: approval.request,
+      });
       if (!gate.isCurrent(turn)) return;
       const reply = await sendChat({
         settings,
@@ -143,7 +152,7 @@ async function main() {
         signal: turn.signal,
         tools: buildReaderTools(settings),
         systemInstruction: buildSystemInstruction({ snapshot: current, routing }),
-        executeTool: (tool, args) => executeReaderTool({ tool, args, settings }),
+        executeTool: (tool, args) => executeReaderTool({ tool, args, settings, egress }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
           const badges = [isWebTool(event.tool.name) ? "web" : "decision", "read-only"];
@@ -198,6 +207,7 @@ async function main() {
     snapshotMessage = "Looking at the page…";
     history = [];
     gate.cancel(); // stop the running turn before anything else changes
+    approval.cancelAll(); // a fetch approval for the old tab must not stay on screen
     chat.clear();
     chat.hideThinking();
     chat.setSendEnabled(true);

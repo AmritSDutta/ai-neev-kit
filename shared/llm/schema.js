@@ -38,13 +38,17 @@ export function originalTool(capped) {
  * Tools without a string name and repeated names (as given by `nameOf`) are skipped, so the same
  * tool name in two frames is kept when `nameOf` tells them apart.
  * Each result is a copy; `originalTool(copy)` returns the object that was passed in.
+ * `maxTools` and `maxTotalChars` (optional) lower the tool-count and total-size limits for this call. They cannot raise them.
  */
-export function capTools(tools, { nameOf = (t) => t.name } = {}) {
+export function capTools(tools, { nameOf = (t) => t.name, maxTools, maxTotalChars } = {}) {
+  // Callers may ask for less than the global limits, never for more.
+  const toolLimit = Math.min(TOOL_LIMITS.maxTools, Number.isFinite(maxTools) ? Math.max(0, Math.floor(maxTools)) : TOOL_LIMITS.maxTools);
+  const charLimit = Math.min(TOOL_LIMITS.maxTotalChars, Number.isFinite(maxTotalChars) ? Math.max(0, Math.floor(maxTotalChars)) : TOOL_LIMITS.maxTotalChars);
   const out = [];
   const seen = new Set();
   let total = 0;
   for (const tool of Array.isArray(tools) ? tools : []) {
-    if (out.length >= TOOL_LIMITS.maxTools) break;
+    if (out.length >= toolLimit) break;
     if (!tool || typeof tool.name !== "string" || !tool.name) continue;
     const key = nameOf(tool);
     if (typeof key !== "string" || !key || seen.has(key)) continue;
@@ -54,7 +58,7 @@ export function capTools(tools, { nameOf = (t) => t.name } = {}) {
       inputSchema = { type: "object", additionalProperties: true };
     }
     const size = tool.name.length + description.length + jsonLength(inputSchema);
-    if (total + size > TOOL_LIMITS.maxTotalChars) break;
+    if (total + size > charLimit) break;
     total += size;
     seen.add(key);
     const copy = { ...tool, description, inputSchema };

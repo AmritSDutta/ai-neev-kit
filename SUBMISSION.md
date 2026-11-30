@@ -26,7 +26,7 @@ You need Chrome 116 or later, Node.js 21 or later, and an API key for Gemini or 
 4. In each extension's Settings, choose a language model and enter your key. Use Test connection.
 5. **Agent:** open the Agent demo page and click the agent icon. Six tools are listed with their origin, and three show a read-only badge. Ask "Search the catalog for tents" (runs without a prompt). Ask "Add a note saying hello". An approval bar shows the tool, origin, and arguments. Choose Deny and confirm the page did not change. Ask again and choose Allow once.
 6. **Reader:** open the Reader demo page and click the reader icon. Ask a question about the article and look for `[p1]` citations. Select a sentence, ask about it, then turn Include my selection off and ask again. Save an answer as a note.
-7. **Integration toggles:** in Settings, turn on web search, pick one provider, and add its key. Ask something that needs the web and look for tool cards. Turn on a decision model and the "expose as a tool" option, or turn on routing in the reader.
+7. **Integration toggles:** in Settings, turn on web search, pick one provider, and add its key. Ask something that needs the web and look for tool cards. Ask the model to scrape or fetch a page on a site that is not the one you are on: an approval bar lists the full address, and Deny sends nothing. Turn on a decision model and the "expose as a tool" option, or turn on routing in the reader.
 
 ## Suggested video outline (under 3 minutes)
 

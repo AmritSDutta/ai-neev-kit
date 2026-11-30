@@ -128,3 +128,25 @@ test("capTools keeps same-named tools from different frames when nameOf tells th
   assert.equal(originalTool(capped[1]), b);
   assert.equal(capTools([a, b]).length, 1);
 });
+
+test("capTools lowers its limits when asked, and never raises them", () => {
+  const many = Array.from({ length: 30 }, (_, i) => tool(`t${i}`));
+  assert.equal(capTools(many, { maxTools: 5 }).length, 5);
+  assert.equal(capTools(many, { maxTools: 0 }).length, 0);
+  assert.equal(capTools(many, { maxTools: 99 }).length, 20, "the global 20-tool limit still holds");
+  assert.equal(capTools(many, { maxTools: undefined }).length, 20);
+  assert.equal(capTools(many, { maxTools: NaN }).length, 20);
+  const size = (t) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
+  const sample = capTools([tool("t0")])[0];
+  const capped = capTools(many, { maxTotalChars: size(sample) * 3 + 2 });
+  assert.equal(capped.length, 3);
+  assert.equal(capTools(many, { maxTotalChars: 10_000_000 }).length, 20);
+  assert.equal(capTools(many, { maxTotalChars: 1 }).length, 0);
+});
+
+test("capTools with a lower limit keeps the first tools and still resolves each copy to the original", () => {
+  const originals = Array.from({ length: 8 }, (_, i) => tool(`t${i}`));
+  const capped = capTools(originals, { maxTools: 3 });
+  assert.deepEqual(capped.map((t) => t.name), ["t0", "t1", "t2"]);
+  capped.forEach((copy, i) => assert.equal(originalTool(copy), originals[i]));
+});
