@@ -308,3 +308,51 @@ test("suggestPrompt returns an empty string for non-Gemini providers, missing ke
   queue.push(reply("fail", { status: 500, statusText: "Server" }));
   assert.equal(await suggestPrompt({ settings: gemini, tools: [] }), "");
 });
+
+/* ---- B1: the timeout covers the response body ---- */
+
+const stalled = (honorsAbort) => (url, init) => ({
+  ok: true, status: 200, statusText: "OK",
+  json: () => new Promise(() => {}),
+  text: () => new Promise((_, reject) => { if (honorsAbort) init.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))); }),
+});
+
+test("B1: a Gemini response whose body stalls fails with the timeout error", async () => {
+  for (const honorsAbort of [true, false]) {
+    http.timeoutMs = 40;
+    queue.push(stalled(honorsAbort));
+    await assert.rejects(sendChat({ settings: gemini, message: "hi" }), /^Error: Gemini request timed out after 0\.04 s\.$/, `honorsAbort=${honorsAbort}`);
+  }
+});
+
+test("B1: an OpenAI-compatible response whose body stalls fails with the timeout error", async () => {
+  http.timeoutMs = 40;
+  queue.push(stalled(false));
+  await assert.rejects(sendChat({ settings: openai, message: "hi" }), /^Error: OpenAI request timed out after 0\.04 s\.$/);
+});
+
+test("B1: a stall in a later tool-loop step also times out, and the tool ran once", async () => {
+  http.timeoutMs = 40;
+  let ran = 0;
+  queue.push(geminiCall("echo", {}));
+  queue.push(stalled(false));
+  await assert.rejects(
+    sendChat({ settings: gemini, message: "go", tools: [echoTool], executeTool: async () => { ran++; return "ok"; } }),
+    /timed out/,
+  );
+  assert.equal(ran, 1);
+  assert.equal(calls.length, 2);
+});
+
+test("B1: a 429 followed by a stalled body times out, with no extra attempt", async () => {
+  http.timeoutMs = 40;
+  queue.push(reply("slow", { status: 429, statusText: "Too Many" }), stalled(false));
+  await assert.rejects(sendChat({ settings: openai, message: "hi" }), /timed out/);
+  assert.equal(calls.length, 2);
+});
+
+test("B1: suggestPrompt gives up quietly when the body stalls", async () => {
+  http.timeoutMs = 40;
+  queue.push(stalled(false));
+  assert.equal(await suggestPrompt({ settings: gemini, tools: [] }), "");
+});

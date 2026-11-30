@@ -1,10 +1,10 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { assertPublicHttpUrl } from "../shared/web/url-guard.js";
+import { assertPublicHttpUrl, normalizeHost } from "../shared/web/url-guard.js";
 import {
   normalizeResults, limitResult, truncateText, resolveMaxResults, TRUNCATION_MARKER,
 } from "../shared/web/result.js";
-import { requestJson, webHttp } from "../shared/web/http.js";
+import { requestJson, fetchText, webHttp } from "../shared/web/http.js";
 import { installFetchMock, reply } from "./web-helpers.mjs";
 
 /* ---- url-guard ---- */
@@ -140,4 +140,63 @@ test("requestJson sets Content-Type only when it sends a body and rejects non-JS
   assert.equal(mock.calls[0].init.headers["Content-Type"], "application/json");
   await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), /not valid JSON/);
   assert.equal("Content-Type" in mock.calls[1].init.headers, false);
+});
+
+/* ---------- B1: the timeout covers the response body ---------- */
+
+const abortError = () => Object.assign(new Error("aborted"), { name: "AbortError" });
+
+/** A response with headers but a body that never arrives. `honorsAbort` makes text() reject when the request is aborted. */
+const stalledBody = (init, { honorsAbort = true } = {}) => ({
+  ok: true, status: 200, statusText: "OK",
+  text: () => new Promise((_, reject) => { if (honorsAbort) init.signal.addEventListener("abort", () => reject(abortError())); }),
+});
+
+test("B1: requestJson fails with the timeout error when the body stalls, whether or not the body honors abort", async () => {
+  for (const honorsAbort of [true, false]) {
+    mock.queue.push((url, init) => stalledBody(init, { honorsAbort }));
+    const started = Date.now();
+    await assert.rejects(requestJson({ provider: "P", url: "https://e.com", timeoutMs: 50 }), /^Error: P request timed out after 0\.05 s\.$/, `honorsAbort=${honorsAbort}`);
+    assert.ok(Date.now() - started < 1000);
+  }
+});
+
+test("B1: the abort signal is fired when the body stalls", async () => {
+  let signal;
+  mock.queue.push((url, init) => { signal = init.signal; return stalledBody(init, { honorsAbort: false }); });
+  await assert.rejects(requestJson({ provider: "P", url: "https://e.com", timeoutMs: 30 }), /timed out/);
+  assert.equal(signal.aborted, true);
+});
+
+test("B1: a 429 followed by a stalled body times out on the second attempt, and no third attempt is made", async () => {
+  mock.queue.push(reply("slow", { status: 429, statusText: "Too Many" }), (url, init) => stalledBody(init, { honorsAbort: false }));
+  await assert.rejects(requestJson({ provider: "P", url: "https://e.com", timeoutMs: 40 }), /timed out/);
+  assert.equal(mock.calls.length, 2);
+});
+
+test("B1: a stalled error body (a 500 whose text never arrives) also times out", async () => {
+  mock.queue.push(() => ({ ok: false, status: 500, statusText: "Server", text: () => new Promise(() => {}) }));
+  await assert.rejects(requestJson({ provider: "P", url: "https://e.com", timeoutMs: 40 }), /timed out/);
+});
+
+test("B1: the timer is cleared after a normal response, and a body that fails to read still becomes an error", async () => {
+  const realClear = globalThis.clearTimeout;
+  const cleared = [];
+  globalThis.clearTimeout = (t) => { cleared.push(t); return realClear(t); };
+  try {
+    mock.queue.push(reply({ ok: 1 }));
+    await requestJson({ provider: "P", url: "https://e.com", timeoutMs: 5000 });
+  } finally {
+    globalThis.clearTimeout = realClear;
+  }
+  assert.ok(cleared.length >= 1);
+  mock.queue.push(() => ({ ok: true, status: 200, statusText: "OK", text: async () => { throw new Error("socket reset"); } }));
+  await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), /not valid JSON/);
+});
+
+test("B1: fetchText returns the whole response and rejects with AbortError on a stall", async () => {
+  mock.queue.push(reply({ a: 1 }, { status: 404, statusText: "Not Found" }));
+  assert.deepEqual(await fetchText("https://e.com", {}, 1000), { ok: false, status: 404, statusText: "Not Found", text: '{"a":1}' });
+  mock.queue.push((url, init) => stalledBody(init, { honorsAbort: false }));
+  await assert.rejects(fetchText("https://e.com", {}, 30), (err) => err.name === "AbortError");
 });

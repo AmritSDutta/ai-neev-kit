@@ -177,11 +177,11 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Give `public/js/webmcp-polyfill.js` an `executeTool(tool, input)` and a `?mode=chrome` switch that drops `execute`
     - Tests in `tests/webmcp.test.mjs` and E2E-7: a fake `Tool` class with no `execute`, fresh instances per `getTools()`, `executeTool` that rejects strings and stale objects, a `source`-only case, and a `null` schema and annotations case that `expectReadOnly` still refuses
     - _Requirements: 14.1, 14.2_
-  - [ ] 13.2 Strip trailing dots in the URL guard (S4)
+  - [x] 13.2 Strip trailing dots in the URL guard (S4)
     - Strip trailing dots in `isBlockedHost` and export `normalizeHost` from `shared/web/url-guard.js`
     - Tests in `tests/web-helpers.test.mjs`: `http://localhost./`, `http://LOCALHOST../`, and `http://a.localhost./` throw, and a public host with a trailing dot passes
     - _Requirements: 14.4_
-  - [ ] 13.3 Time out the response body (B1)
+  - [x] 13.3 Time out the response body (B1)
     - Read the body inside the timed section in `shared/web/http.js` and `shared/llm/providers.js`, and in every other `fetch(` under `shared/`
     - Tests: a mock whose `text()` and `json()` never resolve and reject on abort. With a 50 ms timeout, assert the timeout error for `requestJson`, `postJson`, one Gemini call, and one decision adapter, and a 429-then-stall case
     - _Requirements: 14.3_

@@ -47,8 +47,8 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | 14 | Requests match section 5.6, and keys travel only in the documented header | Automated against mocks (`tavily`, `firecrawl`, `tinyfish` tests). **Not checked against the live APIs.** The response fields for Firecrawl and TinyFish are assumptions. |
 | 15 | Errors redact the key and include provider and status | Automated (`web-helpers.test.mjs` and each provider test) |
 | 16 | At most 5 results by default, 12,000 characters per call | Automated (`web-helpers.test.mjs`, provider tests) |
-| 17 | One retry on 429 or 503, timeout at 30 s (60 s for scrape) | Automated (`web-helpers.test.mjs`, `firecrawl.test.mjs`) |
-| 18 | Scrape and fetch accept only public `http(s)` URLs | Automated (`web-helpers.test.mjs`, `firecrawl.test.mjs`, `tinyfish.test.mjs`) |
+| 17 | One retry on 429 or 503, timeout at 30 s (60 s for scrape) | Automated (`web-helpers.test.mjs`, `firecrawl.test.mjs`, `providers.test.mjs`, `decision-adapters.test.mjs`), including a body that stalls after the headers |
+| 18 | Scrape and fetch accept only public `http(s)` URLs | Automated (`web-helpers.test.mjs`, `firecrawl.test.mjs`, `tinyfish.test.mjs`), including trailing-dot hostnames |
 
 ## Decision models
 
