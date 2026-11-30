@@ -38,16 +38,16 @@ Source: `PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `t
 
 ## The hermetic end-to-end test
 
-`tests/hermetic-e2e.test.mjs` runs in under 5 seconds. It replaces `globalThis.fetch` with a route table. Any URL that has no route fails the suite, so a real request cannot get out. It imports from source, not from `dist/`.
+`tests/hermetic-e2e.test.mjs` runs in well under 5 seconds (it checks its own time and fails above 5). It replaces `globalThis.fetch` with a route table. Any URL that has no route is recorded and fails the suite, so a real request cannot get out. It provides a fake `chrome.storage.local`, runs the vault on its in-memory key (there is no IndexedDB in Node), uses made-up keys such as `test-gemini-key`, and has no DOM, browser, snapshot, or timed wait. It imports from source, not from `dist/`, and first checks that the app modules load while `chrome` does not exist.
 
 | Case | What it checks |
 | --- | --- |
-| E2E-1 | One chat turn with a function call, a fake executor, and a final text reply. The executor receives the original tool object. |
-| E2E-2 | One web provider is declared, and the other providers' tools are absent even when their keys exist. |
-| E2E-3 | Jev, Gemini, and OpenAI return the same shape. Switching providers stops calls to the old one. |
-| E2E-4 | The reader builds its prompt from a page snapshot and runs one turn with one web result. |
-| E2E-5 | Page tools, web tools, and `builtin_decide` route to the right handler. |
-| E2E-6 | Both manifests are valid, every `dist/` reference exists, and both apps import from `shared/`. |
+| E2E-1 | One chat turn with a function call, a fake executor, and a final text reply. The executor receives the original tool object, usage is summed, the key is encrypted at rest and sent only in the header, and the next turn carries the history. |
+| E2E-2 | One web provider is declared, one call is normalized and capped, and the other providers' tools are absent and refused even when their keys exist. |
+| E2E-3 | Jev, Gemini, and OpenAI each answer yes/no, choice, and score with the same required keys and value types. Switching providers stops calls to the old one. |
+| E2E-4 | The reader extracts a snapshot, routes with the decision model, builds its prompt with `[p1]` sections, and runs one turn with one web result. It asserts the reply text, the tool-card events, the source chips, and that no page tool exists. |
+| E2E-5 | Page tools, web tools, and `builtin_decide` route to the right handler in one model turn. The page tool has its frame-encoded name and reaches the page bridge as the original object. |
+| E2E-6 | The agent has content scripts and `webNavigation`. The reader has neither, uses `activeTab`, and has no `<all_urls>`. Every import in both apps resolves, names an export that exists, and stays inside `shared/` or its own app, and `shared/` never imports an app. A second test checks every `dist/` reference exists. It is marked as a to-do until `agent/dist` or `reader/dist` exists, and then runs for real. |
 | E2E-7 | The shared page runtime lists tools, runs a read-only tool, and refuses an unannotated tool when read-only is required. |
 
 ## Acceptance checks
