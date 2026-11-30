@@ -1,0 +1,223 @@
+// Reader side panel: page context, chat with sources, and saved notes.
+// Runs in the browser. Prompts, routing, tools, and notes live in the pure modules it imports.
+
+import { mountChat } from "../shared/ui/chat.js";
+import { applyTheme } from "../shared/ui/theme.js";
+import { sendChat } from "../shared/llm/providers.js";
+import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
+import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
+import { createReaderStore } from "./store.js";
+import { extractPage } from "./extract.js";
+import { buildSystemInstruction } from "./prompt.js";
+import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
+import { createNotes, VISIBLE_NOTES } from "./notes.js";
+import { renderContextPanel } from "./context-panel.js";
+import { renderNotes } from "./notes-view.js";
+
+const GRANT_MESSAGE = "Click the extension icon to grant page access.";
+const UNREADABLE_MESSAGE = "This kind of page cannot be read by extensions.";
+const READABLE_URL = /^(https?|file):/i;
+const MAX_HISTORY_ENTRIES = 30;
+
+const $ = (id) => document.getElementById(id);
+
+async function main() {
+  const store = createReaderStore();
+  const notes = createNotes({ storage: chrome.storage.local });
+  let settings = await store.loadSettings();
+  applyTheme(document, settings.theme);
+
+  let tabId = null;
+  let tabToken = 0; // changes with the tab, so a late answer for an old tab can be dropped
+  let snapshot = null;
+  let snapshotMessage = "Looking at the page…";
+  let history = [];
+  let busy = false;
+
+  const contextSummary = $("context-summary");
+  const contextBody = $("context-body");
+  const notesHost = $("notes");
+
+  const chat = mountChat({
+    container: $("chat"),
+    emptyState: "Ask a question about this page. Answers cite the page as [p1] and the web as links.",
+    onSend: (text) => runTurn(text),
+    onClear: () => { history = []; },
+  });
+
+  /* ---------- page snapshot ---------- */
+
+  function showContext() {
+    contextSummary.textContent = snapshot
+      ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
+      : "Page context";
+    renderContextPanel({
+      container: contextBody,
+      snapshot,
+      message: snapshotMessage,
+      settings,
+      routingAvailable: decisionReady(settings),
+      onToggle: async (key, value) => {
+        try {
+          settings = await store.saveSettings({ [key]: value });
+        } catch (err) {
+          snapshotMessage = `Could not save the setting: ${err?.message || err}`;
+        }
+        if (key === "includeSelection") await refreshSnapshot();
+        else showContext();
+      },
+      onRefresh: () => refreshSnapshot(),
+    });
+  }
+
+  async function takeSnapshot(id, includeSelection) {
+    const [injection] = await chrome.scripting.executeScript({ target: { tabId: id }, func: extractPage, args: [{ includeSelection }] });
+    return injection?.result ?? null;
+  }
+
+  async function refreshSnapshot() {
+    const id = tabId;
+    const token = tabToken;
+    if (id == null) {
+      snapshot = null;
+      snapshotMessage = "There is no active tab.";
+      showContext();
+      return null;
+    }
+    try {
+      const result = await takeSnapshot(id, settings.includeSelection !== false);
+      if (token !== tabToken) return null;
+      snapshot = result;
+      snapshotMessage = result ? "" : "The page returned nothing.";
+    } catch {
+      if (token !== tabToken) return null;
+      snapshot = null;
+      const tab = await chrome.tabs.get(id).catch(() => null);
+      snapshotMessage = tab?.url && !READABLE_URL.test(tab.url) ? UNREADABLE_MESSAGE : GRANT_MESSAGE;
+    }
+    showContext();
+    return snapshot;
+  }
+
+  /* ---------- notes ---------- */
+
+  async function showNotes() {
+    renderNotes({ container: notesHost, notes: (await notes.list()).slice(0, VISIBLE_NOTES) });
+  }
+
+  /* ---------- a chat turn ---------- */
+
+  async function runTurn(text) {
+    if (busy) return;
+    settings = await store.loadSettings();
+    if (!store.providerReady(settings)) {
+      chat.appendError("Set up a language model first: open Settings and add an API key.");
+      return;
+    }
+    const token = tabToken;
+    busy = true;
+    chat.setSendEnabled(false);
+    chat.showThinking();
+    resetWebToolBudget();
+    resetDecisionToolBudget();
+    const webUrls = [];
+
+    try {
+      const current = (await refreshSnapshot()) ?? snapshot; // read the page as it is now, including the selection
+      if (token !== tabToken) return;
+      const routing = await routeWithDecision({ settings, message: text, snapshot: current });
+      const reply = await sendChat({
+        settings,
+        message: text,
+        history,
+        tools: buildReaderTools(settings),
+        systemInstruction: buildSystemInstruction({ snapshot: current, routing }),
+        executeTool: (tool, args) => executeReaderTool({ tool, args, settings }),
+        log: (event) => {
+          if (token !== tabToken) return;
+          const badges = [isWebTool(event.tool.name) ? "web" : "decision", "read-only"];
+          if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges });
+          else if (event.kind === "tool_result") {
+            webUrls.push(...extractUrls(event.result));
+            chat.appendToolResult({ name: event.tool.name, result: event.result, badges });
+          } else if (event.kind === "tool_error") chat.appendToolResult({ name: event.tool.name, result: { error: event.error }, isError: true, badges });
+        },
+      });
+      if (token !== tabToken) return;
+      chat.appendChips(buildSourceChips({ routing, snapshot: current, webUrls }));
+      const answer = reply.text || "(no reply)";
+      const bubble = chat.appendAssistant(answer, reply.usage);
+      addSaveButton(bubble, { title: current?.title || "", url: current?.url || "", answer });
+      history.push({ role: "user", text }, { role: "assistant", text: reply.text || "" });
+      if (history.length > MAX_HISTORY_ENTRIES) history = history.slice(-MAX_HISTORY_ENTRIES);
+    } catch (err) {
+      if (token === tabToken) chat.appendError(err?.message || err);
+    } finally {
+      busy = false;
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+    }
+  }
+
+  function addSaveButton(bubble, note) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "note-button";
+    button.textContent = "Save note";
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await notes.add(note);
+        button.textContent = "Saved";
+        await showNotes();
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = `Could not save: ${err?.message || err}`;
+      }
+    });
+    bubble.append(button);
+  }
+
+  /* ---------- tabs ---------- */
+
+  function setTab(id) {
+    if (id === tabId) return;
+    tabId = id;
+    tabToken += 1;
+    snapshot = null;
+    snapshotMessage = "Looking at the page…";
+    history = [];
+    busy = false;
+    chat.clear();
+    chat.setSendEnabled(true);
+    showContext();
+    refreshSnapshot();
+  }
+
+  const win = await chrome.windows.getCurrent();
+  chrome.tabs.onActivated.addListener(({ tabId: id, windowId }) => {
+    if (windowId === win.id) setTab(id);
+  });
+  chrome.tabs.onUpdated.addListener((id, info) => {
+    if (id === tabId && info.status === "complete") refreshSnapshot();
+  });
+
+  store.onChanged((next) => {
+    settings = next;
+    applyTheme(document, next.theme);
+    showContext();
+  });
+
+  $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+  showContext();
+  await showNotes();
+  const [active] = await chrome.tabs.query({ active: true, windowId: win.id });
+  setTab(active?.id ?? null);
+}
+
+main().catch((err) => {
+  const p = document.createElement("p");
+  p.textContent = `The reader could not start: ${err?.message || err}`;
+  document.body.append(p);
+});

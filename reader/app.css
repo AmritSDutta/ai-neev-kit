@@ -1,0 +1,106 @@
+/* Reader-specific styles. Shared tokens come from dist/theme.css. Layout is chat first. */
+
+.reader-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.reader-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.reader-bar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.reader-chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.context {
+  border-top: 1px solid var(--border);
+  padding: 6px 12px;
+  max-height: 35%;
+  overflow: auto;
+}
+
+.context > summary {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.context-rows {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 8px 0;
+}
+
+.context-rows dt {
+  font-weight: 600;
+}
+
+.context-rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.context-message {
+  margin: 8px 0;
+  color: var(--warn);
+}
+
+.notes {
+  border-top: 1px solid var(--border);
+  padding: 6px 12px 10px;
+  max-height: 30%;
+  overflow: auto;
+}
+
+.notes h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.note {
+  margin: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.note > summary {
+  cursor: pointer;
+  padding: 4px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.note-url,
+.note-answer {
+  margin: 0;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.note-button {
+  display: block;
+  margin-top: 8px;
+}

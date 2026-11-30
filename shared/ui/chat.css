@@ -117,3 +117,14 @@
   min-height: 38px;
   max-height: 140px;
 }
+
+.chips {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  overflow-wrap: anywhere;
+}

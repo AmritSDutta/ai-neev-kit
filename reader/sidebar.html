@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="aurora">
+  <head>
+    <meta charset="utf-8" />
+    <title>ai-neev-kit reader</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="dist/theme.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body data-theme="aurora">
+    <div class="reader-app">
+      <header class="reader-bar">
+        <h1>Reader</h1>
+        <button id="open-settings" type="button">Settings</button>
+      </header>
+      <main id="chat" class="reader-chat"></main>
+      <details id="context" class="context">
+        <summary id="context-summary">Page context</summary>
+        <div id="context-body"></div>
+      </details>
+      <section class="notes">
+        <h2>Saved notes</h2>
+        <div id="notes"></div>
+      </section>
+    </div>
+    <script src="dist/sidebar.js"></script>
+  </body>
+</html>

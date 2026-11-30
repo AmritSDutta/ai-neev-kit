@@ -27,7 +27,8 @@ Source: `PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `t
 | `firecrawl.test.mjs`, `tavily.test.mjs`, `tinyfish.test.mjs` | Method, URL, headers, body, parsing, caps, errors, redaction, timeouts |
 | `ui.test.mjs` | Theme, chat, and settings panel against a small fake DOM that throws on `innerHTML` and inline `style`; hostile text, token badge, cards, provider switching, save validation, encrypted keys, connection tests; source and stylesheet rules |
 | `agent.test.mjs` | Agent manifest and pages, the bridge, frame messaging, tab state, tool list and routing, `guardedExecute` (approval, timeout, origin drift, cross-origin, tab switch), the approval bar, the tools accordion |
-| `reader-extract.test.mjs` | Page extraction over a fake DOM |
+| `reader-extract.test.mjs` | Page extraction over a fake DOM: removed elements, container preference, whitespace, headings, the 40,000 cap, selection, no page changes, a self-contained function |
+| `reader.test.mjs` | Reader manifest and pages, prompt and `[p1]` sections, tools (never page tools), decision routing, source chips, notes, store, host permissions, the context panel and notes list |
 | `decision.test.mjs` | One active provider, normalization, readiness |
 | `decision-adapters.test.mjs` | Jev, Gemini, and OpenAI request shapes, fallback, redaction, timeout |
 | `decision-tool.test.mjs` | `builtin_decide` declaration, size limit, routing, budget |

@@ -243,6 +243,18 @@ test("onTrace sees each item and a throwing tracer does not break the chat", () 
   assert.doesNotThrow(() => loud.chat.appendUser("x"));
 });
 
+test("chips are a row of plain-text labels, and an empty list adds nothing", () => {
+  const { chat, q } = chatSetup();
+  assert.equal(chat.appendChips([]), null);
+  assert.equal(chat.appendChips(undefined), null);
+  assert.equal(byClass(q.log, "chips").length, 0);
+  const evil = '<img src=x onerror="alert(1)">';
+  const row = chat.appendChips(["Page: Title", evil, "", 5]);
+  assert.deepEqual(byClass(row, "chip").map((c) => c.textContent), ["Page: Title", evil]);
+  assert.equal(findAll(row, (n) => n.tagName === "IMG").length, 0);
+  assert.equal(byClass(q.log, "chat-empty").length, 0);
+});
+
 /* ---------- settings ---------- */
 
 function memoryStorage(initial = {}) {

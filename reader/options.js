@@ -1,0 +1,44 @@
+// Options page: the shared settings panel with the reader's toggles.
+
+import { mountSettings } from "../shared/ui/settings.js";
+import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
+import { applyTheme } from "../shared/ui/theme.js";
+import { createReaderStore } from "./store.js";
+import { hostPatternsFor } from "./permissions.js";
+
+const store = createReaderStore();
+
+async function requestHostAccess(settings) {
+  const origins = hostPatternsFor(settings);
+  if (!origins.length) return;
+  try {
+    // Chrome asks the user. This runs right after the Save click, so it counts as a user action.
+    await chrome.permissions.request({ origins });
+  } catch {
+    // the user can try again by saving
+  }
+}
+
+mountSettings({
+  container: document.getElementById("root"),
+  store,
+  config: {
+    title: "ai-neev-kit reader settings",
+    legalNotice:
+      "API keys are encrypted on this device and sent only to the provider you select. The reader reads the page you open it on and never changes it. If you use a custom endpoint, Chrome asks for access to that host when you save.",
+    showConnectionTest: true,
+    toggles: [
+      { key: "includeSelection", label: "Include the text I select on the page", default: true },
+      { key: "decisionRouting", label: "Route questions with the decision model", default: false },
+    ],
+    webIntegrations: WEB_INTEGRATIONS,
+    onSaved: (settings) => {
+      applyTheme(document, settings.theme);
+      requestHostAccess(settings);
+    },
+  },
+}).catch((err) => {
+  const p = document.createElement("p");
+  p.textContent = `Could not load settings: ${err?.message || err}`;
+  document.body.append(p);
+});
