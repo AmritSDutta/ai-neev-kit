@@ -15,7 +15,8 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 | 6. Shared UI | Done: `shared/ui/` (theme, chat, settings, stylesheets) |
 | 7. Agent extension | Source done: `agent/`. `agent/dist/` still has to be built and committed (see below). |
 | 8. Reader extension | Source done: `reader/`. `reader/dist/` still has to be built and committed. |
-| 9 to 11 | Not started |
+| 9. Playground | Done: `server.js` and `public/` |
+| 10 to 11 | Not started |
 
 ## Milestone 1 notes
 
@@ -62,6 +63,11 @@ One shared AI library and two Chrome MV3 extensions (`agent` and `reader`). See 
 - The reader is in `reader/`. It has no content scripts. It reads the page you open it on through `activeTab` (click the toolbar icon) and never changes it.
 - Like the agent, `reader/dist/` is not built yet and the extension has never been loaded in Chrome. Run `npm run build`, commit `reader/dist/`, then load `reader/` unpacked.
 - Two additions to the plan's manifest: an `action` key, and `https://jev-ai.org/*`. Custom endpoints use optional host permissions. See `DECISIONS.md`.
+
+## Milestone 9 notes
+
+- `npm start` serves `public/` at `http://127.0.0.1:8000/` with Node's built-in modules only. Open `index.html` for install steps and links to the agent and reader demos.
+- The demo pages have no build step. They were not opened in a browser here, so check them once in Chrome with both extensions loaded.
 
 ## Commands
 

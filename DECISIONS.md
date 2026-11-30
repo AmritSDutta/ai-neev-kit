@@ -133,3 +133,15 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Reader toggles.** `includeSelection` and `decisionRouting` can be changed both in the page context panel and on the options page. Both save immediately to the same settings.
 - **History.** Per tab, at most 30 entries. Switching tabs clears it and the chat.
 - **Not run.** `reader/dist/` is not built, the extension has not been loaded in Chrome, and the milestone checkpoint (task 9.5) was not run: the action grant, selection toggle in a real page, and note persistence need a browser.
+
+## Milestone 9
+
+- **Polyfill and tools.** `public/js/webmcp-polyfill.js` holds both the `document.modelContext` stand-in and the six sample tools, as the docs describe. The tools receive a small `page` object from `agent-demo.js`, so the polyfill file does not touch the page directly. The polyfill installs only if `document.modelContext` is missing.
+- **Tool shape.** The polyfill's `getTools()` returns `{ name, description, inputSchema, annotations, execute }`, which is the shape the shared page runtime reads. Results are plain objects, not MCP `content` arrays. The real WebMCP API may differ; this is the same assumption as in milestone 5.
+- **Annotations.** The read-only tools use `{ readOnlyHint: true, consequentialHint: false }`. The three tools that change the page use `{ readOnlyHint: false, consequentialHint: true }`.
+- **`notifyToolChange()`.** I added this non-standard method to the polyfill so the demo's "HTML in a description" checkbox can announce a change. The description is read on every `getTools()` call.
+- **Markup test.** A checkbox on the agent demo adds `<b>` and `<img onerror>` text to the description of `get_page_info`. It supports check 38 without adding a seventh tool. The page itself never renders that text as HTML.
+- **Server.** `createStaticServer`, `resolveConfig`, and `resolveFile` are exported so tests can use them. The server resolves symlinks and refuses anything that ends up outside `public/`. It sends a Content-Security-Policy and `nosniff`, which the plan does not ask for. An invalid `PORT` stops it with an error rather than falling back to 8000.
+- **Test socket.** `tests/playground.test.mjs` opens the server on `127.0.0.1` with an OS-chosen port. That is loopback only. It is separate from the hermetic end-to-end test planned for milestone 10, which uses no sockets.
+- **Articles.** `reader-demo.html` and `article.html` are invented text. Both include a navigation bar, an aside (reader demo only), and a footer, so extraction can be seen to leave them out.
+- **Not run in a browser.** The pages and scripts were exercised in Node against fake DOMs only. The checkpoint in task 10.5 (the demos working inside the extensions) needs Chrome and the built extensions.
