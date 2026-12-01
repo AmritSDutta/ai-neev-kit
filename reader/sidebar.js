@@ -7,15 +7,16 @@ import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
 import { createTurnGate } from "../shared/ui/turn.js";
+import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
 import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
-import { createNotes, VISIBLE_NOTES } from "./notes.js";
+import { createNotes, NOTES_KEY, NOTES_HASH } from "./notes.js";
 import { renderContextPanel, originLine } from "./context-panel.js";
-import { renderNotes } from "./notes-view.js";
+import { notesButtonLabel } from "./notes-view.js";
 
 const GRANT_MESSAGE = "Click the extension icon to grant page access.";
 const UNREADABLE_MESSAGE = "This kind of page cannot be read by extensions.";
@@ -27,6 +28,7 @@ const $ = (id) => document.getElementById(id);
 async function main() {
   const store = createReaderStore();
   const notes = createNotes({ storage: chrome.storage.local });
+  const optionsTabs = createOptionsTabs({ ext: chrome });
   let settings = await store.loadSettings();
   applyTheme(document, settings.theme);
 
@@ -39,7 +41,8 @@ async function main() {
   const statusLine = $("status");
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
-  const notesHost = $("notes");
+  const notesButton = $("open-notes");
+  notesButton.addEventListener("click", () => optionsTabs.open(NOTES_HASH).catch(() => chrome.runtime.openOptionsPage()));
   // This bar is only for a fetch or scrape the model chose. The reader has no page tools to approve.
   const approval = createApprovalBar({ container: $("approval") });
 
@@ -128,8 +131,9 @@ async function main() {
 
   /* ---------- notes ---------- */
 
+  // The panel shows only the count. The notes themselves are listed, and deleted, at the bottom of the settings page.
   async function showNotes() {
-    renderNotes({ container: notesHost, notes: (await notes.list()).slice(0, VISIBLE_NOTES) });
+    notesButton.textContent = notesButtonLabel(await notes.count());
   }
 
   /* ---------- a chat turn ---------- */
@@ -227,9 +231,12 @@ async function main() {
   }
 
   const win = await chrome.windows.getCurrent();
+  // The options page opens in a tab. Activating it is not a page change, so the conversation stays.
+  const onActivated = filterActivations({ optionsTabs, setTab });
   chrome.tabs.onActivated.addListener(({ tabId: id, windowId }) => {
-    if (windowId === win.id) setTab(id);
+    if (windowId === win.id) onActivated(id);
   });
+  chrome.tabs.onRemoved.addListener((id) => optionsTabs.forget(id));
   chrome.tabs.onUpdated.addListener((id, info) => {
     if (id === tabId && info.status === "complete") refreshSnapshot();
   });
@@ -245,8 +252,12 @@ async function main() {
     themeSelector.sync(next.theme);
     showContext();
   });
+  // Notes saved here or deleted on the settings page: keep the count current.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && NOTES_KEY in changes) showNotes();
+  });
 
-  $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+  $("open-settings").addEventListener("click", () => optionsTabs.open().catch(() => chrome.runtime.openOptionsPage()));
 
   showContext();
   await showNotes();

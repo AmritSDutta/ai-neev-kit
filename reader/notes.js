@@ -3,6 +3,8 @@
 export const NOTES_KEY = "readerNotes";
 export const VISIBLE_NOTES = 10;
 export const MAX_STORED_NOTES = 100;
+/** The section of the settings page that lists the notes. */
+export const NOTES_HASH = "#notes";
 
 const clip = (value, max) => String(value ?? "").slice(0, max);
 
@@ -24,6 +26,27 @@ export function createNotes({ storage, now = () => new Date().toISOString() }) {
   }
 
   return {
+    /** How many notes are stored. */
+    async count() {
+      return (await readAll()).length;
+    },
+    /** Every stored note, newest first. */
+    async listAll() {
+      return (await readAll()).reverse();
+    },
+    /** Deletes the first note saved at `createdAt`. Resolves to true when one was deleted. */
+    async remove(createdAt) {
+      const all = await readAll();
+      const index = all.findIndex((n) => n.createdAt === createdAt);
+      if (index < 0) return false;
+      all.splice(index, 1);
+      await storage.set({ [NOTES_KEY]: all });
+      return true;
+    },
+    /** Deletes every note. */
+    async clear() {
+      await storage.set({ [NOTES_KEY]: [] });
+    },
     /** The 10 most recent notes, newest first. */
     async list() {
       return (await readAll()).slice(-VISIBLE_NOTES).reverse();

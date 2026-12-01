@@ -11,6 +11,7 @@ import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
+import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
 import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
@@ -209,9 +210,13 @@ async function main() {
   }
 
   const win = await chrome.windows.getCurrent();
+  // The options page opens in a tab. Activating it is not a page change, so the conversation stays.
+  const optionsTabs = createOptionsTabs({ ext: chrome });
+  const onActivated = filterActivations({ optionsTabs, setTab });
   chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
-    if (windowId === win.id) setTab(tabId);
+    if (windowId === win.id) onActivated(tabId);
   });
+  chrome.tabs.onRemoved.addListener((tabId) => optionsTabs.forget(tabId));
   chrome.tabs.onUpdated.addListener((tabId, info) => {
     if (tabId === session.tabId && (info.status === "complete" || info.url)) scheduleRefresh(400);
   });
@@ -227,7 +232,7 @@ async function main() {
   });
 
   $("refresh").addEventListener("click", () => refreshTools());
-  $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+  $("open-settings").addEventListener("click", () => optionsTabs.open().catch(() => chrome.runtime.openOptionsPage()));
 
   const [active] = await chrome.tabs.query({ active: true, windowId: win.id });
   setTab(active?.id ?? null);

@@ -360,3 +360,13 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Fix.** Routing asks a `yes_no` question: does the page text contain the information needed to answer the user's message? The state is the message (3,000 characters), the page title and URL, and the page text (20,000 characters, marked untrusted). Yes routes to `page`. No routes to `web`, and the hint tells the chat model to call a web search tool before answering, or to say web search is off rather than answer from memory. `both` is gone.
 - **Related misuse.** In a reported session, routing did not run (no `Routing:` chip). The chat model instead called `builtin_decide` six times as a lookup tool, with a `choice` question and no options, then answered from memory. The tool description now says it cannot look up facts or search the web, and that `choice` needs `options` and `score` needs `tiers`.
 - **Not verified live.** Tests use mocked providers.
+
+## Settings no longer clears the conversation; notes move to the settings page
+
+- **Bug.** In both apps, **Settings** opened the options page in a tab. The side panel follows the active tab, so `onActivated` called `setTab` for the options tab and cleared the chat and history. Going back was another tab change. Saving a setting did not clear anything on its own.
+- **Fix.** `shared/ui/options-tab.js` finds the app's options tab with `runtime.getContexts` (Chrome 116, the apps' minimum, no new permission), focuses it or opens one, and tells the panels which tab it is. `filterActivations` drops activations of that tab and lets only the latest activation reach `setTab`. A real page-tab switch still clears, as documented.
+- **Limit.** An options tab opened outside the panel is recognized only after its page loads.
+- **Not chosen.** A conversation per tab, or settings inside the panel, would also fix it, but both change documented behavior.
+- **Notes.** The reader side panel shows only `Saved notes (N)`, which opens `options.html#notes`. The settings page lists every stored note at the bottom, with **Delete** per note and **Clear all notes** after a confirmation. `reader/notes.js` gains `count`, `listAll`, `remove`, and `clear`.
+- **Spec.** `.kiro/specs/settings-tab-and-notes-fix/`.
+- **Not verified in a browser.** Tests use fakes for `chrome`, storage, and the DOM.

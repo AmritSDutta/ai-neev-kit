@@ -5,6 +5,8 @@ import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
 import { applyTheme } from "../shared/ui/theme.js";
 import { createReaderStore } from "./store.js";
 import { hostPatternsFor } from "./permissions.js";
+import { createNotes, NOTES_KEY } from "./notes.js";
+import { mountNotesSection } from "./notes-section.js";
 
 const store = createReaderStore();
 
@@ -41,4 +43,17 @@ mountSettings({
   const p = document.createElement("p");
   p.textContent = `Could not load settings: ${err?.message || err}`;
   document.body.append(p);
+});
+
+// Saved notes, below the settings. The side panel links here with options.html#notes.
+const notesSection = mountNotesSection({
+  container: document.getElementById("notes"),
+  notes: createNotes({ storage: chrome.storage.local }),
+  confirm: (message) => window.confirm(message),
+});
+notesSection.refresh().then(() => {
+  if (location.hash === "#notes") document.getElementById("notes")?.scrollIntoView?.();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && NOTES_KEY in changes) notesSection.refresh();
 });

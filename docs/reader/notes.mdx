@@ -5,7 +5,7 @@ description: What a saved note holds, how many are kept, where they are stored, 
 
 # Saved notes
 
-Source: `reader/notes.js`, `reader/notes-view.js`, and `reader/sidebar.js`.
+Source: `reader/notes.js`, `reader/notes-view.js`, `reader/notes-section.js`, `reader/options.js`, and `reader/sidebar.js`.
 
 A note is an answer you chose to keep, together with the page it came from.
 
@@ -13,7 +13,7 @@ A note is an answer you chose to keep, together with the page it came from.
 
 1. Ask a question and wait for the answer.
 2. Choose **Save note** under the answer.
-3. The button changes to **Saved**, and the note appears in the **Saved notes** list.
+3. The button changes to **Saved**, and the **Saved notes (N)** count at the bottom of the panel goes up by one.
 
 A failed save shows `Could not save: …` on the button, and you can try again. An empty answer is never saved.
 
@@ -28,15 +28,24 @@ A failed save shows `Could not save: …` on the button, and you can try again. 
 
 Your question is not stored, only the answer.
 
-## The notes list
+## Where to see them
 
-The list below the chat shows the 10 most recent notes, newest first. Each is a collapsed row with the title (or the address, if the title is empty), the save timestamp, and the first 140 characters of the answer. Open a row to see the page address and the full answer. All values are shown as plain text.
+The side panel shows only a **Saved notes (N)** button, where N is the number of stored notes. The count updates when a note is saved or deleted, including from the settings page. Click it to open the reader settings page at its **Saved notes** section (`options.html#notes`). If the settings page is already open, that tab is focused instead of opening another.
+
+The section sits at the bottom of the settings page, below the settings tabs and Save. It lists every stored note, newest first. Each is a collapsed row with the title (or the address, if the title is empty), the save timestamp, and the first 140 characters of the answer. Open a row to see the page address and the full answer. All values are shown as plain text.
 
 An empty list reads `No saved notes yet. Use Save note under an answer.`
 
+## Delete notes
+
+- **Delete** inside a note's row removes that note.
+- **Clear all notes** removes every note after you confirm `Delete all N saved notes? This cannot be undone.` It is disabled when there are no notes.
+
+Deleting takes effect at once and cannot be undone.
+
 ## How many are kept
 
-The reader stores up to 100 notes. Saving the 101st removes the oldest. Only the newest 10 are shown, so the rest are stored but not reachable in the panel.
+The reader stores up to 100 notes. Saving the 101st removes the oldest. All stored notes are shown on the settings page.
 
 ## Where they are stored
 
@@ -48,7 +57,7 @@ Notes are not tied to a tab. They stay when you switch tabs or close the panel. 
 
 ## What is not there
 
-- No export, search, edit, or delete control. The list is a view of the last 10.
+- No export, search, or edit control.
 - No sync between devices.
 - No link back to the exact section of the page that was cited.
 

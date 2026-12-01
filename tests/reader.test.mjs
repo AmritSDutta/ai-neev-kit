@@ -77,7 +77,7 @@ test("reader pages have no inline script, inline style, or remote resource", () 
 });
 
 test("reader sources cannot mutate the page: no page-tool approval, no page tools, no content scripts, no innerHTML", () => {
-  for (const f of ["background", "context-panel", "extract", "notes", "notes-view", "options", "permissions", "prompt", "sidebar", "store", "tools"]) {
+  for (const f of ["background", "context-panel", "extract", "notes", "notes-section", "notes-view", "options", "permissions", "prompt", "sidebar", "store", "tools"]) {
     const text = read(`reader/${f}.js`);
     const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\(/, /new Function/, /document\.write/]) assert.ok(!banned.test(text), `${f}.js matches ${banned}`);
