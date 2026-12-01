@@ -56,7 +56,7 @@ If any step exits non-zero, later steps do not run and the check shows as failed
 ## Documentation changes
 - `README.md`, in "Commands" or just after it: one sentence on CI and the workflow path.
 - `docs/build-and-test.mdx`: a short "Continuous integration" section with the four commands and the workflow path.
-- `DECISIONS.md`: a section "GitHub Actions CI" recording the choices above.
+- `docs/DECISIONS.md`: a section "GitHub Actions CI" recording the choices above.
 
 ## Risks
 - **First run is the real test.** The workflow cannot be run from the authoring sandbox (no GitHub Actions runner, and the npm registry is blocked). The first pull request that contains it will be its first run.

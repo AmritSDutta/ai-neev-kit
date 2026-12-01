@@ -6,7 +6,7 @@
 > detail is genuinely unspecified, choose the simplest option consistent with the
 > constraints and record the choice in `DECISIONS.md`. Run the tests after each milestone.
 
-> **Deliverable:** this file is the repository's root `PLAN.md`, and the single source of
+> **Deliverable:** this file is the repository's `docs/PLAN.md`, and the single source of
 > truth for the build. The final repo is also the Kiroween "Skeleton Crew" submission.
 
 ---
@@ -149,7 +149,10 @@ ai-neev-kit/
   DISCLOSURE.md
   KIRO_USAGE.md
   SUBMISSION.md
-  DECISIONS.md
+  docs/
+    PLAN.md             # this file
+    DECISIONS.md        # choices the plan left open
+    docs.json, *.mdx    # documentation site
 ```
 
 ### How both apps reuse `shared/`

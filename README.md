@@ -8,7 +8,7 @@ One shared AI library and two Chrome extensions built on it.
 | `agent/` | Chrome extension. Finds the tools a web page registers (WebMCP), lets a language model use them, and asks you before any tool changes the page. |
 | `reader/` | Chrome extension. A side panel that answers questions about the page you are reading, with citations, and can search the web. It never changes the page's content, and only overlays a notice bar while it can see the page. |
 
-Both extensions import the same `shared/` code. They differ in permissions, features, and layout. Full requirements are in [`PLAN.md`](PLAN.md). Every choice the plan left open is recorded in [`DECISIONS.md`](DECISIONS.md). The documentation site source is in [`docs/`](docs/).
+Both extensions import the same `shared/` code. They differ in permissions, features, and layout. Full requirements are in [`docs/PLAN.md`](docs/PLAN.md). Every choice the plan left open is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md). The documentation site source is in [`docs/`](docs/).
 
 End-user manuals, with no implementation detail: [`USER_MANUAL_AGENT.md`](USER_MANUAL_AGENT.md) and [`USER_MANUAL_READER.md`](USER_MANUAL_READER.md).
 
@@ -132,9 +132,9 @@ docs/     documentation site source      .kiro/   steering, spec, hooks
 ## Known limits
 
 - The extensions have not been tested in a real Chrome by the author of this change set. The code was exercised with Node tests and fake pages only. Load them and run the steps above before relying on them.
-- Provider request formats follow `PLAN.md`. The Firecrawl and TinyFish response fields and the model IDs could not be checked against live documentation. If a provider has changed its API, record the change in `DECISIONS.md`.
-- The WebMCP API is young, and how a page tool is invoked is an assumption described in `DECISIONS.md`.
-- The reader and agent manifests each add an `action` key that `PLAN.md` does not list, and the reader adds `https://api.typesafe.ai/*` and optional host permissions for custom endpoints. See `DECISIONS.md`.
+- Provider request formats follow `docs/PLAN.md`. The Firecrawl and TinyFish response fields and the model IDs could not be checked against live documentation. If a provider has changed its API, record the change in `docs/DECISIONS.md`.
+- The WebMCP API is young, and how a page tool is invoked is an assumption described in `docs/DECISIONS.md`.
+- The reader and agent manifests each add an `action` key that `docs/PLAN.md` does not list, and the reader adds `https://api.typesafe.ai/*` and optional host permissions for custom endpoints. See `docs/DECISIONS.md`.
 
 ## License
 

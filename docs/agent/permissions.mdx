@@ -42,7 +42,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 
 Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because it must find page tools on any site.
 
-The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `PLAN.md` does not list it, and `DECISIONS.md` records the addition.
+The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `docs/PLAN.md` does not list it, and `docs/DECISIONS.md` records the addition.
 
 ## Content scripts
 

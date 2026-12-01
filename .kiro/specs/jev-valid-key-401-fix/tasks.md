@@ -49,7 +49,7 @@ Tests are plain `node --test` example tests with a mocked `fetch`. No property-t
     - _Requirements: 1.1_
 
   - [x] 4.2 Record the hint (only if 4.1 was done)
-    - Add a short entry to `DECISIONS.md`: no client-side Jev key format rules, trim only, hint added.
+    - Add a short entry to `docs/DECISIONS.md`: no client-side Jev key format rules, trim only, hint added.
     - Update the matching page in `docs/` (for example `docs/settings.mdx`) in the same change, and keep it listed in `docs/docs.json`. Wrap placeholders in backticks.
     - _Requirements: 2.2_
 

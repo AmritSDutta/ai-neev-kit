@@ -44,5 +44,5 @@ If formatting fails for any reason, the reply is shown as the original text. Bot
 
 ### 6. Dependency
 6.1 `markdown-it` SHALL be added with `npm install markdown-it` and bundled into each extension by `esbuild`. No library is loaded at run time from the network.
-6.2 This is the first runtime dependency. `.kiro/steering/project.md` (C3), `README.md`, `DECISIONS.md`, and the docs SHALL be updated to say so.
+6.2 This is the first runtime dependency. `.kiro/steering/project.md` (C3), `README.md`, `docs/DECISIONS.md`, and the docs SHALL be updated to say so.
 6.3 `npm run build`, `npm test`, and `npm run check` SHALL still pass. `npm run package` SHALL include the bundled library.

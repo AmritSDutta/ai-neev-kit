@@ -8,9 +8,9 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - `agent/`: a Chrome extension that discovers WebMCP page tools, chats with a selected LLM, and runs tools only after guarded approval when they change the page.
 - `reader/`: a Chrome extension that chats about the active page and researches the web. It never changes the page.
 
-`PLAN.md` at the repo root is the full source of truth. Criterion IDs such as "11.5" refer to PLAN.md section 11, and IDs such as D1–D6, H1–H4, and W1–W6 refer to the matching PLAN.md sections.
+`docs/PLAN.md` is the full source of truth. Criterion IDs such as "11.5" refer to docs/PLAN.md section 11, and IDs such as D1–D6, H1–H4, and W1–W6 refer to the matching docs/PLAN.md sections.
 
-Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Chrome Web Store submission, browsers other than Chrome, LLM vendors beyond Gemini and OpenAI-compatible endpoints, crawling or browser automation, simultaneous web providers, simultaneous decision providers, and free-text decision models.
+Out of scope (docs/PLAN.md section 12): backends, accounts, telemetry, cloud sync, Chrome Web Store submission, browsers other than Chrome, LLM vendors beyond Gemini and OpenAI-compatible endpoints, crawling or browser automation, simultaneous web providers, simultaneous decision providers, and free-text decision models.
 
 ## Glossary
 
@@ -31,7 +31,7 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 
 1. WHEN a clean clone runs `npm install && npm run build && npm test`, THE repository SHALL complete all three commands successfully. (11.1)
 2. THE `package.json` SHALL declare exactly one dev dependency, `esbuild` (`^0.25.0`), and no runtime dependencies. (C3)
-3. THE `package.json` SHALL set `"type": "module"`, `"license": "MIT"`, `"private": true`, and the scripts `build`, `package`, `test`, `check`, `start`, and `dev` as specified in PLAN.md section 4. (Section 4)
+3. THE `package.json` SHALL set `"type": "module"`, `"license": "MIT"`, `"private": true`, and the scripts `build`, `package`, `test`, `check`, `start`, and `dev` as specified in docs/PLAN.md section 4. (Section 4)
 4. WHEN `npm run build` runs, THE build SHALL bundle each listed entry with esbuild as IIFE, target `chrome116`, no sourcemap, no minify, and write the output to the matching `dist/` folder. (Section 4)
 5. WHEN `npm run build` runs, THE build SHALL copy the theme stylesheet into `agent/dist/` and `reader/dist/`. (Section 4)
 6. IF a manifest references a file that does not exist in `dist/`, THEN `npm run build` SHALL exit with a non-zero code. (Section 4)
@@ -63,7 +63,7 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 
 #### Acceptance Criteria
 
-1. THE settings store SHALL apply the shared defaults and app-specific defaults from PLAN.md section 5.1, fill missing keys with defaults, and ignore unknown keys. (5.1, 9.3)
+1. THE settings store SHALL apply the shared defaults and app-specific defaults from docs/PLAN.md section 5.1, fill missing keys with defaults, and ignore unknown keys. (5.1, 9.3)
 2. WHEN settings are saved, THE store SHALL encrypt every key listed in `SENSITIVE_KEYS` before writing to `chrome.storage.local`. (C6, 20)
 3. WHEN settings are loaded, THE store SHALL decrypt every sensitive key. (5.1)
 4. THE vault SHALL use AES-GCM-256, a random 12-byte IV per value, and a non-extractable key persisted in IndexedDB. IF IndexedDB is unavailable, THEN the vault SHALL use an in-memory key. (C6, 5.2)
@@ -101,8 +101,8 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 6. WHEN `executeWebTool` receives a tool from a provider that is not active, THE function SHALL throw `Error("<Provider> is not the active web search provider.")`. (13)
 7. EVERY built-in tool SHALL have `annotations: { readOnlyHint: true, consequentialHint: false }` and SHALL run without approval. (C7, 5.5)
 8. THE registry SHALL allow at most 10 built-in calls and 60,000 returned characters per user turn. WHEN the limit is exceeded, THE registry SHALL throw `"Built-in web tool budget exceeded for this turn."`. THE app SHALL reset the budget at the start of each user prompt. (5.5)
-9. THE Tavily, Firecrawl (search and scrape), and TinyFish (search and fetch) modules SHALL send the method, URL, headers, and body in PLAN.md section 5.6. Keys SHALL travel only in the documented header. (14)
-10. IF the live Firecrawl API differs from PLAN.md, THEN the implementation SHALL follow the live API and record the change in `DECISIONS.md` and `README.md`. (5.6)
+9. THE Tavily, Firecrawl (search and scrape), and TinyFish (search and fetch) modules SHALL send the method, URL, headers, and body in docs/PLAN.md section 5.6. Keys SHALL travel only in the documented header. (14)
+10. IF the live Firecrawl API differs from docs/PLAN.md, THEN the implementation SHALL follow the live API and record the change in `docs/DECISIONS.md` and `README.md`. (5.6)
 11. WHEN TinyFish fetch returns per-URL failures in `errors[]`, THE module SHALL include them in the result as `errors: [{url, error}]` and SHALL NOT throw. (5.6)
 
 ### Requirement 6: Decision models
@@ -113,9 +113,9 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 
 1. WHEN `decisionProvider` is `none`, THE system SHALL make no decision calls and SHALL NOT declare `builtin_decide`. (D1)
 2. WHEN keys are stored for Jev, Gemini, and OpenAI but `decisionProvider` is `none`, THE system SHALL make no decision calls. (D2)
-3. WHEN Jev is selected, THE adapter SHALL send `POST https://jev-ai.org/api/v1/systemone/` (trailing slash required) with the body mapping in PLAN.md section 5.9. THE adapter SHALL map `yes_no` to `noul`, `choice` to `choice`, and `score` to `score`, and SHALL NOT round a score before thresholding. (D3, 10)
+3. WHEN Jev is selected, THE adapter SHALL send `POST https://jev-ai.org/api/v1/systemone/` (trailing slash required) with the body mapping in docs/PLAN.md section 5.9. THE adapter SHALL map `yes_no` to `noul`, `choice` to `choice`, and `score` to `score`, and SHALL NOT round a score before thresholding. (D3, 10)
 4. WHEN Gemini is selected, THE adapter SHALL set `generationConfig.responseMimeType = "application/json"` and a `responseSchema` for `{ value, confidence, probabilities? }`. (D3)
-5. WHEN OpenAI-compatible is selected, THE adapter SHALL send `response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } }`. IF the endpoint returns HTTP 400, THEN THE adapter SHALL retry once with `{ type: "json_object" }` and a JSON-only instruction, and SHALL record the fallback in `DECISIONS.md`. (D3)
+5. WHEN OpenAI-compatible is selected, THE adapter SHALL send `response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } }`. IF the endpoint returns HTTP 400, THEN THE adapter SHALL retry once with `{ type: "json_object" }` and a JSON-only instruction, and SHALL record the fallback in `docs/DECISIONS.md`. (D3)
 6. ALL three adapters SHALL return the same normalized shape for `yes_no`, `choice`, and `score`. (D3, E2E-3)
 7. ONLY the selected provider SHALL be called. WHEN the selection changes, THE previous provider SHALL NOT be called again. (D4)
 8. `builtin_decide` SHALL be declared only when `decisionReady(settings)` is true AND `decisionAsTool` is true. (D5)
@@ -206,7 +206,7 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 #### Acceptance Criteria
 
 1. THE test suite SHALL use `node --test` only, SHALL mock `fetch`, and SHALL use no live keys. (9)
-2. THE repository SHALL contain the test files listed in PLAN.md section 3 and covering the scopes in PLAN.md section 9 items 1–12. (9)
+2. THE repository SHALL contain the test files listed in docs/PLAN.md section 3 and covering the scopes in docs/PLAN.md section 9 items 1–12. (9)
 3. `tests/hermetic-e2e.test.mjs` SHALL finish in under 5 seconds and SHALL use no network, browser, live key, wall-clock wait, DOM, or snapshot. (9.1, H1)
 4. THE hermetic test SHALL replace `globalThis.fetch` with a route table and SHALL fail the suite on any unmatched URL. (H3)
 5. THE hermetic test SHALL cover E2E-1 through E2E-7 in one run. (H2)
@@ -231,7 +231,7 @@ Out of scope (PLAN.md section 12): backends, accounts, telemetry, cloud sync, Ch
 
 **User Story:** As a user, I want page tools to work in current Chrome, requests to stop on time, and no model-chosen URL to carry my data out without my say, so that I can trust the extensions with real pages.
 
-The finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `DECISIONS.md` under "Review follow-ups".
+The finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `docs/DECISIONS.md` under "Review follow-ups".
 
 #### Acceptance Criteria
 
@@ -246,5 +246,5 @@ The finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `DECISIONS.md` u
 9. THE approval for a model-chosen fetch SHALL offer only Allow once and Deny, SHALL treat no answer within 60 seconds as Deny, SHALL show the full URLs, and a denied call SHALL send no request and SHALL NOT count against the web budget. (S1)
 10. THE reader SHALL show the approval bar only for model-chosen fetch and scrape, and SHALL still declare no page tools, have no content scripts, no `webNavigation`, no `<all_urls>`, and no way to change a page. (S1, 7.1, 34, W6)
 11. THE agent and reader settings notices, `DISCLOSURE.md`, and the README safety section SHALL say that page text, questions, and tool results are sent to the model provider the user selects. (C1)
-12. THE plan, steering file, spec, `DECISIONS.md`, and the affected docs pages SHALL match the behavior in criteria 1 to 11. (docs sync)
-13. THE decisions not to implement B5 and S3, and to defer C2, SHALL be recorded in `DECISIONS.md` with their reasons. (B5, S3, C2)
+12. THE plan, steering file, spec, `docs/DECISIONS.md`, and the affected docs pages SHALL match the behavior in criteria 1 to 11. (docs sync)
+13. THE decisions not to implement B5 and S3, and to defer C2, SHALL be recorded in `docs/DECISIONS.md` with their reasons. (B5, S3, C2)

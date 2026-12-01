@@ -97,7 +97,7 @@ export function packageApps({ root = ROOT, log = console.log } = {}) {
     const appDir = join(root, app);
     const manifestPath = join(appDir, "manifest.json");
     if (!existsSync(manifestPath)) {
-      log(`${app}: no manifest.json yet, skipped (see DECISIONS.md)`);
+      log(`${app}: no manifest.json yet, skipped (see docs/DECISIONS.md)`);
       continue;
     }
     const { version } = JSON.parse(readFileSync(manifestPath, "utf8"));

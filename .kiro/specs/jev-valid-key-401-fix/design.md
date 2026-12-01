@@ -56,7 +56,7 @@ END FUNCTION
 - API keys never appear in URLs, errors or logs. They are replaced by `[redacted]`.
 - Empty or whitespace Jev key means the decision model is not configured and no request is sent.
 - A 200 response with valid `answers.decision` parses as before. The 429/503 single retry, 30 s timeout and `redirect: "error"` stay.
-- Error format `Jev <status> <statusText>: <first 300 chars>` stays. The 300-character cut is kept, because the project error format fixes it (see `PLAN.md` and the project rules).
+- Error format `Jev <status> <statusText>: <first 300 chars>` stays. The 300-character cut is kept, because the project error format fixes it (see `docs/PLAN.md` and the project rules).
 
 **Scope:**
 All inputs where the key already equals its trimmed form and no format check is applied behave the same before and after. This includes:

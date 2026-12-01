@@ -5,7 +5,7 @@ description: The node --test suites and the hermetic end-to-end test that runs w
 
 # Testing
 
-Source: `PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `tests/`.
+Source: `docs/PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `tests/`.
 
 Run the suites with `npm test`. A healthy run on the last full pass reported 351 tests: 350 passing, 1 skipped (the Windows symlink test), 0 failing.
 
@@ -66,7 +66,7 @@ The files `dom-fake.mjs` and `web-helpers.mjs` are helpers shared by the suites.
 
 ## Acceptance checks
 
-The acceptance criteria in `PLAN.md` section 11 are checked by hand against the built apps. They cover things a test cannot see, such as the side panel layout and the approval prompt.
+The acceptance criteria in `docs/PLAN.md` section 11 are checked by hand against the built apps. They cover things a test cannot see, such as the side panel layout and the approval prompt.
 
 ## Next
 

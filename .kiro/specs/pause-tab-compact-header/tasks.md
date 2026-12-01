@@ -29,5 +29,5 @@ Example tests with fakes for storage, `chrome`, and the DOM, run with `node --te
 - [x] 5. Paused notice with Clear chat, in both panels. Tests. _Requirements: 5_
 
 - [x] 6. Docs and checkpoint
-  - [x] 6.1 Both side-panel pages, both user manuals (header icons, Pause, limits), `DECISIONS.md`.
+  - [x] 6.1 Both side-panel pages, both user manuals (header icons, Pause, limits), `docs/DECISIONS.md`.
   - [x] 6.2 `npm test`. Build and `npm run check` need esbuild.

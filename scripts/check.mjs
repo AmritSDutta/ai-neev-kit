@@ -25,7 +25,7 @@ export function check(root = ROOT) {
     const appDir = join(root, app);
     const manifestPath = join(appDir, "manifest.json");
     if (!existsSync(manifestPath)) {
-      notes.push(`${app}: no manifest.json yet, skipped (see DECISIONS.md)`);
+      notes.push(`${app}: no manifest.json yet, skipped (see docs/DECISIONS.md)`);
       continue;
     }
     let manifest;
