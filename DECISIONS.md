@@ -454,3 +454,13 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Safety.** `html: false` (raw HTML is shown as text). Only `http`, `https`, and `mailto` links become links, with `target="_blank"` and `rel="noopener noreferrer"`. Images are never created; the alt text is shown. More than 50 nested elements falls back to the original text.
 - **Original text is kept.** Tracing, the conversation history, and reader notes receive the original Markdown text.
 - **Lockfile.** The authoring sandbox could not reach the npm registry, so `package-lock.json` was not updated. Run `npm install` once and commit the lockfile before `npm ci`.
+
+## GitHub Actions CI
+
+- **Change.** `.github/workflows/ci.yml` runs `npm ci`, `npm run build`, `npm run check`, and `npm test` on pull requests to `main`, on pushes to `main`, and by hand. Spec: `.kiro/specs/github-actions-ci/`.
+- **One job, Ubuntu, Node 22.** The README requires Node 21 or later, and development used Node 22. A matrix can be added later.
+- **Build before test.** E2E-6 and `scripts.test.mjs` need `dist/` and `esbuild`. Without the build step they fail, as they did on a machine where `esbuild` was not installed.
+- **`npm ci`.** It fails when `package-lock.json` does not match `package.json`.
+- **Least privilege.** `permissions: contents: read`, no secrets, `persist-credentials: false`, and `pull_request` (never `pull_request_target`), so a fork's code gets no write access.
+- **Actions.** Only `actions/checkout@v7` and `actions/setup-node@v7`, the latest majors when written (read from the tags on GitHub). Both run on Node 24. Pinning to a commit SHA instead of a major tag would be stricter and can be done later.
+- **Required check.** Blocking a merge on a failed run is a repository setting (Settings, Branches), not part of this change.

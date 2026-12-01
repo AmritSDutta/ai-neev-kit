@@ -105,6 +105,8 @@ Tools from other origins (such as a cross-origin frame) are hidden unless you tu
 | `npm start` | Starts the demo server on `127.0.0.1:8000`. Set `PORT` or `HOST` to change it. |
 | `npm run dev` | Same as `npm start`. |
 
+GitHub Actions runs `npm ci`, `npm run build`, `npm run check`, and `npm test` on every pull request to `main` and on every push to `main`. The workflow is [`.github/workflows/ci.yml`](.github/workflows/ci.yml). To reproduce a failure, run the same four commands locally.
+
 ## How it stays safe
 
 - A tool that changes a page needs your approval every time, unless you chose "Always allow" for that origin in the current tab. The reader has no such tools and cannot change a page.
