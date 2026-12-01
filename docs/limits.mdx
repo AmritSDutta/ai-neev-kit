@@ -1,63 +1,136 @@
 ---
 title: Limits and timeouts
-description: Every size cap, count cap, and timeout in the project, in one table.
+description: Every size cap, count cap, and timeout in the project, in one place, with the constant that sets it.
 ---
 
 # Limits and timeouts
 
-Source: `docs/PLAN.md` sections 2 (C11, C12), 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, and 5.10.
+Source: the constants named in the third column of each table, in `shared/`, `agent/`, and `reader/`. The plan (`docs/PLAN.md` sections 2 (C11, C12) and 5) is the original requirement. Where it differs from the code, this page follows the code. `tests/docs-drift.test.mjs` fails when a value here no longer matches its constant.
+
+A row with no constant comes from a literal in the code, named in the last column.
 
 ## Tool declarations
 
-| Limit | Value |
-| --- | --- |
-| Characters per tool description | 2,000 |
-| Characters per tool schema | 8,000 |
-| Dictionary lookups per message | 10 |
-| Agent: page reads per message (`builtin_read_page`) | 10 |
-| Agent: page tool calls per message | 20 |
-| Tool calls from the model in one step | 16. Later calls get an error response and do not run |
-| Agent: rescans started by a page's tool-change messages | At most one every 1,500 ms per tab |
-| Math calls per message | 10, at most 10 expressions each, 15 s timeout |
-| Agent: page tools | Own budget: 15 tools and 32,000 characters |
-| Built-in tools (page read, dictionary, math, web, and decision), both apps | Own budget: 8 tools and 12,000 characters, separate from page tools |
-| All tools sent to the model | 23 tools and 44,000 characters: the two budgets together |
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Characters per tool description | 2,000 | `TOOL_LIMITS.maxDescriptionChars` |
+| Characters per tool schema | 8,000 | `TOOL_LIMITS.maxSchemaChars` |
+| Agent: page tools, count | 15 | `TOOL_BUDGETS.page.maxTools` |
+| Agent: page tools, total characters | 32,000 | `TOOL_BUDGETS.page.maxTotalChars` |
+| Built-in tools (page read, dictionary, math, web, and decision), both apps, count | 8 | `TOOL_BUDGETS.builtin.maxTools` |
+| Built-in tools, total characters | 12,000 | `TOOL_BUDGETS.builtin.maxTotalChars` |
+| All tools sent to the model | 23 tools and 44,000 characters: the two budgets together | `TOOL_LIMITS` |
+| Characters in a tool name sent to the model | 64 | `MAX_LLM_NAME` |
+
+## Per message
+
+Counted from the moment you send a message until the reply is finished. A new message starts every count again.
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Tool loop steps (model calls) | 8 | `MAX_TOOL_STEPS` |
+| Tool calls the model makes in one step. Later calls get an error response and do not run | 16 | `MAX_TOOL_CALLS_PER_STEP` |
+| Web calls (search, scrape, fetch) | 10 | `WEB_BUDGET.maxCalls` |
+| Characters returned by web calls | 60,000 | `WEB_BUDGET.maxChars` |
+| Decision calls | 10 | `DECISION_BUDGET.maxCalls` |
+| Dictionary lookups | 10 | `DICTIONARY_BUDGET.maxCalls` |
+| Math calls | 10 | `MATH_BUDGET.maxCalls` |
+| Agent: page reads (`builtin_read_page`) | 10 | `PAGE_READ_BUDGET` |
+| Agent: page tool calls | 20 | `PAGE_TOOL_BUDGET` |
 
 ## Tool results
 
-| Limit | Value |
-| --- | --- |
-| Tool result sent back to the LLM | 32,000 characters, marked `[truncated N chars]` |
-| Web result count, default | 5 |
-| Web result count, maximum | 10 (set by `maxWebResults`) |
-| Snippet or content per web result | 2,000 characters |
-| Whole web tool result | 12,000 characters, marked with a truncation suffix |
-| Built-in web tool calls per turn | 10 |
-| Characters returned by built-in web tools per turn | 60,000 |
-| Decision calls per turn | 10 |
-| `builtin_decide` `state` | 20,000 characters |
-| Jev `state` | 100,000 characters |
-| Reader page text | 40,000 characters |
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Tool result sent back to the model, marked `[truncated N chars]` | 32,000 characters | `MAX_TOOL_RESULT_CHARS` |
+| Web results per search, default | 5 | `DEFAULT_MAX_RESULTS` |
+| Web results per search, maximum (set by `maxWebResults`) | 10 | `MAX_RESULTS_LIMIT` |
+| Snippet or content per web result | 2,000 characters | `MAX_FIELD_CHARS` |
+| Whole web tool result | 12,000 characters | `MAX_RESULT_CHARS` |
+| One page read step (`next_offset` continues) | 12,000 characters | `PAGE_READ_CHUNK` |
+| Characters of an error body shown | 300 | `ERROR_BODY_CHARS` |
 
-## Loops
+## Decision models
 
-| Limit | Value |
-| --- | --- |
-| Tool loop steps per chat turn | 8 |
+| Limit | Value | Constant |
+| --- | --- | --- |
+| `state` for any decision provider | 100,000 characters | `MAX_JEV_STATE_CHARS` |
+| `state` through `builtin_decide` | 20,000 characters | `MAX_TOOL_STATE_CHARS` |
+| `instructions` | 2,000 characters | `MAX_INSTRUCTIONS` |
+| Option `value` | 100 characters | `MAX_OPTION_VALUE` |
+| Option `description` | 500 characters | `MAX_OPTION_DESCRIPTION` |
+| Tier label | 200 characters | `MAX_TIER` |
+| Options in a `choice` question | 2 to 24 | literal in `validateQuestion` |
+| Tiers in a `score` question | 2 to 10 | literal in `validateQuestion` |
+| Reader routing: your message | 3,000 characters | `MAX_ROUTING_MESSAGE` |
+| Reader routing: page text | 20,000 characters | `MAX_ROUTING_PAGE_CHARS` |
+
+## Math and dictionary
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Expressions per math call | 10 | `MATH_LIMITS.maxExpressions` |
+| Characters per expression | 500 | `MATH_LIMITS.maxExpression` |
+| Characters per result | 2,000 | `MATH_LIMITS.maxResult` |
+| Precision, in digits | 64 | `MATH_LIMITS.maxPrecision` |
+| Word or phrase to look up, in characters | 64 | `DICTIONARY_LIMITS.maxWord` |
+| Meanings returned (parts of speech) | 6 | `DICTIONARY_LIMITS.maxMeanings` |
+| Definitions per meaning | 3 | `DICTIONARY_LIMITS.maxDefinitions` |
+| Synonyms and antonyms per meaning | 5 | `DICTIONARY_LIMITS.maxRelated` |
+| Characters per definition or example | 500 | `DICTIONARY_LIMITS.maxText` |
+
+## Agent: frames and conversation
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Frames scanned in one tab | 50 | `MAX_FRAMES` |
+| Tools read from one frame | 100 | `MAX_TOOLS_PER_FRAME` |
+| Conversation memory, in entries (two per exchange) | 30 | `MAX_HISTORY_ENTRIES` |
+| Rescans started by a page's tool-change messages | At most one every 1,500 ms per tab | `RESCAN_MIN_GAP_MS` |
+| Wait before a rescan, so a burst becomes one | 300 ms | `RESCAN_DEBOUNCE_MS` |
+
+## Reader: page and notes
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Page text sent | 40,000 characters | `MAX_TEXT` |
+| Selection sent | 10,000 characters | `MAX_SELECTION` |
+| Page characters scanned before the scan stops | 1,000,000 | `MAX_SCAN` |
+| Headings collected | 50 | `MAX_HEADINGS` |
+| Characters per section (`[p1]`, `[p2]`, …) | 1,200 | `SECTION_CHARS` |
+| Conversation memory, in entries (two per exchange) | 30 | `MAX_HISTORY_ENTRIES` |
+| Saved notes. The 101st removes the oldest | 100 | `MAX_STORED_NOTES` |
+
+## Display
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Characters of a tool card shown in the chat | 20,000 | `MAX_CARD_CHARS` |
+| Nested elements in a formatted reply, before the original text is shown | 50 | `MAX_DEPTH` |
+| Characters of the model name in a reply footer | 12 | `FOOTER_LABEL_CHARS` |
+| Characters of a note shown in the notes list | 140 | `PREVIEW_CHARS` |
 
 ## Timeouts
 
-| Operation | Timeout |
-| --- | --- |
-| LLM, web, and decision HTTP calls | 30 seconds, counted from the start of the request until the whole response body has been read |
-| Firecrawl scrape | 60 seconds |
-| WebMCP list | 8 seconds |
-| WebMCP execute | 20 seconds |
-| Approval for a mutating tool | 60 seconds, then denied |
+| Operation | Timeout | Constant |
+| --- | --- | --- |
+| LLM requests, counted from the start until the whole reply has been read | 30 seconds | `http.timeoutMs` |
+| Web search, decision, dictionary, and other requests, counted the same way | 30 seconds | `webHttp.timeoutMs` |
+| Firecrawl scrape | 60 seconds | `SCRAPE_TIMEOUT_MS` |
+| Math requests | 15 seconds | `MATH_LIMITS.timeoutMs` |
+| WebMCP list, from the page | 8 seconds | `LIST_TIMEOUT_MS` |
+| WebMCP execute, from the page | 20 seconds | `EXECUTE_TIMEOUT_MS` |
+| Approval for a mutating tool or a fetch | 60 seconds, then denied | `APPROVAL_TIMEOUT_MS` |
+| Agent: listing the tools of a tab's frames | 10 seconds | `listFrameTools.timeoutMs` |
+| Agent: reading the frames' origins | 3 seconds | `frameOrigins.timeoutMs` |
+| Agent: running a tool in its frame | 25 seconds | `executeInFrame.timeoutMs` |
+| Agent: the background scan for the toolbar badge | 5 seconds | literal in `agent/background.js` |
+| Page banner redraw | Every 4 seconds | `BANNER_RENEW_MS` |
+| Page banner removes itself unless renewed | After 10 seconds | `BANNER_TTL_MS` |
 
 ## Retries
 
-A request that gets HTTP 429 or 503 is retried once after 1,000 milliseconds. No other status is retried.
+A request that gets HTTP 429 or 503 is retried once after 1,000 milliseconds (`retryDelayMs`, in `http` and `webHttp`). No other status is retried. Model requests and web requests refuse redirects.
 
 ## Error format
 

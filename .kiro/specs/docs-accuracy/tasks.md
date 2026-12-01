@@ -2,18 +2,18 @@
 
 Each task is one pull request or part of one. Every task updates `audit.md` for the pages it touches. Documents only, plus the drift test and exporting a constant where the test needs it. If a page and the code disagree and the code looks wrong, write a finding and describe the code as it is.
 
-- [ ] 1. Audit record and drift test
-  - [ ] 1.1 Create `audit.md` with one row per covered document, and the findings D1 to D7 from `design.md`. _Requirements: 1.2_
-  - [ ] 1.2 Write `tests/docs-drift.test.mjs` with the seven checks. Run it first and confirm it fails on the known gaps (D2 limits, D5 README tools, D6 source lines). _Requirements: 8.2, 8.3_
-  - [ ] 1.3 Export the few limit constants the test needs and does not yet get from the code. _Requirement: 9.1_
+- [x] 1. Audit record and drift test
+  - [x] 1.1 Create `audit.md` with one row per covered document, and the findings D1 to D7 from `design.md`. _Requirements: 1.2_
+  - [x] 1.2 Write `tests/docs-drift.test.mjs` with the seven checks. Run it first and confirm it fails on the known gaps (D2 limits, D5 README tools, D6 source lines). _Requirements: 8.2, 8.3_
+  - [x] 1.3 Export the few limit constants the test needs and does not yet get from the code. No export was needed: the test reads the constants from the source files. _Requirement: 9.1_
 
-- [ ] 2. Decision models (the reported page)
-  - [ ] 2.1 Rewrite the Gemini section of `docs/decision-models.mdx` from `shared/decision/gemini.js` and `common.js` (D1). _Requirements: 2.1_
-  - [ ] 2.2 Re-check the Jev and OpenAI sections the same way, and the intro. _Requirement: 2.3_
-  - [ ] 2.3 Make every other mention of the Gemini decision model agree: `docs/settings.mdx`, `docs/agent/settings.mdx`, `docs/reader/settings.mdx`, `docs/troubleshooting.mdx`. _Requirement: 2.2_
+- [x] 2. Decision models (the reported page)
+  - [x] 2.1 Rewrite the Gemini section of `docs/decision-models.mdx` from `shared/decision/gemini.js` and `common.js` (D1). _Requirements: 2.1_
+  - [x] 2.2 Re-check the Jev and OpenAI sections the same way, and the intro. _Requirement: 2.3_
+  - [x] 2.3 Make every other mention of the Gemini decision model agree: `docs/settings.mdx`, `docs/agent/settings.mdx`, `docs/reader/settings.mdx`, `docs/troubleshooting.mdx`. _Requirement: 2.2_
 
-- [ ] 3. Limits (D2)
-  - [ ] 3.1 Add every missing cap and timeout to `docs/limits.mdx`, grouped by area, with where it applies. _Requirement: 3.1_
+- [x] 3. Limits (D2)
+  - [x] 3.1 Add every missing cap and timeout to `docs/limits.mdx`, grouped by area, with where it applies. _Requirement: 3.1_
   - [ ] 3.2 Check every number on other pages against that table. _Requirement: 3.2_
 
 - [ ] 4. Getting started pages: `index`, `quickstart`, `installation`, `build-and-test`, `troubleshooting`. Add a `Source:` line to `index`. _Requirements: 1.3, 4.1_
