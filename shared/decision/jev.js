@@ -1,9 +1,10 @@
-// Jev adapter: POST https://jev-ai.org/api/v1/systemone/
+// Jev adapter: TypeSafe's official System One API, POST https://api.typesafe.ai/v1/systemone.
+// Keys come from console.typesafe.ai. Third-party Jev hosts (for example jev-ai.org) issue their own keys and reject TypeSafe keys.
 
 import { requestJson } from "../web/http.js";
 import { MAX_JEV_STATE_CHARS, validateState } from "./common.js";
 
-export const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
+export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 const LABEL = "Jev";
 
 function mapQuestion(question) {

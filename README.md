@@ -68,7 +68,7 @@ Scrape and fetch accept only public `http` and `https` addresses. Each turn allo
 
 ### Decision model (optional)
 
-A decision model returns a typed answer (yes or no, a choice, or a score), never free text. Choose one of Jev, Gemini, or OpenAI. Gemini and OpenAI reuse the keys from the language model section. OpenAI decisions call its Decisions API (`POST /v1/decisions`, model `gpt-6-luna`). Jev needs its own key from [jev-ai.org](https://jev-ai.org).
+A decision model returns a typed answer (yes or no, a choice, or a score), never free text. Choose one of Jev, Gemini, or OpenAI. Gemini and OpenAI reuse the keys from the language model section. OpenAI decisions call its Decisions API (`POST /v1/decisions`, model `gpt-6-luna`). Jev needs its own key from [console.typesafe.ai](https://console.typesafe.ai) (TypeSafe's console; jev-ai.org is an unofficial host and its keys do not work here).
 
 - **Expose decision model to the LLM as a tool** lets the chat model call `builtin_decide`.
 - In the reader, **Route questions with the decision model** first decides whether the answer is on the page, on the web, or both, and passes that as a hint.
@@ -130,7 +130,7 @@ docs/     documentation site source      .kiro/   steering, spec, hooks
 - The extensions have not been tested in a real Chrome by the author of this change set. The code was exercised with Node tests and fake pages only. Load them and run the steps above before relying on them.
 - Provider request formats follow `PLAN.md`. The Firecrawl and TinyFish response fields and the model IDs could not be checked against live documentation. If a provider has changed its API, record the change in `DECISIONS.md`.
 - The WebMCP API is young, and how a page tool is invoked is an assumption described in `DECISIONS.md`.
-- The reader and agent manifests each add an `action` key that `PLAN.md` does not list, and the reader adds `https://jev-ai.org/*` and optional host permissions for custom endpoints. See `DECISIONS.md`.
+- The reader and agent manifests each add an `action` key that `PLAN.md` does not list, and the reader adds `https://api.typesafe.ai/*` and optional host permissions for custom endpoints. See `DECISIONS.md`.
 
 ## License
 

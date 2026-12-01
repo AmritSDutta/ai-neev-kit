@@ -42,7 +42,7 @@ test("routes to the active provider and returns the normalized result", async ()
   assert.equal(r.provider, "jev");
   assert.equal(r.type, "yes_no");
   assert.equal(r.value, true);
-  assert.equal(mock.calls[0].url, "https://jev-ai.org/api/v1/systemone/");
+  assert.equal(mock.calls[0].url, "https://api.typesafe.ai/v1/systemone");
   assert.equal(mock.calls[0].body.state, "facts");
 });
 

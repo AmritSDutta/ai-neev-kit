@@ -12,7 +12,7 @@
     "https://api.firecrawl.dev/*",
     "https://api.search.tinyfish.ai/*",
     "https://api.fetch.tinyfish.ai/*",
-    "https://jev-ai.org/*"
+    "https://api.typesafe.ai/*"
   ],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "action": { "default_title": "ai-neev-kit reader" },

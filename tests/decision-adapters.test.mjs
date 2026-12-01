@@ -44,7 +44,7 @@ test("Jev yes_no: request mapping to noul, trailing slash, header, model", async
   mock.queue.push(reply({ answers: { decision: { noul: 0.83 } } }));
   const out = await decideWithJev({ settings, state: "facts", question: yesNo });
   const [c] = mock.calls;
-  assert.equal(c.url, "https://jev-ai.org/api/v1/systemone/");
+  assert.equal(c.url, "https://api.typesafe.ai/v1/systemone");
   assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers.Authorization, "Bearer JEV-KEY");
   assert.equal(c.init.headers["Content-Type"], "application/json");

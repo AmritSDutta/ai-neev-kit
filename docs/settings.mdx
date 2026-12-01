@@ -55,7 +55,7 @@ If decryption fails, the vault returns an empty string and logs a warning. The w
 | `webSearchProvider` | `none` |
 | `decisionProvider` | `none` |
 | `jevDecisionModel` | `jev-1.14` |
-| `decisionGeminiModel` | `gemini-decision-1` (the only entry in `GEMINI_DECISION_MODELS`) |
+| `decisionGeminiModel` | `gemini-decision-1` (the only entry in `GEMINI_DECISION_MODELS`). A stored value outside that list reads as the default and cannot be saved. |
 | `decisionOpenaiModel` | `gpt-6-luna` |
 | `decisionAsTool` | `false` |
 | `maxWebResults` | `5` |
@@ -67,7 +67,7 @@ App-specific defaults:
 
 ## Model lists
 
-`GEMINI_DECISION_MODELS` holds `gemini-decision-1`, the model list for the Gemini decision model. A value saved earlier that is not in the list is kept and still shown. `GEMINI_MODELS` holds `gemini-3.8-flash` (default), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, and `gemma-4-26b-a4b-it`. The OpenAI and OpenAI-compatible model fields are free text, so any model ID the endpoint serves works. These IDs were supplied by the maintainer and are not checked against live docs.
+`GEMINI_DECISION_MODELS` holds `gemini-decision-1`, the model list for the Gemini decision model. A chat model saved there earlier, such as `gemini-3.8-flash`, reads as `gemini-decision-1`, so the select shows only the decision models. `GEMINI_MODELS` holds `gemini-3.8-flash` (default), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, and `gemma-4-26b-a4b-it`. The OpenAI and OpenAI-compatible model fields are free text, so any model ID the endpoint serves works. These IDs were supplied by the maintainer and are not checked against live docs.
 
 ## Base URL rule
 
@@ -81,7 +81,7 @@ The three sections are tabs, so only one shows at a time and the page fits witho
 
 1. **Language model.** A provider select (Gemini, OpenAI, or OpenAI-compatible). Only the selected provider's fields are visible: a model, an API key with Show and Hide, and a base URL where the provider needs one. Below them are the app's toggles. The theme is not on this page; it is chosen in the side panel.
 2. **Web search.** One master checkbox, one provider select (None, Tavily, Firecrawl, or TinyFish), and a "Results per search" field (1 to 10). Like the language model section, only the selected provider's key field is shown, with `configured` or `not configured`. The Tavily key is optional: its hint reads "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).", and with an empty key the badge reads `keyless`. Keyless Tavily is used in chat only when **Enable web search tools** is on; the Test button still tests it with the box off. Choosing None shows no key field. Keys entered for the other providers are kept. The Test button tests only the selected provider and is disabled until that provider has a key. Tavily needs no key, so its Test button works with an empty key and runs one keyless search.
-3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI). Jev has a model select (`jev-1.13`, `jev-1.14`, `jev-latest`) and its key, with a hint to paste the full key. The key is sent as entered, trimmed of surrounding whitespace, with no format check, so any prefix works and Jev decides if it is valid. OpenAI decisions (yes/no, choice, and score) call `POST <base URL>/decisions` (the Decisions API), where OpenAI documents `gpt-6-luna` as the only supported model. Gemini and OpenAI show a model field and whether the shared key from the language model section is set. The "Expose decision model to the LLM as a tool" checkbox sits below. The Test button is disabled until the selected provider is ready. The decision test sends the same yes/no question to every provider: "Does a clear sky appear blue to human eyes mostly?"
+3. **Decision model.** One provider select (None, Jev, Gemini, or OpenAI). Jev has a model select (`jev-1.13`, `jev-1.14`, `jev-latest`) and its key, with a hint that the key is a TypeSafe API key from console.typesafe.ai, pasted in full. The key is sent as entered, trimmed of surrounding whitespace, with no format check, so any prefix works and Jev decides if it is valid. OpenAI decisions (yes/no, choice, and score) call `POST <base URL>/decisions` (the Decisions API), where OpenAI documents `gpt-6-luna` as the only supported model. Gemini and OpenAI show a model field and whether the shared key from the language model section is set. The "Expose decision model to the LLM as a tool" checkbox sits below. The Test button is disabled until the selected provider is ready. The decision test sends the same yes/no question to every provider: "Does a clear sky appear blue to human eyes mostly?"
 
 Switching a provider never deletes the other providers' keys. The UI cannot select two providers at once, because each choice is a single select.
 

@@ -16,7 +16,7 @@ async function sentHeader(key) {
   mock.queue.push(reply({ answers: { decision: { noul: 0.9 } } }));
   await decideWithJev({ settings: { jevApiKey: key, jevDecisionModel: "jev-1.14" }, state: "facts", question: yesNo });
   const [c] = mock.calls;
-  assert.equal(c.url, "https://jev-ai.org/api/v1/systemone/");
+  assert.equal(c.url, "https://api.typesafe.ai/v1/systemone");
   assert.equal(c.init.method, "POST");
   return c.init.headers.Authorization;
 }
@@ -66,7 +66,7 @@ test("Test connection (defaultDeps.testDecision) sends one real request carrying
   const result = await defaultDeps.testDecision(jevSettings(oddKey));
   assert.equal(result.ok, true);
   assert.equal(mock.calls.length, 1);
-  assert.equal(mock.calls[0].url, "https://jev-ai.org/api/v1/systemone/");
+  assert.equal(mock.calls[0].url, "https://api.typesafe.ai/v1/systemone");
   assert.equal(mock.calls[0].init.headers.Authorization, `Bearer ${oddKey}`);
 });
 

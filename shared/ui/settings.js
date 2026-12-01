@@ -9,7 +9,7 @@ import { applyTheme } from "./theme.js";
 import { docOf, el, uniqueId } from "./dom.js";
 
 const WEB_NONE = { id: "none", label: "None" };
-const JEV_KEY_HINT = "Paste the full key. A masked key shown on the dashboard will be rejected.";
+const JEV_KEY_HINT = "A TypeSafe API key from console.typesafe.ai. Paste the full key, not the masked one.";
 /** The yes/no question every decision provider gets from Test connection. */
 export const DECISION_TEST_QUESTION = "Does a clear sky appear blue to human eyes mostly?";
 const KEYLESS_HINT = "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).";
