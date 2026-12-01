@@ -86,6 +86,12 @@
   color: var(--danger);
 }
 
+/* A saved key that could not be unlocked, or key storage that is missing. */
+.unlock-notice {
+  margin: 0 0 8px;
+  color: var(--danger);
+}
+
 .status-ok {
   color: var(--ok);
 }

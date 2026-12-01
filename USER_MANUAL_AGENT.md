@@ -346,6 +346,8 @@ For each message you send:
 | The side panel does not open | Pin WebMCP Explorer to the toolbar, then click its icon. |
 | `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
 | **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
+| `Your saved key could not be unlocked. Please enter it again: …` | The stored key cannot be read, for example after the browser cleared its data. Enter the key again and click **Save**. Saving other settings does not erase the old value. |
+| `Secure key storage is not available in this browser profile, so keys cannot be saved.` | The browser blocks the storage that holds the encryption key. Use a normal Chrome profile, reload the settings page, and enter the keys again. |
 | **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
 | `Paused. Resume to see this page's tools.` or `⏸` on the toolbar icon | You paused this tab. Click **▶** at the top right. |
 | The assistant says it cannot read the page | The tab may be paused (click **▶**), or the page blocks extensions (Chrome pages, the Web Store). Reload the page and try again. |

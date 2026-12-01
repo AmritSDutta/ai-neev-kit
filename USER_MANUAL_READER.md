@@ -407,6 +407,8 @@ For each question you ask:
 | The word count is tiny on a page full of text | The text may be in images, or load late. Wait and click **Refresh**. |
 | `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
 | **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
+| `Your saved key could not be unlocked. Please enter it again: …` | The stored key cannot be read, for example after the browser cleared its data. Enter the key again and click **Save**. Saving other settings does not erase the old value. |
+| `Secure key storage is not available in this browser profile, so keys cannot be saved.` | The browser blocks the storage that holds the encryption key. Use a normal Chrome profile, reload the settings page, and enter the keys again. |
 | **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
 | Calls to a custom service fail | You declined Chrome's permission prompt. Click **Save** again and accept it. |
 | The answer ignores your selection | Tick **Include my selection**, select the text first, then ask. |
