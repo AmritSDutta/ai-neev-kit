@@ -84,7 +84,6 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 | Part | What it is |
 | --- | --- |
-| **Orange banner** | One line at the very top, in your theme's warning color. Shown only while the Agent can see this tab, for example `👁 The Agent can see this tab (example.com). …`. Hover over it if the line is cut. No banner means the Agent has no access to the page. |
 | **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what the Agent is doing. |
 | **Refresh tools** | Looks for the page's tools again. |
 | **Settings** | Opens the settings page, or switches to it if it is already open. |
@@ -95,7 +94,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 The number on the toolbar icon is how many tools the current page offers. It is blank when there are none.
 
-The Agent is allowed on every site, so the **orange banner** is how you tell when it is actually connected to the tab you are on. It shows as soon as the page answers the Agent, even if the page offers no tools, and it disappears when you switch tabs or open a page extensions cannot use.
+The Agent is allowed on every site, so a **notice bar at the top of the web page** tells you when it is actually connected to that tab, for example `👁 The Agent can see this tab (example.com). …`. It shows as soon as the page answers the Agent, even if the page offers no tools, and it goes when you switch tabs or open a page extensions cannot use.
 
 ---
 
@@ -266,6 +265,13 @@ For each message you send:
 | Conversation memory | Last 15 exchanges on this tab |
 
 ---
+
+### The notice bar on the page
+
+- It is one line across the top of the page, in your theme's colors with an orange-toned edge.
+- Clicks go through it to the page, but it does cover a thin strip at the top.
+- It disappears a few seconds after access ends or you close the side panel.
+- Only one bar per app. If both apps can see the tab, you see two bars, one above the other.
 
 ## 13. Privacy and safety
 

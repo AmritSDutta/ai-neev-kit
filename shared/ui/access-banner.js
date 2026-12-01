@@ -1,4 +1,4 @@
-// The one-line banner at the top of a side panel that says the app can see the current tab. DOM only, text via textContent.
+// Text for the "this tab is visible" banner that both apps draw at the top of the page (see page-banner.js).
 
 const APPS = {
   reader: {
@@ -27,19 +27,4 @@ export function siteLabel(url) {
 export function accessBannerText({ app, url }) {
   const entry = APPS[app] ?? APPS.reader;
   return `👁 ${entry.name} can see this tab (${siteLabel(url)}). ${entry.detail}`;
-}
-
-/** Shows the banner with `info` (`{ app, url }`), or hides and empties it when `info` is null. */
-export function updateAccessBanner(node, info) {
-  if (!node) return;
-  if (!info) {
-    node.hidden = true;
-    node.textContent = "";
-    node.removeAttribute?.("title");
-    return;
-  }
-  const line = accessBannerText(info);
-  node.textContent = line;
-  node.setAttribute("title", line); // the line is cut with "…" in a narrow panel
-  node.hidden = false;
 }

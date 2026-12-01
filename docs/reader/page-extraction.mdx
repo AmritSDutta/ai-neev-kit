@@ -88,7 +88,7 @@ If the page is unreadable, the model is told that no page content is available a
 
 ## It only reads
 
-`extractPage` does not modify the page. It does not add elements, change styles, or move the selection. A test runs it over a fake page and checks that the page is unchanged.
+`extractPage` does not modify the page. It does not add elements, change styles, or move the selection. A test runs it over a fake page and checks that the page is unchanged. The only thing the reader adds to a page is the access bar (see [The side panel](/reader/side-panel)), drawn by a separate function in its own shadow root.
 
 ## A function with no outside references
 
