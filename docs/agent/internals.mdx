@@ -23,6 +23,14 @@ Source: the files in `agent/`, and `shared/webmcp/`. Read [Concepts](/concepts) 
     <Tree.File name="frames.js" />
     <Tree.File name="tab-session.js" />
     <Tree.File name="tool-list.js" />
+    <Tree.Folder name="tool-check">
+      <Tree.File name="prompt.js" />
+      <Tree.File name="run.js" />
+      <Tree.File name="parse.js" />
+      <Tree.File name="view.js" />
+      <Tree.File name="controller.js" />
+      <Tree.File name="tool-check.css" />
+    </Tree.Folder>
     <Tree.File name="options.html" />
     <Tree.File name="options.js" />
     <Tree.File name="store.js" />
@@ -42,11 +50,12 @@ Source: the files in `agent/`, and `shared/webmcp/`. Read [Concepts](/concepts) 
 | `frames.js` | Side panel and background | Asks every frame for its tools, origin, or to run a tool. |
 | `tab-session.js` | Side panel | Per-tab history, tool list, and allowed origins. |
 | `tool-list.js` | Side panel | The tools list. DOM only. |
+| `tool-check/` | Side panel | The **Check tools** button: the review request (`prompt.js`), running it (`run.js`), reading the reply (`parse.js`), the card (`view.js`), and the button logic (`controller.js`). See [Check tools](/agent/tool-check). |
 
 The approval bar (`shared/ui/approval.js`), the 60-second timeout helper (`shared/approval/ask.js`), and the turn gate (`shared/ui/turn.js`) are shared, because the reader uses them too.
 | `options.js`, `store.js` | Options page | The settings page and the agent's own store. |
 
-Files that decide something (`guard.js`, `tools.js`, `frames.js`, `tab-session.js`, `bridge.js`) never touch `chrome.*`. They receive the Chrome calls as arguments, so the tests run them in Node with fakes. Only `sidebar.js`, `background.js`, and `content.js` call Chrome APIs.
+Files that decide something (`guard.js`, `tools.js`, `frames.js`, `tab-session.js`, `bridge.js`, and everything in `tool-check/`) never touch `chrome.*`. They receive the Chrome calls as arguments, so the tests run them in Node with fakes. Only `sidebar.js`, `background.js`, and `content.js` call Chrome APIs.
 
 ## Three places code runs
 

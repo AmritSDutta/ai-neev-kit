@@ -89,6 +89,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | --- | --- |
 | **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what WebMCP Explorer is doing. |
 | **↻ Refresh tools** | Top right. Looks for the page's tools again. |
+| **🩺 Check tools** | Top right. Asks your language model to review the page's tools and rate them or warn you. Greyed out when there are no tools or the tab is paused. See [Check a site's tools](#check-a-sites-tools). |
 | **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
 | **⏸ Pause** | Top right. Stops WebMCP Explorer seeing this tab until you press **▶**. See [Pausing a tab](#11-pausing-a-tab). |
 | **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
@@ -118,6 +119,27 @@ Expand a tool to see what it does, what input it takes, and a **Run manually** b
 3. Click **Execute**. The result appears below.
 
 A tool you run yourself does not ask for approval, because you chose it.
+
+### Check a site's tools
+
+A site decides how its tools are described, and WebMCP Explorer trusts that. **🩺 Check tools** gives you a second opinion before you rely on them.
+
+1. Wait for **Page tools (N)** to list the tools.
+2. Click **🩺** (top right, next to **↻**). It needs a language model set up in Settings.
+3. A card appears under the tool list. Click **Close** to dismiss it.
+
+The card shows one of two things:
+
+- **A score from 0 to 100 and a label** (Good, Fair, Weak, or Poor), with up to five short suggestions for the site's developers.
+- **Dangerous**, with up to five reasons, each naming the tool and quoting the text that triggered it. This means the model saw signs of risk to you. Do not let the assistant use these tools unless you trust the site, and read each approval closely.
+
+The card also says whether the model read the current WebMCP standard. It can only do that when web search is turned on in Settings. Without it, the model judges from what it already knew.
+
+Things to know:
+
+- It is an AI review. It can be wrong, it does not run the tools, and it cannot prove a site is safe.
+- It sends the list of tools to your AI provider, as chatting does.
+- It is not part of the conversation, and **Clear chat** does not remove it. Switching tabs, a new tool list, or pausing removes it.
 
 ### When the list is empty
 
@@ -313,6 +335,7 @@ For each message you send:
 | Decision model calls | 10 |
 | Page reads | 10 |
 | Page tool calls | 20 |
+| Tools reviewed by **Check tools** | 100 |
 | Tool calls the model asks for at once | 16. The rest are answered with an error and not run |
 | Time to answer an approval | 60 seconds |
 | Conversation memory | Last 15 exchanges on this tab |
@@ -329,7 +352,7 @@ For each message you send:
 ## 14. Privacy and safety
 
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
-- **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, tool results, and the page text whenever the assistant reads the page.
+- **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, tool results, and the page text whenever the assistant reads the page. **Check tools** sends the list of page tools in the same way.
 - **What is sent to the dictionary (dictionaryapi.dev):** only the word being looked up.
 - **What is sent to the calculator (api.mathjs.org):** only the expressions being calculated.
 - **What is sent to your web search provider:** the search terms or web addresses the assistant asks for.

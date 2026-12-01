@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="dist/theme.css" />
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="tool-check/tool-check.css" />
   </head>
   <body data-theme="aurora">
     <div class="agent-app">
@@ -14,6 +15,7 @@
         <p id="status" class="muted" role="status"></p>
         <div class="header-cluster">
           <button id="refresh" type="button" class="icon-button" aria-label="Refresh tools" title="Refresh tools">↻</button>
+          <button id="check-tools" type="button" class="icon-button" aria-label="Check tools" title="No page tools to check" disabled>🩺</button>
           <button id="pause-tab" type="button" class="icon-button" aria-pressed="false" aria-label="Pause" title="Pause">⏸</button>
           <div class="theme-control">
             <label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨</span><span class="visually-hidden">Theme</span></label>
@@ -27,6 +29,7 @@
         <summary id="tools-summary">Page tools</summary>
         <div id="tools"></div>
       </details>
+      <section id="tool-check" class="tool-check" aria-label="Tool check" aria-live="polite" hidden></section>
       <main id="chat" class="agent-chat"></main>
       <div id="approval" class="approval-host" hidden></div>
     </div>

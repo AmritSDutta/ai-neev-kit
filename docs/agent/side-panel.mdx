@@ -13,7 +13,7 @@ Click the WebMCP Explorer toolbar icon to open the panel. (WebMCP Explorer is th
 
 | Area | Contents |
 | --- | --- |
-| Header | The title `WebMCP Explorer`, a status line, and four compact controls in the top right corner: **↻** Refresh tools, **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
+| Header | The title `WebMCP Explorer`, a status line, and five compact controls in the top right corner: **↻** Refresh tools, **🩺** Check tools, **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
 | Paused notice | Under the header, only while this tab is paused. See [Pause this tab](#pause-this-tab). |
 | Tools | A collapsible list headed `Page tools (N)` |
 | Chat | Your messages, replies, tool cards, and a text box |
@@ -22,6 +22,10 @@ Click the WebMCP Explorer toolbar icon to open the panel. (WebMCP Explorer is th
 ## The theme selector
 
 The **🎨** theme selector in the top right corner of the header lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the status line says `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
+
+## Check tools
+
+**🩺** asks your language model to review the page's tools against the current WebMCP standard. It is enabled only while the panel lists at least one tool and the tab is not paused. The result appears as a card between the tool list and the chat, with its own **Close** button. It is not part of the conversation, and **Clear chat** does not remove it. A new tool list, a tab change, or a pause removes it. See [Check tools](/agent/tool-check).
 
 ## Pause this tab
 

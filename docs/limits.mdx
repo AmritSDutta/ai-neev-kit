@@ -79,6 +79,21 @@ Counted from the moment you send a message until the reply is finished. A new me
 | Synonyms and antonyms per meaning | 5 | `DICTIONARY_LIMITS.maxRelated` |
 | Characters per definition or example | 500 | `DICTIONARY_LIMITS.maxText` |
 
+## Agent: Check tools
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Tools reviewed | 100 | `MAX_REVIEWED_TOOLS` |
+| Characters of tool data sent for the review | 60,000 | `MAX_DATA_CHARS` |
+| Suggestions shown | 5 | `MAX_SUGGESTIONS` |
+| Reasons shown for a Dangerous verdict | 5 | `MAX_REASONS` |
+| Characters per suggestion | 110 | `MAX_SUGGESTION_CHARS` |
+| Characters of quoted tool text per reason | 80 | `MAX_QUOTE_CHARS` |
+| Characters of an unreadable reply shown | 1,000 | `MAX_RAW_CHARS` |
+| Characters of page text that count as "read" for a standard page | 500 | `MIN_READ_CHARS` |
+
+The review also uses the existing 8 model steps, the web budget, and the 30-second request timeout.
+
 ## Agent: frames and conversation
 
 | Limit | Value | Constant |
