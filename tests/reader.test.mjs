@@ -8,7 +8,7 @@ import {
 import { createNotes, NOTES_KEY, VISIBLE_NOTES, MAX_STORED_NOTES } from "../reader/notes.js";
 import { createReaderStore, READER_DEFAULTS } from "../reader/store.js";
 import { hostPatternsFor } from "../reader/permissions.js";
-import { renderContextPanel } from "../reader/context-panel.js";
+import { renderContextPanel, originLine } from "../reader/context-panel.js";
 import { renderNotes } from "../reader/notes-view.js";
 import { createVault } from "../shared/data/crypto.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
@@ -87,6 +87,16 @@ test("reader sources cannot mutate the page: no page-tool approval, no page tool
     assert.ok(!/from "\.\.\/agent\//.test(code), `${f}.js imports from the agent`);
   }
   assert.match(read("reader/sidebar.js"), /executeScript\(\{ target: \{ tabId: id \}, func: extractPage/);
+});
+
+test("the header status line shows the tab origin, or unknown without one", () => {
+  assert.equal(originLine({ url: "https://developers.cloudflare.com/workers/get-started/?a=1#x" }), "Tab origin: https://developers.cloudflare.com");
+  assert.equal(originLine({ url: "file:///C:/notes/page.html" }), "Tab origin unknown.");
+  assert.equal(originLine({ url: "not a url" }), "Tab origin unknown.");
+  assert.equal(originLine({}), "Tab origin unknown.");
+  assert.equal(originLine(null), "Tab origin unknown.");
+  assert.match(read("reader/sidebar.html"), /<h1>Reader<\/h1>\s*<p id="status" class="muted" role="status"><\/p>/);
+  assert.match(read("reader/sidebar.js"), /statusLine\.textContent = originLine\(snapshot\)/);
 });
 
 test("S1: the reader's approval bar is only for a fetch the model chose", () => {

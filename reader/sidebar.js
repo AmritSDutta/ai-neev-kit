@@ -14,7 +14,7 @@ import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
 import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
 import { createNotes, VISIBLE_NOTES } from "./notes.js";
-import { renderContextPanel } from "./context-panel.js";
+import { renderContextPanel, originLine } from "./context-panel.js";
 import { renderNotes } from "./notes-view.js";
 
 const GRANT_MESSAGE = "Click the extension icon to grant page access.";
@@ -36,6 +36,7 @@ async function main() {
   let snapshotMessage = "Looking at the page…";
   let history = [];
 
+  const statusLine = $("status");
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
   const notesHost = $("notes");
@@ -73,6 +74,7 @@ async function main() {
   /* ---------- page snapshot ---------- */
 
   function showContext() {
+    statusLine.textContent = originLine(snapshot);
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
       : snapshotMessage ? `Page context: ${snapshotMessage}` : "Page context";

@@ -15,6 +15,17 @@ function checkbox(doc, labelText, checked, onChange) {
   return wrap;
 }
 
+/** The header's status line: the page's origin from the snapshot, or "unknown" when there is none. */
+export function originLine(snapshot) {
+  try {
+    const origin = new URL(snapshot.url).origin;
+    if (origin && origin !== "null") return `Tab origin: ${origin}`;
+  } catch {
+    // no snapshot, no URL, or an invalid URL
+  }
+  return "Tab origin unknown.";
+}
+
 /**
  * @param {object} options
  * @param {HTMLElement} options.container

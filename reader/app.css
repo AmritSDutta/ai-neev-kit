@@ -10,6 +10,7 @@
 .reader-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
@@ -18,6 +19,14 @@
 .reader-bar h1 {
   margin: 0;
   font-size: 16px;
+}
+
+/* The tab origin goes on its own row under the title and the controls. */
+.reader-bar #status {
+  flex-basis: 100%;
+  order: 1;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
 }
 
 /* The theme selector and Settings button sit together at the top right. */
