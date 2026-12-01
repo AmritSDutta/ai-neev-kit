@@ -1,8 +1,9 @@
 // Jev adapter: TypeSafe's official System One API, POST https://api.typesafe.ai/v1/systemone.
+// Confirmed against TypeSafe's JavaScript SDK v0.7.0 (DEFAULT_BASE_URL, "/v1/systemone", Bearer auth).
 // Keys come from console.typesafe.ai. Third-party Jev hosts (for example jev-ai.org) issue their own keys and reject TypeSafe keys.
 
 import { requestJson } from "../web/http.js";
-import { MAX_JEV_STATE_CHARS, validateState } from "./common.js";
+import { MAX_JEV_STATE_CHARS, legendFor, validateState } from "./common.js";
 
 export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 const LABEL = "Jev";
@@ -38,13 +39,12 @@ function parseAnswer(question, answer) {
       if (Object.keys(probs).length) out.probabilities = probs;
     }
   } else {
-    if (!isNumber(answer.score)) throw bad('"score" must be a number.');
-    out.value = answer.score; // decimal expected value, never rounded
-    if (answer.legend && typeof answer.legend === "object" && !Array.isArray(answer.legend)) {
-      const legend = {};
-      for (const [k, v] of Object.entries(answer.legend)) if (typeof v === "string") legend[k] = v;
-      if (Object.keys(legend).length) out.legend = legend;
-    }
+    // TypeSafe indexes score levels from 0 (SDK types: "descriptions indexed by score from zero").
+    // This app counts tiers from 1, so tier = score + 1. The decimal expected value is never rounded.
+    const top = question.tiers.length - 1;
+    if (!isNumber(answer.score) || answer.score < 0 || answer.score > top) throw bad(`"score" must be a number from 0 to ${top}.`);
+    out.value = answer.score + 1;
+    out.legend = legendFor(question);
   }
   if (isNumber(answer.confidence)) out.confidence = answer.confidence;
   return out;
