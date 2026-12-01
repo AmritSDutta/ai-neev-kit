@@ -2,7 +2,7 @@
 
 const APPS = {
   reader: {
-    name: "The Reader",
+    name: "Site Reader Assistant",
     detail: "Its text is sent to your AI provider each time you ask.",
   },
   agent: {
