@@ -159,7 +159,7 @@ A chip says what the model *had*, not what it *used*. The citations show what it
 
 **Tool cards.** When the Reader searches the web, a card shows the search and its results. Click it to expand.
 
-**Model and tokens.** Each answer ends with a small line showing who answered and what it cost, for example `✨ Gemini  gemini-3.8-flash  1,234 tokens (1,000 in / 234 out)`. A `💾 … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
+**Model and tokens.** Each answer ends with a small line showing who answered and what it cost, for example `✨ Gemini  gemini-3.8-flash  1,234 tokens (1,000 in / 234 out)`. Long provider or model names are cut short; hover over them to see the full name. A green `♻️ … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
 
 ---
 

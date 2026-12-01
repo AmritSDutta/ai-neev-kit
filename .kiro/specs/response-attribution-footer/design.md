@@ -16,7 +16,7 @@ div.msg.msg-assistant
       span.provider-chip    "✨ Gemini"
       span.model-pill       "gemini-3.8-flash"
       span.token-summary    "1,234 tokens (1,000 in / 234 out)"
-      span.cached-pill      "💾 800 cached"   (only when > 0)
+      span.cached-pill      "♻️ 800 cached"   (only when > 0)
     button.msg-star         ☆ / ★, aria-pressed, aria-label, pushed right with margin-left: auto
 ```
 
@@ -26,7 +26,8 @@ div.msg.msg-assistant
 
 ## CSS (`shared/ui/chat.css`)
 - `.msg-footer`: one flex row, top border `1px solid var(--border)` (only when the attribution is present), small muted text. The attribution wraps inside its own span; the star stays at the right end of the row.
-- `.model-pill`: bordered pill. `.cached-pill`: accent border and text.
+- `.model-pill`: bordered pill. `.cached-pill`: green border and text (`--ok`), icon ♻️.
+- Provider name and model ID are cut to `FOOTER_LABEL_CHARS` (12) code points with `…`; both carry `title="<provider> · <model>"`.
 - `.msg-star`: borderless, `opacity: 0`; visible on `.msg-assistant:hover`, `:focus-within`, and when `.is-saved`. `@media (hover: none)` keeps it visible on touch screens.
 - `.msg-highlighted`: accent left border (agent).
 

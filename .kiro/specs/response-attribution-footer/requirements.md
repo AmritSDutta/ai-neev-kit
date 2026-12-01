@@ -15,6 +15,7 @@ Today each reply shows one badge such as `15 total · 10 in · 5 out · – cach
 ### 2. Provider and model chip
 2.1 The footer SHALL start with the provider's icon and display name: `✨ Gemini`, `⚡ OpenAI`, or `🤖 OpenAI-compatible`. Any other or unknown provider SHALL use the fallback icon `🤖`.
 2.2 Next to it, the footer SHALL show the model ID in a bordered pill.
+2.4 The provider name and the model ID SHALL each show at most their first 12 characters, followed by `…` when cut. Hovering either SHALL show the full provider name and model ID.
 2.3 The model ID SHALL be the one the provider reports in its response when present, else the configured model.
 
 ### 3. Token breakdown
@@ -22,7 +23,7 @@ Today each reply shows one badge such as `15 total · 10 in · 5 out · – cach
 3.2 Numbers SHALL use the browser's locale separators (for example `12,345`).
 
 ### 4. Cached tokens pill
-4.1 WHEN cached tokens are greater than zero THEN the footer SHALL show an accented pill `💾 {cached} cached`, with locale separators.
+4.1 WHEN cached tokens are greater than zero THEN the footer SHALL show a green pill `♻️ {cached} cached` (the theme's success color), with locale separators.
 4.2 WHEN cached tokens are zero or not reported THEN no cached pill SHALL be shown.
 
 ### 5. Star note toggle

@@ -25,6 +25,16 @@ function setClass(node, name, on) {
   node.className = names.join(" ");
 }
 
+/** Footer labels longer than this are cut, with the full text on hover. */
+export const FOOTER_LABEL_CHARS = 12;
+export const CACHED_ICON = "♻️";
+
+/** The first `max` characters (by code point, so an emoji is never split), plus "…" when cut. */
+export function shorten(text, max = FOOTER_LABEL_CHARS) {
+  const chars = [...String(text ?? "")];
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : chars.join("");
+}
+
 const isCount = (n) => typeof n === "number" && Number.isFinite(n);
 const formatCount = (n) => (isCount(n) ? n.toLocaleString() : "0");
 
@@ -106,15 +116,23 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     const hasModel = typeof model === "string" && model.trim() !== "";
     if (!hasUsage && !hasModel) return null;
     const box = el(doc, "span", "msg-attribution");
+    // Provider and model are cut to 12 characters each. Hovering either shows both in full.
+    const { icon, name } = providerDisplay(provider);
+    const full = hasModel ? `${name} · ${model.trim()}` : name;
     if (provider || hasModel) {
-      const { icon, name } = providerDisplay(provider);
-      box.append(el(doc, "span", "provider-chip", `${icon} ${name}`));
+      const chip = el(doc, "span", "provider-chip", `${icon} ${shorten(name)}`);
+      chip.setAttribute("title", full);
+      box.append(chip);
     }
-    if (hasModel) box.append(el(doc, "span", "model-pill", model.trim()));
+    if (hasModel) {
+      const pill = el(doc, "span", "model-pill", shorten(model.trim()));
+      pill.setAttribute("title", full);
+      box.append(pill);
+    }
     if (hasUsage) {
       const total = isCount(usage.totalTokens) ? usage.totalTokens : (usage.promptTokens || 0) + (usage.completionTokens || 0);
       box.append(el(doc, "span", "token-summary", `${formatCount(total)} tokens (${formatCount(usage.promptTokens)} in / ${formatCount(usage.completionTokens)} out)`));
-      if (isCount(usage.cachedTokens) && usage.cachedTokens > 0) box.append(el(doc, "span", "cached-pill", `💾 ${formatCount(usage.cachedTokens)} cached`));
+      if (isCount(usage.cachedTokens) && usage.cachedTokens > 0) box.append(el(doc, "span", "cached-pill", `${CACHED_ICON} ${formatCount(usage.cachedTokens)} cached`));
     }
     return box;
   }

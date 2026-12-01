@@ -226,16 +226,30 @@ test("the attribution footer shows provider, model pill, locale token summary, a
   assert.equal(byClass(footer, "provider-chip")[0].textContent, "✨ Gemini");
   assert.equal(byClass(footer, "model-pill")[0].textContent, "gemini-3.8-flash");
   assert.equal(byClass(footer, "token-summary")[0].textContent, `${n(12345)} tokens (${n(12000)} in / ${n(345)} out)`);
-  assert.equal(byClass(footer, "cached-pill")[0].textContent, `💾 ${n(8000)} cached`);
+  assert.equal(byClass(footer, "cached-pill")[0].textContent, `♻️ ${n(8000)} cached`);
   assert.equal(byClass(q.log, "token-badge").length, 0, "the old badge is gone");
 });
 
 test("provider names: Gemini, OpenAI, OpenAI-compatible, and the robot fallback", () => {
   const { chat, q } = chatSetup();
-  for (const [id, label] of [["gemini", "✨ Gemini"], ["openai", "⚡ OpenAI"], ["custom", "🤖 OpenAI-compatible"], ["mystery", "🤖 mystery"], [undefined, "🤖 Model"]]) {
+  for (const [id, label] of [["gemini", "✨ Gemini"], ["openai", "⚡ OpenAI"], ["custom", "🤖 OpenAI-compa…"], ["mystery", "🤖 mystery"], [undefined, "🤖 Model"]]) {
     chat.appendAssistant("x", undefined, { provider: id, model: "m" });
     assert.equal(byClass(q.log, "provider-chip").at(-1).textContent, label);
   }
+});
+
+test("provider and model are cut to 12 characters, with both in full on hover", () => {
+  const { chat, q } = chatSetup();
+  chat.appendAssistant("x", { totalTokens: 1 }, { provider: "custom", model: "meta-llama/Llama-3.3-70B-Instruct" });
+  const chip = byClass(q.log, "provider-chip")[0];
+  const pill = byClass(q.log, "model-pill")[0];
+  assert.equal(chip.textContent, "🤖 OpenAI-compa…");
+  assert.equal(pill.textContent, "meta-llama/L…");
+  assert.equal(chip.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
+  assert.equal(pill.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
+  chat.appendAssistant("y", { totalTokens: 1 }, { provider: "gemini", model: "gemini-3.8" });
+  assert.equal(byClass(q.log, "model-pill")[1].textContent, "gemini-3.8", "12 characters or fewer: unchanged");
+  assert.equal(byClass(q.log, "provider-chip")[1].textContent, "✨ Gemini");
 });
 
 test("no cached pill at zero or when not reported; no footer without model, usage, or star", () => {

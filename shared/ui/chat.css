@@ -92,9 +92,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Cached tokens are cheaper, so the pill is green (each theme's --ok). */
 .cached-pill {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.provider-chip,
+.model-pill {
+  white-space: nowrap;
+  cursor: default;
 }
 
 .msg-star {
