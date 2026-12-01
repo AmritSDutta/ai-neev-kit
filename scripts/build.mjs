@@ -23,6 +23,8 @@ export function manifestRefs(manifest) {
   add(manifest.side_panel?.default_path);
   add(manifest.options_ui?.page);
   add(manifest.action?.default_popup);
+  for (const p of Object.values(manifest.icons ?? {})) add(p);
+  for (const p of Object.values(manifest.action?.default_icon ?? {})) add(p);
   for (const cs of manifest.content_scripts ?? []) {
     for (const p of cs.js ?? []) add(p);
     for (const p of cs.css ?? []) add(p);

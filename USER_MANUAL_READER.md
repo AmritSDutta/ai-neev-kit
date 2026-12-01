@@ -54,7 +54,7 @@ Optional:
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the **reader** folder, the one that contains `manifest.json`.
-5. Pin the Reader to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit reader**.
+5. Pin the Reader to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit reader**. Its icon is an orange tile with an open book and an "R".
 
 The Reader does not ask to read all your websites. It can see a page only after you click its icon on that page.
 

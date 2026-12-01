@@ -399,3 +399,12 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **On pause.** The running reply is cancelled, open approvals are denied, the page banner is removed, and a notice offers **Clear chat**, because pause works going forward only.
 - **Not done.** A timed pause was discussed and left out until chosen.
 - **Spec.** `.kiro/specs/pause-tab-compact-header/`.
+
+## App icons
+
+- **Change.** Both apps had no icons, so Chrome showed its puzzle piece. Each app now ships 16, 24, 32, 48, and 128 px PNGs in `<app>/icons/`, listed under `icons` (16, 32, 48, 128) and `action.default_icon` (16, 24, 32). Reader: the orange tile with an open book and "R". Agent: the white tile with a robot head. Mapped from the supplied file names, `reader.png` and `agent.png`.
+- **128 px.** A 96 px tile with 16 px of transparent padding, per Chrome's icon guidance. Smaller sizes use the full tile, because padding would make them too small to read.
+- **Generation.** `scripts/icons.py` (`npm run icons`), Python standard library only, since no image package can be installed in the build sandbox. It crops to the rounded tile, makes the background and shadow transparent with an anti-aliased rounded mask, and box-filters with premultiplied alpha. The outputs are committed.
+- **Tile detection.** A color threshold fails on the agent's white tile, which is barely brighter than the background. The strongest edge on the center lines finds the left, right, and top; the bottom is set to make the tile square.
+- **Build.** `manifestRefs` now includes `icons` and `action.default_icon`, so a missing icon fails `npm run build`. `npm run package` already zips the whole app folder.
+- **Small sizes.** The robot's gear eye and the book outline are soft at 16 px. Both stay recognizable; a simplified 16 px variant can be added if needed.

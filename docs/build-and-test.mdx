@@ -7,6 +7,12 @@ description: The npm scripts for building, testing, checking, and packaging the 
 
 Source: `PLAN.md` sections 4 and 9, and `DECISIONS.md`. The scripts are in `package.json` and `scripts/`. `npm install` needs network access to fetch `esbuild`.
 
+## App icons
+
+Each app ships PNG icons at 16, 24, 32, 48, and 128 px in `<app>/icons/`. The manifests list 16, 32, 48, and 128 under `icons` and 16, 24, and 32 under `action.default_icon`. The 128 px icon is a 96 px tile centered with 16 px of transparent padding, as Chrome recommends. The smaller sizes use the full tile.
+
+They are generated from the artwork in `assets/icons/source/` (`reader.png`, `agent.png`) by `npm run icons`, which runs `scripts/icons.py`. The script uses the Python 3 standard library only. It finds the rounded tile, makes everything outside it transparent, and box-filters it down to each size. The generated files are committed, so a normal build does not need Python. `npm run build` fails if a manifest names an icon that is missing.
+
 ## Before you run anything
 
 - **Node.js 21 or later.** `npm test` runs `node --test "tests/**/*.test.mjs"`. Node expands that glob from version 21. The form in `PLAN.md`, `node --test tests/`, fails on Node 22. Development used Node 22.18.

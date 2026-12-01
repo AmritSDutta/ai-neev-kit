@@ -53,7 +53,7 @@ Optional:
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the **agent** folder, the one that contains `manifest.json`.
-5. Pin the Agent to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit agent**.
+5. Pin the Agent to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit agent**. Its icon is a white tile with a robot head.
 
 Chrome warns that the Agent can "read and change all your data on all websites". It needs this to find tools on whatever page you open. It does not read your browsing history and changes a page only through that page's own tools, with your approval.
 

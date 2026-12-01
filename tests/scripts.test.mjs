@@ -22,10 +22,12 @@ const MANIFEST = {
   background: { service_worker: "dist/background.js" },
   side_panel: { default_path: "sidebar.html" },
   content_scripts: [{ matches: ["<all_urls>"], js: ["dist/content.js"] }],
+  icons: { 16: "icons/icon-16.png", 128: "icons/icon-128.png" },
+  action: { default_icon: { 16: "icons/icon-16.png", 24: "icons/icon-24.png" } },
 };
 
 test("manifestRefs lists every referenced path", () => {
-  assert.deepEqual(manifestRefs(MANIFEST).sort(), ["dist/background.js", "dist/content.js", "sidebar.html"]);
+  assert.deepEqual(manifestRefs(MANIFEST).sort(), ["dist/background.js", "dist/content.js", "icons/icon-128.png", "icons/icon-16.png", "icons/icon-24.png", "sidebar.html"]);
 });
 
 test("missingRefs reports dist files that do not exist, including HTML script tags", () => {
