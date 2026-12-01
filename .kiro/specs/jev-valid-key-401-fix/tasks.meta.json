@@ -1,0 +1,106 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802393
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102806715
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102848601
+      }
+    ],
+    "2. Write preservation tests (BEFORE implementing fix)": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802410
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102851417
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102957427
+      }
+    ],
+    "3.1 Trim the key in `decideWithJev`": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802414
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102959802
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102988706
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802417
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102991052
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796103785275
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802419
+      },
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796103787717
+      }
+    ],
+    "4.1 Add the hint in `shared/ui/settings.js`": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802420
+      }
+    ],
+    "4.2 Record the hint (only if 4.1 was done)": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802421
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "3dcb7c4a-66dc-46dc-bd0a-52b1f7269aeb",
+        "chatSessionId": "sess_c44afdc3-fc38-47aa-9157-a6cd3f42981c",
+        "timestamp": 1796102802423
+      }
+    ]
+  }
+}

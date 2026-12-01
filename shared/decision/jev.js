@@ -50,7 +50,8 @@ function parseAnswer(question, answer) {
 }
 
 export async function decideWithJev({ settings, state, question }) {
-  const key = settings.jevApiKey;
+  // Key formats change; the server decides validity. No format, prefix or length check.
+  const key = String(settings.jevApiKey ?? "").trim();
   validateState(state, MAX_JEV_STATE_CHARS);
   const model = settings.jevDecisionModel;
   const data = await requestJson({
