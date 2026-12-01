@@ -149,6 +149,8 @@ Good questions:
 
 If the answer is not on the page or in the search results, the Reader is told to say so rather than guess.
 
+**Formatted text.** Answers are shown as formatted text. Headings, bold and italic, lists, code, tables, and links look as the writer meant, instead of showing symbols such as `#` and `**`. Only web links (`http`, `https`) and email links are clickable, and they open in a new tab. Images are not loaded: you see their description instead. If an answer cannot be formatted, you see its original text.
+
 **Source chips.** Small labels above each answer:
 
 | Chip | Meaning |
@@ -258,7 +260,7 @@ A note is an answer you want to keep, with the page's title and address.
 
 ### Save a note
 
-Hover over the answer and click the star (☆) at the right end of its model and token line. It fills in (★), and the **📝** count at the top right goes up. Click the star again to delete that note.
+Hover over the answer and click the star (☆) at the right end of its model and token line. It fills in (★), and the **📝** count at the top right goes up. Click the star again to delete that note. A saved note keeps the answer's original text, so the notes list on the settings page shows symbols such as `#` and `**` instead of formatting.
 
 ### See your notes
 
