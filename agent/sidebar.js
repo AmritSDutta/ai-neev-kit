@@ -6,6 +6,7 @@ import { applyTheme, mountThemeSelector } from "../shared/ui/theme.js";
 import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget } from "../shared/web/registry.js";
 import { resetDecisionToolBudget } from "../shared/decision/index.js";
+import { resetDictionaryToolBudget } from "../shared/dictionary/index.js";
 import { createAgentStore } from "./store.js";
 import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
@@ -186,6 +187,7 @@ async function main() {
     const turn = gate.begin();
     resetWebToolBudget();
     resetDecisionToolBudget();
+    resetDictionaryToolBudget();
 
     // The guard is built for this turn, so every call is pinned to the tab the turn started in.
     const guard = createGuard({

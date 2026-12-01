@@ -416,3 +416,13 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Privacy change.** The agent now sends page text to the AI provider when the model reads the page. The page banner says so ("It can read this page and use its tools, with your approval for changes."), and Pause stops it.
 - **Header.** Agent: **↻** Refresh tools joins the cluster, `[↻] [⏸] [🎨] [⚙]`, and the second header row is gone. Reader: **📝 N** saved notes joins the cluster, `[📝 N] [⏸] [🎨] [⚙]`, with `Saved notes (N)` as its tooltip and accessible name, and the bottom notes bar is gone.
 - **Spec.** `.kiro/specs/webmcp-explorer-page-read-header-icons/`.
+
+## Dictionary tool: builtin_define_word
+
+- **Change.** A shared tool, `shared/dictionary/index.js`, looks up English words with the Free Dictionary API (`GET https://api.dictionaryapi.dev/api/v2/entries/en/<word>`, no key). Both apps offer it on every turn, read-only, with no setting.
+- **Trimmed for the model.** Only `word`, `phonetic`, up to 6 `meanings` (part of speech, up to 3 definitions with examples, up to 5 synonyms and antonyms, no empty lists), `source`, and `license`. Audio and per-sound licenses are dropped. Text is capped at 500 characters. The sample `hello` answer shrinks to under half its size.
+- **Fallback.** A 404, an answer with no meanings, or a failed request returns an error naming the active web search tool (`Use builtin_tavily_search to look up its meaning instead.`), or, with web search off, telling the model to say the word was not found. Both prompts repeat the rule.
+- **Limits.** 10 lookups per message, shared HTTP helper (30 s, one retry on 429/503, no redirects). Input: 1 to 64 letters, spaces, hyphens, apostrophes.
+- **Permissions.** Reader: new host `https://api.dictionaryapi.dev/*`; Chrome may ask the user to approve it on update. Agent: none (`<all_urls>`).
+- **Budget.** With page read, dictionary, a two-tool web provider, and the decision tool, the agent's built-ins are 5 tools and about 3,500 characters, within the 5-tool, 8,000-character reserve.
+- **Spec.** `.kiro/specs/dictionary-tool/`.

@@ -176,6 +176,14 @@ The answer cites your selection as `[selection]`. Select the text **before** you
 
 ---
 
+### Word meanings
+
+Ask "What does *serendipity* mean?" and the assistant looks the word up in a free online dictionary (dictionaryapi.dev). You get its pronunciation, its meanings with examples, and synonyms or opposites. No key or setting is needed.
+
+- Only the word is sent to the dictionary, nothing from the page or your conversation.
+- English only.
+- If the word is not in the dictionary, the assistant searches the web instead, when web search is on. If it is off, it says the word was not found.
+
 ## 9. Web search
 
 Web search lets the Reader look beyond the page.
@@ -369,6 +377,7 @@ For each question you ask:
 - It reads a tab **only after you click its icon** on that tab.
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
 - **What is sent to your AI provider:** the page text, your selection (if included), your question, the conversation so far, and any search results.
+- **What is sent to the dictionary (dictionaryapi.dev):** only the word being looked up.
 - **What is sent to your web search provider:** the search terms or web addresses the Reader asks for. The Reader is told never to put page text or your data into a web address.
 - **What is sent to your decision provider (routing only):** your question and the page text.
 - **The AI can make mistakes.** Check the cited sections, especially for anything important.

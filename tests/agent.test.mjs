@@ -261,18 +261,18 @@ test("page tools get frame-encoded, LLM-safe names", () => {
 
 test("buildTools merges page tools, the one active web provider, and the decision tool", () => {
   const tools = buildTools({ pageTools: [pageTool("a"), pageTool("a", { frameId: 2, origin: "https://b.com" })], settings: settingsAll });
-  assert.deepEqual(tools.map(nameOf), ["_0_a", "_2_a", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(tools.map(nameOf), ["_0_a", "_2_a", "builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
   assert.ok(!tools.some((t) => /firecrawl|tinyfish/.test(t.name)));
   const off = buildTools({ pageTools: [pageTool("a")], settings: { ...settingsAll, webSearchEnabled: false, decisionAsTool: false } });
-  assert.deepEqual(off.map(nameOf), ["_0_a"]);
-  assert.deepEqual(buildTools({ pageTools: [], settings: {} }), []);
+  assert.deepEqual(off.map(nameOf), ["_0_a", "builtin_define_word"], "the dictionary needs no setting");
+  assert.deepEqual(buildTools({ pageTools: [], settings: {} }).map(nameOf), ["builtin_define_word"]);
 });
 
 test("buildTools never sends more than 20 tools: page tools get 15, built-ins keep their own room", () => {
   const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
   const tools = buildTools({ pageTools: many, settings: settingsAll });
   assert.equal(tools.filter((t) => t.source === "page").length, 15);
-  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
   assert.ok(tools.length <= 20);
 });
 
@@ -311,15 +311,17 @@ test("B3: the other web providers' tools keep their room too, and the total neve
 test("B3: the page tools' share is reserved even when web search and decision are off", () => {
   const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
   const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: many, settings: {} });
-  assert.equal(tools.length, 15, "page tools still stop at 15");
+  assert.equal(tools.filter((t) => t.source === "page").length, 15, "page tools still stop at 15");
+  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_define_word"]);
   assert.equal(droppedPageTools, 15);
 });
 
 test("B3: nothing is reported dropped when everything fits, and an empty or missing list works", () => {
   const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: [pageTool("a"), pageTool("b")], settings: settingsAll });
   assert.equal(droppedPageTools, 0);
-  assert.deepEqual(tools.map(nameOf), ["_0_a", "_0_b", "builtin_tavily_search", "builtin_decide"]);
-  assert.deepEqual(buildToolsWithReport({ pageTools: undefined, settings: {} }), { tools: [], droppedPageTools: 0 });
+  assert.deepEqual(tools.map(nameOf), ["_0_a", "_0_b", "builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
+  const empty = buildToolsWithReport({ pageTools: undefined, settings: {} });
+  assert.deepEqual([empty.tools.map(nameOf), empty.droppedPageTools], [["builtin_define_word"], 0]);
   assert.equal(PAGE_TOOL_LIMITS.maxTools + BUILTIN_TOOL_LIMITS.maxTools, 20);
   assert.equal(PAGE_TOOL_LIMITS.maxTotalChars + BUILTIN_TOOL_LIMITS.maxTotalChars, 40000);
 });
@@ -327,8 +329,8 @@ test("B3: nothing is reported dropped when everything fits, and an empty or miss
 test("B3: page tools stay first in the list, and each tool still resolves to the object that was passed in", () => {
   const page = Array.from({ length: 4 }, (_, i) => pageTool(`p${i}`, { frameId: i }));
   const { tools } = buildToolsWithReport({ pageTools: page, settings: settingsAll });
-  assert.deepEqual(tools.map(nameOf), ["_0_p0", "_1_p1", "_2_p2", "_3_p3", "builtin_tavily_search", "builtin_decide"]);
-  assert.deepEqual(tools.map(routeTool), ["page", "page", "page", "page", "web", "decision"]);
+  assert.deepEqual(tools.map(nameOf), ["_0_p0", "_1_p1", "_2_p2", "_3_p3", "builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(tools.map(routeTool), ["page", "page", "page", "page", "dictionary", "web", "decision"]);
   // sendChat caps the list once more. The second pass must not drop or reorder anything.
   const again = capTools(tools, { nameOf });
   assert.deepEqual(again.map(nameOf), tools.map(nameOf));
@@ -336,8 +338,8 @@ test("B3: page tools stay first in the list, and each tool still resolves to the
 });
 
 test("routing: page tools by marker, web by name, decision by name; a page tool cannot pose as a built-in", async () => {
-  const [page, web, decision] = buildTools({ pageTools: [pageTool("a")], settings: settingsAll });
-  assert.deepEqual([routeTool(page), routeTool(web), routeTool(decision)], ["page", "web", "decision"]);
+  const [page, dictionary, web, decision] = buildTools({ pageTools: [pageTool("a")], settings: settingsAll });
+  assert.deepEqual([routeTool(page), routeTool(dictionary), routeTool(web), routeTool(decision)], ["page", "dictionary", "web", "decision"]);
   const spoof = withFrameName(pageTool("builtin_tavily_search"));
   assert.equal(routeTool(spoof), "page");
   assert.equal(nameOf(spoof), "_0_builtin_tavily_search");
@@ -349,7 +351,10 @@ test("routing: page tools by marker, web by name, decision by name; a page tool 
     runPage: async (t, a) => { calls.push(["page", t.name, a]); return "p"; },
     runWeb: async (n, a) => { calls.push(["web", n, a]); return "w"; },
     runDecision: async (n, a) => { calls.push(["decision", n, a]); return "d"; },
+    runDictionary: async (n, a) => { calls.push(["dictionary", n, a]); return "w2"; },
   };
+  assert.equal(await executeRouted({ tool: dictionary, args: { word: "hi" }, ...deps }), "w2");
+  calls.length = 0;
   assert.equal(await executeRouted({ tool: page, args: { x: 1 }, ...deps }), "p");
   assert.equal(await executeRouted({ tool: web, args: { query: "q" }, ...deps }), "w");
   assert.equal(await executeRouted({ tool: decision, args: { state: "s" }, ...deps }), "d");

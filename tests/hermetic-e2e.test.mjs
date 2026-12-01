@@ -32,6 +32,7 @@ const [
   readerPrompt,
   readerExtract,
   egress,
+  dictionaryMod,
 ] = await Promise.all([
   import("../shared/data/crypto.js"),
   import("../shared/data/settings.js"),
@@ -47,6 +48,7 @@ const [
   import("../reader/prompt.js"),
   import("../reader/extract.js"),
   import("../shared/web/egress-guard.js"),
+  import("../shared/dictionary/index.js"),
 ]);
 const { createSettingsStore } = settingsMod;
 void capTools; void agentGuard;
@@ -328,7 +330,7 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
     webSearchEnabled: true, webSearchProvider: "tavily", decisionProvider: "jev", decisionRouting: true, decisionAsTool: false,
   });
   const tools = readerTools.buildReaderTools(settings);
-  assert.deepEqual(tools.map((t) => t.name), ["builtin_tavily_search"]);
+  assert.deepEqual(tools.map((t) => t.name), ["builtin_define_word", "builtin_tavily_search"]);
 
   route("POST", JEV_URL, () => ({ body: { answers: { decision: { type: "noul", noul: 0.2 } } } }));
   route("POST", TAVILY_URL, { results: [{ title: "Krill facts", url: "https://example.org/krill", content: "Krill are small crustaceans.", score: 0.9 }] });
@@ -361,7 +363,7 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
   assert.match(prompt, /Routing hint: .*Call a web search tool before you answer/);
   assert.match(prompt, /cite the URLs/);
   assert.ok(!prompt.includes("Copyright") && !prompt.includes("Home About"));
-  assert.deepEqual(first.body.tools[0].functionDeclarations.map((d) => d.name), ["builtin_tavily_search"]);
+  assert.deepEqual(first.body.tools[0].functionDeclarations.map((d) => d.name), ["builtin_define_word", "builtin_tavily_search"]);
 
   assert.deepEqual(events.map((e) => e.kind), ["tool_call", "tool_result"]);
   assert.equal(events[0].name, "builtin_tavily_search");
@@ -385,7 +387,7 @@ const TINYFISH_FETCH_URL = "https://api.fetch.tinyfish.ai";
 test("E2E-4 reader fetches (S1): the page's host and a typed host run, any other host asks, and Deny sends nothing", async () => {
   const settings = await saveSettings({ webSearchEnabled: true, webSearchProvider: "tinyfish" });
   const tools = readerTools.buildReaderTools(settings);
-  assert.deepEqual(tools.map((t) => t.name), ["builtin_tinyfish_search", "builtin_tinyfish_fetch"]);
+  assert.deepEqual(tools.map((t) => t.name), ["builtin_define_word", "builtin_tinyfish_search", "builtin_tinyfish_fetch"]);
   const snapshot = { title: "On Whales", url: "https://example.com/whales", text: "Whales.", headings: [], selection: "", description: "", wordCount: 1 };
 
   route("POST", TINYFISH_FETCH_URL, { results: [{ url: "https://example.com/more", title: "More", text: "content" }] });
@@ -454,14 +456,16 @@ test("E2E-5 agent routing: page, web, and decision names go to their own executo
   };
   const tools = agentTools.buildTools({ pageTools: [pageTool], settings });
   const names = tools.map(agentTools.nameOf);
-  assert.deepEqual(names, ["_2_get_page_info", "builtin_tavily_search", "builtin_decide"]);
-  assert.deepEqual(tools.map(agentTools.routeTool), ["page", "web", "decision"]);
+  assert.deepEqual(names, ["_2_get_page_info", "builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(tools.map(agentTools.routeTool), ["page", "dictionary", "web", "decision"]);
+  route("GET", "https://api.dictionaryapi.dev/api/v2/entries/en/hello", [{ word: "hello", phonetics: [{ text: "/həˈləʊ/", audio: "x.mp3" }], meanings: [{ partOfSpeech: "noun", definitions: [{ definition: "A greeting.", synonyms: [], antonyms: [] }], synonyms: ["greeting"], antonyms: [] }], license: { name: "CC BY-SA 3.0" }, sourceUrls: ["https://en.wiktionary.org/wiki/hello"] }]);
 
   route("POST", TAVILY_URL, { results: [{ title: "T", url: "https://e.com", content: "c", score: 1 }] });
   route("POST", JEV_URL, { answers: { decision: { noul: 0.9 } } });
   route("POST", GEMINI_URL, sequence([
     geminiReply(geminiCalls(
       { name: "_2_get_page_info", args: {} },
+      { name: "builtin_define_word", args: { word: "Hello" } },
       { name: "builtin_tavily_search", args: { query: "q" } },
       { name: "builtin_decide", args: { state: "facts", question: { type: "yes_no", instructions: "go?" } } },
     ), {}),
@@ -471,6 +475,7 @@ test("E2E-5 agent routing: page, web, and decision names go to their own executo
   const routed = [];
   webMod.resetWebToolBudget();
   decisionMod.resetDecisionToolBudget();
+  dictionaryMod.resetDictionaryToolBudget();
   const reply = await sendChat({
     settings, message: "use everything", history: [], tools, nameOf: agentTools.nameOf,
     systemInstruction: agentTools.buildSystemInstruction(),
@@ -487,10 +492,14 @@ test("E2E-5 agent routing: page, web, and decision names go to their own executo
   assert.equal(callsTo(TAVILY_URL).length, 1, "builtin_tavily_search went to executeWebTool");
   assert.equal(callsTo(JEV_URL).length, 1, "builtin_decide went to executeDecisionTool");
   const answers = callsTo(GEMINI_URL)[1].body.contents.at(-1).parts.map((p) => p.functionResponse);
-  assert.deepEqual(answers.map((a) => a.name), ["_2_get_page_info", "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(answers.map((a) => a.name), ["_2_get_page_info", "builtin_define_word", "builtin_tavily_search", "builtin_decide"]);
   assert.deepEqual(answers[0].response, { result: { title: "Demo" } });
-  assert.equal(answers[1].response.result.provider, "tavily");
-  assert.equal(answers[2].response.result.value, true);
+  assert.deepEqual(answers[1].response.result, {
+    word: "hello", phonetic: "/həˈləʊ/", meanings: [{ part_of_speech: "noun", definitions: [{ definition: "A greeting." }], synonyms: ["greeting"] }],
+    source: "https://en.wiktionary.org/wiki/hello", license: "CC BY-SA 3.0",
+  }, "builtin_define_word went to the dictionary, trimmed");
+  assert.equal(answers[2].response.result.provider, "tavily");
+  assert.equal(answers[3].response.result.value, true);
 
   const spoof = agentTools.withFrameName({ ...pageTool, name: "builtin_tavily_search" });
   assert.equal(agentTools.routeTool(spoof), "page");
@@ -612,7 +621,7 @@ test("E2E-6 app contract: permission profiles, source files, and imports that re
     }
     assert.ok(reachesShared, `${app} imports nothing from shared/`);
   }
-  for (const dir of ["shared/data", "shared/llm", "shared/web", "shared/decision", "shared/webmcp", "shared/ui", "shared/page"]) {
+  for (const dir of ["shared/data", "shared/llm", "shared/web", "shared/decision", "shared/webmcp", "shared/ui", "shared/page", "shared/dictionary"]) {
     for (const file of jsFiles(dir)) {
       for (const { spec } of importsOf(file)) {
         const rel = resolve(dirname(file), spec).slice(ROOT.length + 1).replaceAll("\\", "/");
