@@ -127,7 +127,7 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemi
 const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-1:generateContent"; // the default decision model
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_DECISIONS_URL = "https://api.openai.com/v1/decisions";
-const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 const TAVILY_URL = "https://api.tavily.com/search";
 const FIRECRAWL_SEARCH_URL = "https://api.firecrawl.dev/v2/search";
 

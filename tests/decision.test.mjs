@@ -52,7 +52,7 @@ test("only the selected provider is called, and switching stops calls to the old
   mock.queue.push(jev({ noul: 0.9 }));
   await decide({ settings: { ...base, decisionProvider: "jev" }, state: "s", question: yesNo });
   assert.deepEqual(mock.calls.map((c) => new URL(c.url).host), [
-    "jev-ai.org", "generativelanguage.googleapis.com", "api.openai.com", "jev-ai.org",
+    "api.typesafe.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.typesafe.ai",
   ]);
 });
 
