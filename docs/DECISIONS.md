@@ -326,6 +326,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
 - **Saved values.** Superseded below: a stored value outside the list now reads as the default.
 - **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
+- **Update, 2026-12-01.** The model IDs and model lists were tested by hand by the maintainer (reported 2026-12-01). They are still not checked against provider documentation.
 
 ## OpenAI decision model uses the Decisions API
 
@@ -471,3 +472,26 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **References.** Every mention elsewhere in the repository (README, specs, steering, docs pages, and the three `see docs/DECISIONS.md` messages in `scripts/`) now says `docs/PLAN.md` or `docs/DECISIONS.md`. Earlier entries in this file that say `PLAN.md` mean this same file, now in the same folder.
 - **Not published.** `docs/` is the root of the documentation site, so `docs/.docs7ignore` lists both files. The Docs7 CLI reference documents this file (and `.mintignore`) for uploads; it does not say whether a GitHub-connected deployment reads it, so check the next deploy. `PLAN.md` holds text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser could reject.
 - **Old links.** A link to either file at the repository root now returns 404. GitHub keeps no redirect.
+
+## Code review fixes (2026-12-01)
+
+An independent code review had 11 findings (R1 to R11). Each was checked against the code before any change. Spec: `.kiro/specs/code-review-fixes/`.
+
+**Fixed**
+- **R2, model requests refuse redirects.** `fetchText` forces `redirect: "error"`. A cross-origin redirect keeps custom headers such as `x-goog-api-key`, and the agent has `<all_urls>` host permission, so permissions would not have stopped it. A base URL that redirects now fails; the fix is to use the final address.
+- **R8, budgets.** At most 16 tool calls run per step; the rest get an error response (both providers need a response for every call). Page reads are limited to 10 and page tool calls to 20 per turn.
+- **R5, the opaque origin.** All frames with no named origin report `null`, so "Always allow" is not offered for it and is never remembered.
+- **R3 (part), rescans and storage.** Scans started by a page's tool-change messages run at most once every 1,500 ms per tab. The agent restricts `chrome.storage.local` to trusted contexts on each start.
+- **R7, vault.** Keys that cannot be unlocked are reported on the settings page. Keys are not saved when the browser cannot store the master key. The master key is created in one transaction. An empty form value no longer overwrites a stored key that could not be read.
+- **R9 (part).** The "no modelContext" message says WebMCP is a preview needing Chrome 146 or later with `#enable-webmcp-testing`. `package.json` has `engines` (`node >=21`). `confirmToolCalls` has a comment.
+- **R1, R6, R11, documentation.** Model IDs are described as tested by hand by the maintainer (reported 2026-12-01). The security page, both settings notices, `DISCLOSURE.md`, and the README now name the dictionary and math services, which are always on and need no key. "Read-only" is described as the page's own claim, the banner as best-effort, and the old Jev address in `docs/PLAN.md` points to the current one.
+
+**Not changed, with the reason**
+- **The install flag and detectability (R3).** See S3 above. The flag keeps re-injection idempotent, and the `postMessage` channel reveals the extension anyway.
+- **`match_about_blank` (R3).** A test pins it and nothing shows it is unneeded. Left to the maintainer.
+- **`minimum_chrome_version` stays 116 (R9).** The agent still reads pages, searches the web, looks up words, and calculates without WebMCP, so raising it would block those uses. The message explains the WebMCP requirement instead.
+- **`confirmToolCalls` stays (R9).** `docs/PLAN.md` lists it, four docs describe it as inert, and tests pin it.
+- **Lint (R9).** A linter would be a second dev dependency, against C3. The maintainer decides.
+- **R4, the duplicated side-panel shell.** A real maintenance risk, but a refactor. It needs its own spec.
+- **R10.** `settings.js` is long but linear, and the notes race needs two writes within milliseconds from one user.
+- **Turning off the dictionary and math tools.** Would be a feature (a setting per tool). Not part of this fix.

@@ -17,7 +17,7 @@ export const GEMINI_MODELS = [
   "gemma-4-26b-a4b-it",
 ];
 
-// Models offered for the Gemini decision model. Supplied by the maintainer, not checked against live docs.
+// Models offered for the Gemini decision model. Supplied by the maintainer and tested by hand by the maintainer (reported 2026-12-01); not checked against provider documentation.
 export const GEMINI_DECISION_MODELS = ["gemini-decision-1"];
 
 export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";

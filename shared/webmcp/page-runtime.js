@@ -6,7 +6,7 @@ import {
 } from "./protocol.js";
 import { normalizeTool, isReadOnly } from "./tool-model.js";
 
-export const NO_MODEL_CONTEXT = "WebMCP is not available on this page: no modelContext was found.";
+export const NO_MODEL_CONTEXT = "WebMCP is not available on this page: no modelContext was found. The page may not use WebMCP, or this Chrome does not offer it yet. WebMCP is a preview that needs Chrome 146 or later with the #enable-webmcp-testing flag.";
 
 /**
  * @param {object} options

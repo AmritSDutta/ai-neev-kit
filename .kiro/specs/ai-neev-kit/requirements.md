@@ -113,7 +113,7 @@ Out of scope (docs/PLAN.md section 12): backends, accounts, telemetry, cloud syn
 
 1. WHEN `decisionProvider` is `none`, THE system SHALL make no decision calls and SHALL NOT declare `builtin_decide`. (D1)
 2. WHEN keys are stored for Jev, Gemini, and OpenAI but `decisionProvider` is `none`, THE system SHALL make no decision calls. (D2)
-3. WHEN Jev is selected, THE adapter SHALL send `POST https://jev-ai.org/api/v1/systemone/` (trailing slash required) with the body mapping in docs/PLAN.md section 5.9. THE adapter SHALL map `yes_no` to `noul`, `choice` to `choice`, and `score` to `score`, and SHALL NOT round a score before thresholding. (D3, 10)
+3. WHEN Jev is selected, THE adapter SHALL send `POST https://jev-ai.org/api/v1/systemone/` (superseded: `https://api.typesafe.ai/v1/systemone`, see `docs/DECISIONS.md`) (trailing slash required) with the body mapping in docs/PLAN.md section 5.9. THE adapter SHALL map `yes_no` to `noul`, `choice` to `choice`, and `score` to `score`, and SHALL NOT round a score before thresholding. (D3, 10)
 4. WHEN Gemini is selected, THE adapter SHALL set `generationConfig.responseMimeType = "application/json"` and a `responseSchema` for `{ value, confidence, probabilities? }`. (D3)
 5. WHEN OpenAI-compatible is selected, THE adapter SHALL send `response_format: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } }`. IF the endpoint returns HTTP 400, THEN THE adapter SHALL retry once with `{ type: "json_object" }` and a JSON-only instruction, and SHALL record the fallback in `docs/DECISIONS.md`. (D3)
 6. ALL three adapters SHALL return the same normalized shape for `yes_no`, `choice`, and `score`. (D3, E2E-3)

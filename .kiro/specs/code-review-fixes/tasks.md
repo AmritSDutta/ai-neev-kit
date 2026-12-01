@@ -27,19 +27,19 @@ Tests are `node --test` example tests with fakes. No new dependency. Each task s
   - [x] 5.3 `requirePersistentKey` in `createVault`, set by both extension stores, with the message on Save. Adjust the tests that build the real stores. _Requirement: 2.8_
   - [x] 5.4 One-transaction master key creation in `loadFromIndexedDb`. _Requirement: 2.9_
 
-- [ ] 6. Clearer "no WebMCP" message (R9)
-  - [ ] 6.1 Write a test that the message mentions Chrome 146 and the flag; update `NO_MODEL_CONTEXT`, `docs/troubleshooting.mdx`, and the agent manual. Keep `minimum_chrome_version` at 116 and record why in `docs/DECISIONS.md`. _Requirements: 1.10, 2.10, 3.6_
+- [x] 6. Clearer "no WebMCP" message (R9)
+  - [x] 6.1 Write a test that the message mentions Chrome 146 and the flag; update `NO_MODEL_CONTEXT`, `docs/troubleshooting.mdx`, and the agent manual. Keep `minimum_chrome_version` at 116 and record why in `docs/DECISIONS.md`. _Requirements: 1.10, 2.10, 3.6_
 
-- [ ] 7. Tooling notes (R9)
-  - [ ] 7.1 Add `"engines": { "node": ">=21" }` to `package.json`. _Requirement: 3.1_
-  - [ ] 7.2 Add the `confirmToolCalls` comment in `agent/store.js`. _Requirement: 3.6_
+- [x] 7. Tooling notes (R9)
+  - [x] 7.1 Add `"engines": { "node": ">=21" }` to `package.json`. _Requirement: 3.1_
+  - [x] 7.2 Add the `confirmToolCalls` comment in `agent/store.js`. _Requirement: 3.6_
 
-- [ ] 8. Documentation (R1, R3, R6, R11)
-  - [ ] 8.1 Model IDs: the four places, with the date and the "not checked against provider docs" wording. _Requirements: 1.11, 2.11_
-  - [ ] 8.2 `docs/security.mdx`: C7 wording, "read-only is the page's claim", the services, best-effort banner, detectability; tooltip on the tool list badge. _Requirements: 1.12, 2.12_
-  - [ ] 8.3 Both `legalNotice` strings, `DISCLOSURE.md`, and the README safety section name the dictionary and math services; the tested sentence is unchanged. _Requirements: 1.12, 2.12, 3.7_
-  - [ ] 8.4 Superseded pointers for the Jev URL in `docs/PLAN.md` (two places) and `.kiro/specs/ai-neev-kit/requirements.md`. _Requirements: 1.13, 2.13_
-  - [ ] 8.5 "Code review fixes" entry in `docs/DECISIONS.md`. _Requirement: 2.13_
+- [x] 8. Documentation (R1, R3, R6, R11)
+  - [x] 8.1 Model IDs: the four places, with the date and the "not checked against provider docs" wording. _Requirements: 1.11, 2.11_
+  - [x] 8.2 `docs/security.mdx`: C7 wording, "read-only is the page's claim", the services, best-effort banner, detectability; tooltip on the tool list badge. _Requirements: 1.12, 2.12_
+  - [x] 8.3 Both `legalNotice` strings, `DISCLOSURE.md`, and the README safety section name the dictionary and math services; the tested sentence is unchanged. _Requirements: 1.12, 2.12, 3.7_
+  - [x] 8.4 Superseded pointers for the Jev URL in `docs/PLAN.md` (two places) and `.kiro/specs/ai-neev-kit/requirements.md`. _Requirements: 1.13, 2.13_
+  - [x] 8.5 "Code review fixes" entry in `docs/DECISIONS.md`. _Requirement: 2.13_
 
 - [ ] 9. Owner tasks (no code; the agent updates docs from the answers)
   - [ ] 9.1 Run the `docs/acceptance.mdx` checklist in a real Chrome and report which rows pass. Then update row 2 and the rest. _Requirement: 2.13_

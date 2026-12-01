@@ -27,7 +27,7 @@ mountSettings({
   config: {
     title: "ai-neev-kit reader settings",
     legalNotice:
-      "API keys are encrypted on this device and sent only to the provider you select. Page text, your questions, and tool results are sent to the model provider you select. The reader reads the page you open it on and never changes it. If you use a custom endpoint, Chrome asks for access to that host when you save.",
+      "API keys are encrypted on this device and sent only to the provider you select. Page text, your questions, and tool results are sent to the model provider you select. A word you ask about goes to api.dictionaryapi.dev and a calculation goes to api.mathjs.org (only the word or the expressions). The reader reads the page you open it on and never changes it. If you use a custom endpoint, Chrome asks for access to that host when you save.",
     showConnectionTest: true,
     toggles: [
       { key: "includeSelection", label: "Include the text I select on the page", default: true },

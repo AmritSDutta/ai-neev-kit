@@ -13,7 +13,7 @@ mountSettings({
   config: {
     title: "WebMCP Explorer settings",
     legalNotice:
-      "API keys are encrypted on this device and sent only to the provider you select. Page text, your questions, and tool results are sent to the model provider you select. Web pages can offer tools that change the page. You approve each change before it runs.",
+      "API keys are encrypted on this device and sent only to the provider you select. Page text, your questions, and tool results are sent to the model provider you select. A word you ask about goes to api.dictionaryapi.dev and a calculation goes to api.mathjs.org (only the word or the expressions). Web pages can offer tools that change the page. You approve each change before it runs.",
     showConnectionTest: true,
     toggles: [{ key: "includeCrossOriginTools", label: "Include tools from cross-origin frames", default: false }],
     webIntegrations: WEB_INTEGRATIONS,

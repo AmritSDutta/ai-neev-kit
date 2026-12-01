@@ -14,7 +14,7 @@ Source: `docs/PLAN.md` sections 2 (C4 to C8, C10), 5.2, 6.2, 7.1, and checks 36 
 | C4 | Extension pages have no inline `<script>`, no inline `style=`, and no remote resources. The manifest CSP enforces this. |
 | C5 | Every value from a page, a bridge, or a web API is rendered with `textContent`. Nothing uses `innerHTML`. |
 | C6 | API keys are encrypted with AES-GCM-256 under a non-extractable key before they reach `chrome.storage.local`. |
-| C7 | A model cannot change a page without approval. Built-in web and decision tools are read-only and run without approval. |
+| C7 | A model cannot change a page through a tool the page marks as mutating without approval. Built-in web and decision tools are read-only and run without approval. A tool the page itself marks `readOnlyHint: true` also runs without a prompt: "read-only" is the page's own claim, and the runtime only re-checks that the page still says so when the tool runs. |
 | C8 | External calls use `https`. `http` is allowed only for loopback hosts in custom LLM base URLs. |
 | C10 | No secrets, `.env` files, or personal data are committed. |
 
@@ -46,6 +46,8 @@ A mutating page tool needs a user choice. The approval prompt shows the tool, it
 
 Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. The extensions have no server of their own.
 
+Two free services need no key and are always available to the model in both apps: `builtin_define_word` sends the word to `api.dictionaryapi.dev`, and `builtin_calculate` sends the expressions to `api.mathjs.org` (up to 10 expressions of 500 characters, written by the model). The egress guard that asks before a fetch does not cover them, and they have no setting to turn them off.
+
 ## Keys
 
 - Keys are encrypted at rest. See [Settings](/settings).
@@ -57,9 +59,15 @@ Page text, your questions, and tool results are sent to the model provider you s
 
 Scrape and fetch accept only `http` and `https` URLs. They reject loopback addresses and private IP literals, including hostnames written with a trailing dot such as `localhost.`, so a model cannot make the extension request an internal address.
 
+## Limits of these protections
+
+- **The on-page banner is best-effort.** Its host element sits in the page's own DOM, so a page can hide it with one CSS rule. It is a courtesy indicator, not a guarantee that the extension is or is not connected.
+- **A page can tell the extension is installed.** The bridge talks to the page through `window.postMessage`, which any page script can see, and the agent sets an install flag in the page's world. Both are accepted (see S3 in `docs/DECISIONS.md`): the flag keeps re-injection safe, and removing it would not hide the messages.
+- **Frames with no named origin** (a sandboxed frame, for example) all report the origin `null`. "Always allow" is never offered for them, so each call asks.
+
 ## Data
 
-The project has no backend, no accounts, no telemetry, and no cloud sync. Requests go only to the provider endpoints you configure.
+The project has no backend, no accounts, no telemetry, and no cloud sync. Requests go to the provider endpoints you configure, and to the dictionary and math services named above when the model uses those tools.
 
 ## Next
 

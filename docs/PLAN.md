@@ -528,7 +528,7 @@ Normalized result:
 
 Provider contracts:
 
-- **Jev** — `POST https://jev-ai.org/api/v1/systemone/`, trailing slash required.
+- **Jev** — `POST https://jev-ai.org/api/v1/systemone/`, trailing slash required. (superseded: `https://api.typesafe.ai/v1/systemone`, see `docs/DECISIONS.md`)
   Headers: `Authorization: Bearer <jevApiKey>`, `Content-Type: application/json`.
   Body: `{ "model": jevDecisionModel, "state": state, "questions": { "decision": <mapped> } }`.
   Mapping: `yes_no` → `{ type: "noul", instructions }`; `choice` →
@@ -944,7 +944,7 @@ D1. Decision support is off by default (`decisionProvider: "none"`): no decision
     no `builtin_decide` declaration.
 D2. Storing keys for Jev, Gemini, and OpenAI while the provider is `"none"` produces no
     decisions and no decision tool.
-D3. Selecting Jev calls `POST https://jev-ai.org/api/v1/systemone/` with the documented body
+D3. Selecting Jev calls `POST https://jev-ai.org/api/v1/systemone/` (superseded: `https://api.typesafe.ai/v1/systemone`, see `docs/DECISIONS.md`) with the documented body
     mapping; Gemini uses `responseMimeType`/`responseSchema`; OpenAI-compatible uses
     `json_schema` (with one `json_object` retry on 400). All three return the same
     normalized shape for yes/no, choice, and score.
