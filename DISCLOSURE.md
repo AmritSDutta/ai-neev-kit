@@ -13,9 +13,10 @@ The code, tests, and documentation were written with Kiro, an AI coding assistan
 | Item | Use | License |
 | --- | --- | --- |
 | [esbuild](https://github.com/evanw/esbuild) 0.25.x and its platform packages | Dev dependency only. Bundles the extensions. It is not part of the shipped runtime code. | MIT |
+| [markdown-it](https://github.com/markdown-it/markdown-it) 14.x | Runtime dependency, bundled into both extensions. Formats model replies. Its own dependencies are linkify-it, mdurl, uc.micro, punycode.js (MIT) and entities (BSD-2-Clause). `argparse` is only used by its command-line tool and is not bundled. | MIT |
 | Node.js built-in modules | Tests, build scripts, and the demo server | Node.js license |
 
-The extensions, the shared library, and the demo pages have no runtime dependencies and include no third-party library code. Fonts and images are not used. The zip writer in `scripts/package.mjs` is written in this repository.
+The shared library and the demo pages have no runtime dependencies. The extensions bundle `markdown-it` and its dependencies (see above) and no other third-party library code. Fonts and images are not used. The zip writer in `scripts/package.mjs` is written in this repository.
 
 ## Third-party services and APIs
 

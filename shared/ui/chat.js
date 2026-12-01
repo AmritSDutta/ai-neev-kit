@@ -1,6 +1,8 @@
 // Chat window. Every value is rendered with textContent.
+// Assistant replies are formatted as Markdown by markdown.js, which also sets text with textContent only.
 
 import { docOf, el } from "./dom.js";
+import { renderMarkdown } from "./markdown.js";
 
 const MAX_CARD_CHARS = 20000;
 
@@ -174,6 +176,22 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     return button;
   }
 
+  /**
+   * Shows a reply as formatted Markdown. If formatting fails for any reason, or comes out empty, the original
+   * text is shown instead. Nothing is added to `node` until the whole formatted view has been built.
+   */
+  function setReplyContent(node, text) {
+    const raw = String(text ?? "");
+    try {
+      const blocks = [...renderMarkdown(doc, raw).children];
+      if (raw.trim() && !blocks.length) throw new Error("Nothing to show.");
+      node.append(...blocks);
+      node.className = "msg-text md";
+    } catch {
+      node.textContent = raw;
+    }
+  }
+
   function appendUser(text) {
     trace({ kind: "user", text: String(text) });
     return add(el(doc, "div", "msg msg-user", text));
@@ -186,7 +204,9 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
    */
   function appendAssistant(text, usage, info = {}) {
     const bubble = el(doc, "div", "msg msg-assistant");
-    bubble.append(el(doc, "div", "msg-text", text));
+    const body = el(doc, "div", "msg-text");
+    setReplyContent(body, text);
+    bubble.append(body);
     const meta = attribution({ usage, provider: info?.provider, model: info?.model });
     const star = info?.star ? starButton(bubble, info.star) : null;
     if (meta || star) {

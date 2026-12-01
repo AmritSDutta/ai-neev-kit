@@ -11,7 +11,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 ## Constraints
 - C1: Chrome Manifest V3, minimum Chrome 116.
 - C2: Plain JavaScript ES modules. No TypeScript, React, Vue, or CSS frameworks.
-- C3: Exactly one dev dependency: `esbuild`. Runtime code has zero dependencies.
+- C3: Exactly one dev dependency: `esbuild`. The only runtime dependency is `markdown-it` (formats model replies; bundled by esbuild, used only in `shared/ui/markdown.js`). Add no other runtime dependency.
 - C4: Extension pages obey the manifest CSP: no inline `<script>`, no inline `style=`, no remote resources.
 - C5: Every value from a page, a bridge, or a web API is rendered with `textContent`. Never `innerHTML`.
 - C6: All API keys are encrypted at rest with AES-GCM-256 using a non-extractable key in IndexedDB before being written to `chrome.storage.local`.
@@ -29,7 +29,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - `shared/decision/`: `index.js` (active provider, `decide()`), `jev.js`, `gemini.js`, `openai.js`, `tool.js` (`builtin_decide`).
 - `shared/webmcp/`: `index.js`, `protocol.js`, `tool-model.js`, `page-runtime.js`, `content-client.js`.
 - `shared/data/`: `crypto.js` (AES-GCM vault), `settings.js` (store and defaults).
-- `shared/ui/`: `chat.js`, `settings.js`, `theme.js`, `theme.css`.
+- `shared/ui/`: `chat.js`, `markdown.js` (reply formatter: markdown-it tokens to DOM, no `innerHTML`), `settings.js`, `theme.js`, `theme.css`.
 - `agent/` and `reader/`: each has a manifest, source files, `app.css`, and a `dist/` build output folder (gitignored; made by `npm run build`). Apps import `shared/` by relative path; esbuild inlines it into `dist/`.
 - `public/`: dependency-free playground pages and scripts. No build step.
 - `scripts/`: `build.mjs`, `package.mjs`, `check.mjs`.

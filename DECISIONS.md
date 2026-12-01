@@ -445,3 +445,12 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Room.** With every built-in on, the agent sends 6 built-ins in about 4,200 characters, leaving room for two more.
 - **Reader.** Its tool list (built-ins only) is capped with the built-in budget.
 - **Providers.** 23 function declarations is well within the Gemini and OpenAI limits.
+
+## Formatted (Markdown) replies
+
+- **Change.** Assistant replies are shown as formatted Markdown in both extensions (`shared/ui/markdown.js`, called from `appendAssistant` in `shared/ui/chat.js`). If formatting throws or comes out empty, the original text is shown. Spec: `.kiro/specs/markdown-replies/`.
+- **C3 changes.** `markdown-it` (`^14.1.0`) is now the one runtime dependency. `PLAN.md` still says "zero runtime dependencies"; this entry supersedes it for C3.
+- **`md.parse`, not `md.render`.** `md.render` returns an HTML string, which would need `innerHTML` (banned by C5 and by the source scan in `tests/ui.test.mjs`). The formatter walks markdown-it's token list and creates elements with `textContent`. The formatting is the same.
+- **Safety.** `html: false` (raw HTML is shown as text). Only `http`, `https`, and `mailto` links become links, with `target="_blank"` and `rel="noopener noreferrer"`. Images are never created; the alt text is shown. More than 50 nested elements falls back to the original text.
+- **Original text is kept.** Tracing, the conversation history, and reader notes receive the original Markdown text.
+- **Lockfile.** The authoring sandbox could not reach the npm registry, so `package-lock.json` was not updated. Run `npm install` once and commit the lockfile before `npm ci`.
