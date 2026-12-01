@@ -188,8 +188,13 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     for (const [key, f] of fields) {
       if (key in settings) f.set(settings[key]);
     }
+    baseline = snapshot();
+    savedForm = toStored(readForm());
     refreshVisibility();
   }
+
+  let baseline = "";
+  const snapshot = () => JSON.stringify(toStored(readForm()));
 
   const secrets = () => SENSITIVE_KEYS.map((k) => fields.get(k)?.get()).filter(Boolean);
 
@@ -293,12 +298,17 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   status.setAttribute("role", "status");
   const actions = el(doc, "div", "actions");
   const saveButton = button("Save", "primary", () => save());
+  saveButton.disabled = true;
+  const saveHint = el(doc, "span", "muted", "");
   actions.append(saveButton);
   let llmTest = null;
   if (config.showConnectionTest !== false) {
-    llmTest = button("Test connection", "", () => runTests({ llm: true, web: true, decision: true }));
+    // Tests only the section that is open, never the other tabs.
+    llmTest = button("Test connection", "", () => runTests(TAB_TESTS[activeTab]));
     actions.append(llmTest);
   }
+  actions.append(saveHint);
+  const TAB_TESTS = [{ llm: true, web: false, decision: false }, { llm: false, web: true, decision: false }, { llm: false, web: false, decision: true }];
   // --- Tabs: one section at a time, so the page fits without scrolling. Save and the test results stay below. ---
   const tabList = el(doc, "div", "settings-tabs");
   tabList.setAttribute("role", "tablist");
@@ -382,11 +392,56 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     setBadge(decPanels.geminiStatus, Boolean(String(form.geminiApiKey || "").trim()));
     setBadge(decPanels.openaiStatus, Boolean(String(form.openaiApiKey || "").trim()));
     decTest.disabled = !decisionReady(form);
+    updateSave();
   }
 
-  // keep "configured" badges current while typing
+  /* ---------- Save gate: a changed section must pass its own test with the values now in the form ---------- */
+
+  const TAB_NAMES = ["Language model", "Web search", "Decision model"];
+
+  /** The values a section's connection test depends on. A change to any of them voids an earlier pass. */
+  function testInputs(tab, f) {
+    if (tab === 0) {
+      const set = { gemini: ["geminiModel", "geminiApiKey"], openai: ["openaiModel", "openaiBaseUrl", "openaiApiKey"], custom: ["customModel", "customBaseUrl", "customApiKey"] };
+      return ["llmProvider", ...(set[f.llmProvider] ?? [])].map((k) => f[k]);
+    }
+    if (tab === 1) {
+      const active = activeWebIntegration({ ...f, webSearchEnabled: true });
+      return [f.webSearchProvider, active ? f[active.apiKeyKey] : ""];
+    }
+    const set = { jev: ["jevDecisionModel", "jevApiKey"], gemini: ["decisionGeminiModel", "geminiApiKey"], openai: ["decisionOpenaiModel", "openaiApiKey", "openaiBaseUrl"] };
+    return ["decisionProvider", ...(set[f.decisionProvider] ?? [])].map((k) => f[k]);
+  }
+  const testSignature = (tab, f) => JSON.stringify(testInputs(tab, f));
+  const canTest = (tab, f) => (tab === 0 ? true : tab === 1 ? Boolean(activeWebIntegration({ ...f, webSearchEnabled: true })) : decisionReady(f));
+
+  const passed = [null, null, null]; // signature of the values each section last passed with
+  let savedForm = {};
+
+  /** Sections whose test inputs changed since the last save/load, are testable, and have not passed with the current values. */
+  function untested(f) {
+    return TAB_NAMES.filter((_, tab) => {
+      const sig = testSignature(tab, f);
+      return sig !== testSignature(tab, savedForm) && canTest(tab, f) && passed[tab] !== sig;
+    });
+  }
+
+  function updateSave() {
+    if (config.showConnectionTest === false) {
+      saveButton.disabled = false; // no Test button on this page, so there is nothing to gate on
+      return;
+    }
+    const form = toStored(readForm());
+    const changed = snapshot() !== baseline;
+    const waiting = untested(form);
+    saveButton.disabled = !changed || waiting.length > 0;
+    saveHint.textContent = changed && waiting.length ? `Run Test connection and pass it to save: ${waiting.join(", ")}.` : "";
+  }
+
+  // keep "configured" badges and the Save gate current while typing
   for (const [key, f] of fields) {
-    if (SENSITIVE_KEYS.includes(key)) f.input.addEventListener("input", refreshVisibility);
+    f.input.addEventListener("input", refreshVisibility);
+    f.input.addEventListener("change", refreshVisibility);
   }
 
   /** Returns an error message, or `null` when the form can be saved. */
@@ -439,7 +494,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       setStatus(`Could not save: ${safe(err)}`, true);
       return null;
     } finally {
-      saveButton.disabled = false;
+      updateSave();
     }
   }
 
@@ -453,9 +508,12 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   async function check(label, run) {
     const start = Date.now();
     try {
-      addResult(label, await run());
+      const outcome = await run();
+      addResult(label, outcome);
+      return outcome.ok === true;
     } catch (err) {
       addResult(label, { ok: false, latencyMs: Date.now() - start, detail: safe(err) });
+      return false;
     }
   }
 
@@ -473,17 +531,19 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       if (doLlm) {
         const label = PROVIDERS.find((p) => p.id === form.llmProvider)?.label || "Language model";
         if (store.providerReady && !store.providerReady(form)) addResult(label, { ok: false, latencyMs: 0, detail: "Not configured." });
-        else await check(label, () => checks.testLlm(form));
+        else if (await check(label, () => checks.testLlm(form))) passed[0] = testSignature(0, form);
       }
       if (doWeb) {
         const active = activeWebIntegration({ ...form, webSearchEnabled: true });
-        if (active && (single || form.webSearchEnabled)) await check(`${active.label} (web search)`, () => checks.testWeb(form));
+        if (active && (single || form.webSearchEnabled)) {
+          if (await check(`${active.label} (web search)`, () => checks.testWeb(form))) passed[1] = testSignature(1, form);
+        }
         else if (single) addResult("Web search", { ok: false, latencyMs: 0, detail: "Choose a provider and enter its key." });
       }
       if (doDecision) {
         if (decisionReady(form)) {
           const label = DECISION_CHOICES.find((c) => c.id === form.decisionProvider)?.label;
-          await check(`${label} (decision model)`, () => checks.testDecision(form));
+          if (await check(`${label} (decision model)`, () => checks.testDecision(form))) passed[2] = testSignature(2, form);
         } else if (single) {
           addResult("Decision model", { ok: false, latencyMs: 0, detail: "Choose a provider and enter its key." });
         }

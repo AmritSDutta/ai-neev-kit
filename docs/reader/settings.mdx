@@ -69,7 +69,7 @@ The agent keeps a separate vault and separate settings. A key entered in the rea
 
 ## Testing the connection
 
-**Test connection** checks the selected language model, plus the active web provider when web search is on and has a key, and the active decision provider when it is ready. It uses the values in the form, saved or not. The Tavily key is optional: "Optional. Leave empty to use Tavily keyless mode (free, rate-limited)." With Tavily selected and no key, the badge reads `keyless` and Test connection runs one keyless search. Keyless Tavily is used in chat only when **Enable web search tools** is on. Test connection runs even with the box off, so a click can send one keyless search before you enable web search.
+**Test connection** checks only the tab that is open: the language model, the active web provider, or the active decision provider. **Save** stays disabled until each changed section has passed its test, and editing a model name, base URL, or key disables it again. It uses the values in the form, saved or not. The Tavily key is optional: "Optional. Leave empty to use Tavily keyless mode (free, rate-limited)." With Tavily selected and no key, the badge reads `keyless` and Test connection runs one keyless search. Keyless Tavily is used in chat only when **Enable web search tools** is on. Test connection runs even with the box off, so a click can send one keyless search before you enable web search.
 
 ## Next
 

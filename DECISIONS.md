@@ -313,3 +313,10 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Change.** `decideWithJev` trims the Jev key and sends it as `Authorization: Bearer <key>`. There is no client-side format, prefix, or length rule, because Jev key formats change (`sk-glm5-`, `sk-jev-`, later ones). The Jev server decides validity.
 - **Hint.** The Jev key field says: "Paste the full key. A masked key shown on the dashboard will be rejected."
 - **Tests.** `tests/jev-key.test.mjs` checks keys of several formats reach Jev unchanged, the 401 error keeps its format and redacts the key, an empty key sends nothing, and Test connection sends one real request.
+
+## Test connection is per tab, and Save needs a pass
+
+- **Change.** **Test connection** tests only the open tab. Before, it ran the language model, web search, and decision model together, so the Language model tab called the other tabs' APIs.
+- **Save gate.** Save is disabled until a change exists and every changed, testable section has passed with its current values. Each section's inputs are its provider, model, base URL, and key (the decision model's Gemini and OpenAI options also depend on the shared language model key). Any edit to them voids the pass. Toggles and "Results per search" call no provider and need no test.
+- **Escape hatch.** With `showConnectionTest: false` there is no Test button, so Save is not gated.
+- **Programmatic `save()`** is not gated. Only the button is.

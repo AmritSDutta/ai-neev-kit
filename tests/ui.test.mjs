@@ -538,6 +538,8 @@ function memoryStorage(initial = {}) {
   };
 }
 
+const flush = () => new Promise((r) => setTimeout(r, 30));
+
 async function settingsSetup({ stored = {}, config = {}, deps = {} } = {}) {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
@@ -545,8 +547,9 @@ async function settingsSetup({ stored = {}, config = {}, deps = {} } = {}) {
   const encryption = createVault({ dbName: `ui_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
   const store = createSettingsStore({ encryption, storage, defaults: { confirmToolCalls: true, includeCrossOriginTools: false } });
   const saved = [];
+  const okDeps = { testLlm: async () => ({ ok: true, latencyMs: 1 }), testWeb: async () => ({ ok: true, latencyMs: 1 }), testDecision: async () => ({ ok: true, latencyMs: 1 }) };
   const ui = await mountSettings({
-    container, store, deps,
+    container, store, deps: { ...okDeps, ...deps },
     config: {
       title: "Test settings", legalNotice: "Keys stay on this device.", showConnectionTest: true,
       toggles: [{ key: "confirmToolCalls", label: "Ask before running page tools", default: true }],
@@ -560,10 +563,12 @@ async function settingsSetup({ stored = {}, config = {}, deps = {} } = {}) {
   const status = () => byClass(container, "status-line")[0];
   const select = (labelText, value, nth = 0) => { const c = controlFor(container, labelText, nth); c.value = value; c.fire("change"); };
   const type = (labelText, value, nth = 0) => { const c = controlFor(container, labelText, nth); c.value = value; c.fire("input"); };
-  return { doc, container, storage, store, ui, saved, click, results, status, select, type };
+  /** Runs Test connection on every tab, so each changed section has passed before Save. */
+  const passTests = async () => {
+    for (const tab of ["Decision model", "Web search", "Language model"]) { click(tab); click("Test connection"); await flush(); }
+  };
+  return { doc, container, storage, store, ui, saved, click, results, status, select, type, passTests };
 }
-
-const flush = () => new Promise((r) => setTimeout(r, 30));
 
 test("settings render title, notice, and the three sections with defaults", async () => {
   const { container } = await settingsSetup();
@@ -654,12 +659,13 @@ test("results per search must be a whole number from 1 to 10", async () => {
 });
 
 test("saving encrypts every key and calls onSaved with decrypted settings", async () => {
-  const { container, storage, click, status, type, saved, select } = await settingsSetup();
+  const { container, storage, click, status, type, saved, select, passTests } = await settingsSetup();
   type("API key", "G-SECRET", 0);
   select("Provider", "openai");
   type("API key", "O-SECRET", 1);
   select("Active provider", "tavily", 0);
   type("API key", "T-SECRET", 3);
+  await passTests();
   click("Save");
   await flush();
   assert.equal(status().textContent, "Saved.");
@@ -679,6 +685,7 @@ test("saved settings load back into the form", async () => {
   const first = await settingsSetup();
   first.type("API key", "G-1", 0);
   await first.store.saveSettings({ theme: "forest" }); // chosen in the side panel
+  await first.passTests();
   first.click("Save");
   await flush();
   const storage = first.storage;
@@ -751,15 +758,17 @@ test("web search: only the selected provider shows configured / not configured",
 });
 
 test("switching the web provider keeps the other providers' keys", async () => {
-  const { storage, store, select, type, click } = await settingsSetup();
+  const { storage, store, select, type, click, passTests } = await settingsSetup();
   type("API key", "TV", 3);
   type("API key", "FC", 4);
   type("API key", "TF", 5);
   select("Active provider", "tavily", 0);
+  await passTests();
   click("Save");
   await flush();
   const before = { ...storage.data };
   select("Active provider", "firecrawl", 0);
+  await passTests();
   click("Save");
   await flush();
   assert.equal(storage.data.webSearchProvider, "firecrawl");
@@ -848,12 +857,13 @@ test("the decision Test button needs a ready provider and runs only the decision
   assert.deepEqual(results(), ["Jev (decision model): OK · 42 ms · answered true"]);
 });
 
-test("Test connection reports latency for the LLM and each set-up integration, and redacts keys", async () => {
+test("Test connection tests only the open tab, reports latency, and redacts keys", async () => {
+  const calls = [];
   const { container, select, type, click, results } = await settingsSetup({
     deps: {
-      testLlm: async () => ({ ok: true, latencyMs: 310 }),
-      testWeb: async () => { throw new Error("Tavily 401 Unauthorized: bad key TV-SECRET"); },
-      testDecision: async () => ({ ok: true, latencyMs: 55, detail: "answered true" }),
+      testLlm: async () => { calls.push("llm"); return { ok: true, latencyMs: 310 }; },
+      testWeb: async () => { calls.push("web"); throw new Error("Tavily 401 Unauthorized: bad key TV-SECRET"); },
+      testDecision: async () => { calls.push("decision"); return { ok: true, latencyMs: 55, detail: "answered true" }; },
     },
   });
   type("API key", "G-KEY", 0);
@@ -863,11 +873,79 @@ test("Test connection reports latency for the LLM and each set-up integration, a
   select("Active provider", "gemini", 1);
   click("Test connection");
   await flush();
-  const lines = results();
-  assert.equal(lines.length, 3);
-  assert.equal(lines[0], "Google Gemini: OK · 310 ms");
-  assert.match(lines[1], /^Tavily \(web search\): Failed · \d+ ms · Tavily 401 Unauthorized: bad key \[redacted\]$/);
-  assert.equal(lines[2], "Gemini (decision model): OK · 55 ms · answered true");
+  assert.deepEqual(calls, ["llm"], "the Language model tab does not test web search or the decision model");
+  assert.deepEqual(results(), ["Google Gemini: OK · 310 ms"]);
+  click("Web search");
+  click("Test connection");
+  await flush();
+  assert.deepEqual(calls, ["llm", "web"]);
+  assert.match(results()[0], /^Tavily \(web search\): Failed · \d+ ms · Tavily 401 Unauthorized: bad key \[redacted\]$/);
+  click("Decision model");
+  click("Test connection");
+  await flush();
+  assert.deepEqual(calls, ["llm", "web", "decision"]);
+  assert.deepEqual(results(), ["Gemini (decision model): OK · 55 ms · answered true"]);
+});
+
+test("Save starts disabled, needs a pass on each changed tab, and a later edit disables it again", async () => {
+  let fail = false;
+  const { container, click, type, select, passTests } = await settingsSetup({
+    deps: { testLlm: async () => { if (fail) throw new Error("401"); return { ok: true, latencyMs: 1 }; } },
+  });
+  const save = () => findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0];
+  assert.equal(save().disabled, true, "nothing changed yet");
+  type("API key", "G-1", 0);
+  assert.equal(save().disabled, true, "changed but not tested");
+  fail = true;
+  click("Test connection");
+  await flush();
+  assert.equal(save().disabled, true, "a failed test does not unlock Save");
+  fail = false;
+  click("Test connection");
+  await flush();
+  assert.equal(save().disabled, false, "passed with the current values");
+  type("API key", "G-2", 0);
+  assert.equal(save().disabled, true, "editing the key voids the pass");
+  type("API key", "G-1", 0);
+  assert.equal(save().disabled, false, "back to the tested values");
+  select("Provider", "openai");
+  assert.equal(save().disabled, true, "another provider needs its own test");
+  type("Model", "gpt-x", 1);
+  type("API key", "O-1", 1);
+  click("Test connection");
+  await flush();
+  assert.equal(save().disabled, false);
+  type("Model", "gpt-y", 1);
+  assert.equal(save().disabled, true, "editing the model name voids the pass");
+  void passTests;
+});
+
+test("a pass on one tab does not unlock a changed, untested tab", async () => {
+  const { container, click, type, select } = await settingsSetup();
+  const save = () => findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0];
+  type("API key", "G-1", 0);
+  click("Decision model");
+  select("Active provider", "jev", 1);
+  type("API key", "JEV", 6);
+  click("Language model");
+  click("Test connection");
+  await flush();
+  assert.equal(save().disabled, true, "the decision model changed and has not passed");
+  assert.match(byClass(container, "muted").map((n) => n.textContent).join("|"), /Decision model/);
+  click("Decision model");
+  click("Test connection");
+  await flush();
+  assert.equal(save().disabled, false);
+});
+
+test("Save is enabled again only after new edits following a save", async () => {
+  const { container, click, type, passTests } = await settingsSetup();
+  const save = () => findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0];
+  type("API key", "G-1", 0);
+  await passTests();
+  click("Save");
+  await flush();
+  assert.equal(save().disabled, true, "saved values are the new baseline");
 });
 
 test("Test connection skips integrations that are off and reports a missing LLM key", async () => {
@@ -884,7 +962,9 @@ test("showConnectionTest: false hides the top Test connection button", async () 
 
 test("app toggles are saved with the form", async () => {
   const { storage, container, click } = await settingsSetup();
-  controlFor(container, "Ask before running page tools").checked = false;
+  const toggle = controlFor(container, "Ask before running page tools");
+  toggle.checked = false;
+  toggle.fire("change");
   click("Save");
   await flush();
   assert.equal(storage.data.confirmToolCalls, false);
