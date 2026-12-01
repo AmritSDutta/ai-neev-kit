@@ -128,7 +128,7 @@ async function saveSettings(partial) {
 }
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-1:generateContent"; // the default decision model
+const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"; // gemini-decision-1 does not support :generateContent
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_DECISIONS_URL = "https://api.openai.com/v1/decisions";
 const JEV_URL = "https://api.typesafe.ai/v1/systemone";
@@ -245,8 +245,11 @@ test("E2E-3 decision models: one normalized shape from all three adapters, and s
     jev: { yes_no: { noul: 0.9 }, choice: { choice: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { score: 1.25, legend: { 0: "low", 1: "mid", 2: "high" }, confidence: 0.6 } },
     llm: { yes_no: { value: true, confidence: 0.9 }, choice: { value: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { value: 2.25, confidence: 0.6 } },
   };
+  // Gemini decisions use the same questions/answers shape as Jev (noul/choice/score), since gemini-decision-1
+  // only answers through Google's Decisions API, not :generateContent.
+  const geminiAnswers = { yes_no: { noul: 0.9 }, choice: { choice: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { score: 1.25, confidence: 0.6 } };
   route("POST", JEV_URL, () => ({ body: { answers: { decision: answers.jev[scenario.type] } } }));
-  route("POST", GEMINI_DECISION_URL, () => ({ body: { candidates: [{ content: { parts: [{ text: JSON.stringify(answers.llm[scenario.type]) }] } }] } }));
+  route("POST", GEMINI_DECISION_URL, () => ({ body: { answers: { decision: geminiAnswers[scenario.type] } } }));
   route("POST", OPENAI_URL, () => ({ body: { choices: [{ message: { content: JSON.stringify(answers.llm[scenario.type]) } }] } }));
   const decisionsAnswers = {
     yes_no: { type: "predicate", name: "decision", probability: 0.9 },

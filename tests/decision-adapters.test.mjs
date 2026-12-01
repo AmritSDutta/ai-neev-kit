@@ -102,50 +102,48 @@ test("Jev rejects malformed answers and an oversize state before any request", a
 });
 
 /* ---- Gemini ---- */
+// gemini-decision-1 does not support :generateContent; Gemini decisions go through Google's own
+// Decisions API (POST .../v1beta/decisions), the same questions/answers shape Jev already uses.
 
-const geminiAnswer = (obj) => reply({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] });
-
-test("Gemini request: URL, key header only, JSON mime type, responseSchema, prompt contents", async () => {
-  mock.queue.push(geminiAnswer({ value: true, confidence: 0.8 }));
+test("Gemini yes_no: request mapping to noul, URL, key header, model", async () => {
+  mock.queue.push(reply({ answers: { decision: { type: "noul", noul: 0.99, confidence: 0.99 } } }));
   const out = await decideWithGemini({ settings, state: "the state text", question: yesNo });
   const [c] = mock.calls;
-  assert.equal(c.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
+  assert.equal(c.url, "https://generativelanguage.googleapis.com/v1beta/decisions");
+  assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers["x-goog-api-key"], "G-KEY");
   assert.ok(!c.url.includes("G-KEY"));
-  assert.equal(c.body.generationConfig.responseMimeType, "application/json");
-  assert.deepEqual(c.body.generationConfig.responseSchema, {
-    type: "object", required: ["value", "confidence"],
-    properties: { value: { type: "boolean", description: "true for yes, false for no." }, confidence: { type: "number", description: "Confidence from 0 to 1.", minimum: 0, maximum: 1 } },
-  });
-  const prompt = c.body.contents[0].parts[0].text;
-  assert.match(prompt, /Is it safe\?/);
-  assert.match(prompt, /<state>\nthe state text\n<\/state>/);
-  assert.deepEqual(out, { model: "gemini-3.8-flash", value: true, confidence: 0.8 });
+  assert.deepEqual(c.body, { model: "gemini-3.8-flash", input: "the state text", questions: { decision: { type: "noul", instructions: "Is it safe?" } } });
+  assert.deepEqual(out, { model: "gemini-3.8-flash", value: true, confidence: 0.99 });
 });
 
-test("Gemini choice and score: options and tiers in the prompt, validated output", async () => {
-  mock.queue.push(geminiAnswer({ value: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } }), geminiAnswer({ value: 2.5, confidence: 0.5 }));
+test("Gemini noul threshold: 0.5 is yes, just below is no", async () => {
+  mock.queue.push(reply({ answers: { decision: { noul: 0.5 } } }), reply({ answers: { decision: { noul: 0.4999 } } }));
+  assert.equal((await decideWithGemini({ settings, state: "s", question: yesNo })).value, true);
+  assert.equal((await decideWithGemini({ settings, state: "s", question: yesNo })).value, false);
+});
+
+test("Gemini choice and score: criteria map and tiers in the request, validated output", async () => {
+  mock.queue.push(reply({ answers: { decision: { choice: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } } } }));
   const c1 = await decideWithGemini({ settings, state: "s", question: choice });
-  assert.match(mock.calls[0].body.contents[0].parts[0].text, /- a: Option A\n- b: Option B/);
-  assert.deepEqual(mock.calls[0].body.generationConfig.responseSchema.properties.value, { type: "string", enum: ["a", "b"] });
-  assert.deepEqual(c1.probabilities, { a: 0.6, b: 0.4 });
+  assert.deepEqual(mock.calls[0].body.questions.decision, { type: "choice", instructions: "Which?", criteria: { a: "Option A", b: "Option B" } });
+  assert.deepEqual(c1, { model: "gemini-3.8-flash", value: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } });
+  mock.queue.push(reply({ answers: { decision: { score: 1.5, confidence: 0.5 } } }));
   const s1 = await decideWithGemini({ settings, state: "s", question: score });
-  assert.match(mock.calls[1].body.contents[0].parts[0].text, /1 = low\n2 = medium\n3 = high/);
+  assert.deepEqual(mock.calls[1].body.questions.decision, { type: "score", instructions: "How risky?", criteria: ["low", "medium", "high"] });
   assert.equal(s1.value, 2.5);
   assert.deepEqual(s1.legend, { 1: "low", 2: "medium", 3: "high" });
 });
 
-test("Gemini rejects invalid JSON, wrong value types, and out-of-range values", async () => {
-  mock.queue.push(reply({ candidates: [{ content: { parts: [{ text: "not json" }] } }] }));
-  await assert.rejects(decideWithGemini({ settings, state: "s", question: yesNo }), /^Error: Gemini: the response was not valid JSON\.$/);
-  mock.queue.push(geminiAnswer({ value: "yes", confidence: 1 }));
-  await assert.rejects(decideWithGemini({ settings, state: "s", question: yesNo }), /Gemini: "value" must be true or false/);
-  mock.queue.push(geminiAnswer({ value: "c" }));
+test("Gemini rejects malformed or out-of-range answers", async () => {
+  mock.queue.push(reply({ answers: { decision: { noul: 2 } } }));
+  await assert.rejects(decideWithGemini({ settings, state: "s", question: yesNo }), /"noul" must be a number from 0 to 1/);
+  mock.queue.push(reply({ answers: { decision: { choice: "c" } } }));
   await assert.rejects(decideWithGemini({ settings, state: "s", question: choice }), /not one of the options/);
-  mock.queue.push(geminiAnswer({ value: 9 }));
-  await assert.rejects(decideWithGemini({ settings, state: "s", question: score }), /from 1 to 3/);
-  mock.queue.push(reply({ candidates: [] }));
-  await assert.rejects(decideWithGemini({ settings, state: "s", question: yesNo }), /no content/);
+  mock.queue.push(reply({ answers: { decision: { score: 9 } } }));
+  await assert.rejects(decideWithGemini({ settings, state: "s", question: score }), /"score" must be a number from 0 to 2/);
+  mock.queue.push(reply({ answers: {} }));
+  await assert.rejects(decideWithGemini({ settings, state: "s", question: yesNo }), /no decision answer/);
 });
 
 /* ---- OpenAI ---- */
@@ -315,7 +313,7 @@ test("all three adapters redact the key and prefix errors with the provider name
 test("all three adapters retry once on 429 and abort on timeout", async () => {
   const ok = [
     [decideWithJev, reply({ answers: { decision: { noul: 1 } } })],
-    [decideWithGemini, geminiAnswer({ value: true, confidence: 1 })],
+    [decideWithGemini, reply({ answers: { decision: { noul: 1 } } })],
     [decideWithOpenAI, predicate(1)],
   ];
   for (const [fn, good] of ok) {

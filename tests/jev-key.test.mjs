@@ -76,7 +76,7 @@ test("Test connection asks every decision provider the same yes/no sky question"
   const base = { jevApiKey: "J", geminiApiKey: "G", openaiApiKey: "O", openaiBaseUrl: "https://api.openai.com/v1", jevDecisionModel: "jev-1.14", decisionGeminiModel: "gemini-decision-1", decisionOpenaiModel: "gpt-6-luna" };
   const replies = {
     jev: reply({ answers: { decision: { noul: 0.9 } } }),
-    gemini: reply({ candidates: [{ content: { parts: [{ text: JSON.stringify({ value: true, confidence: 0.9 }) }] } }] }),
+    gemini: reply({ answers: { decision: { noul: 0.9 } } }),
     openai: reply({ answers: [{ type: "predicate", name: "decision", probability: 0.9 }] }),
   };
   for (const provider of ["jev", "gemini", "openai"]) {

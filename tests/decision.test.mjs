@@ -13,7 +13,7 @@ const choice = { type: "choice", options: [{ value: "a", description: "A" }, { v
 const score = { type: "score", tiers: ["low", "mid", "high"] };
 
 const jev = (decision) => reply({ answers: { decision } });
-const gemini = (obj) => reply({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] });
+const gemini = (decision) => reply({ answers: { decision } });
 const openaiPredicate = (probability) => reply({ answers: [{ type: "predicate", name: "decision", probability }] });
 const openaiDecision = (answer) => reply({ answers: [answer] });
 const openai = (obj) => reply({ choices: [{ message: { content: JSON.stringify(obj) } }] });
@@ -45,7 +45,7 @@ test("only the selected provider is called, and switching stops calls to the old
   const base = { ...allKeys };
   mock.queue.push(jev({ noul: 0.9 }));
   await decide({ settings: { ...base, decisionProvider: "jev" }, state: "s", question: yesNo });
-  mock.queue.push(gemini({ value: true, confidence: 1 }));
+  mock.queue.push(gemini({ noul: 1 }));
   await decide({ settings: { ...base, decisionProvider: "gemini" }, state: "s", question: yesNo });
   mock.queue.push(openaiPredicate(0.9));
   await decide({ settings: { ...base, decisionProvider: "openai" }, state: "s", question: yesNo });
@@ -59,7 +59,7 @@ test("only the selected provider is called, and switching stops calls to the old
 test("yes_no normalization is the same shape for all three providers", async () => {
   const runs = [
     ["jev", jev({ noul: 0.7 })],
-    ["gemini", gemini({ value: true, confidence: 0.7 })],
+    ["gemini", gemini({ noul: 0.7 })],
     ["openai", openaiPredicate(0.7)],
   ];
   for (const [provider, response] of runs) {
@@ -76,7 +76,7 @@ test("yes_no normalization is the same shape for all three providers", async () 
 
 test("choice normalization", async () => {
   mock.queue.push(jev({ choice: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } }));
-  mock.queue.push(gemini({ value: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } }));
+  mock.queue.push(gemini({ choice: "a", confidence: 0.6, probabilities: { a: 0.6, b: 0.4 } }));
   mock.queue.push(openaiDecision({ type: "choice", choice: "a", confidence: 0.6, probabilities: [{ value: "a", probability: 0.6 }, { value: "b", probability: 0.4 }] }));
   for (const provider of ["jev", "gemini", "openai"]) {
     const r = await decide({ settings: { ...allKeys, decisionProvider: provider }, state: "s", question: choice });
@@ -90,7 +90,7 @@ test("choice normalization", async () => {
 
 test("score normalization keeps decimals and includes a legend", async () => {
   mock.queue.push(jev({ score: 0.75, legend: { 0: "low", 1: "mid", 2: "high" }, confidence: 0.8 }));
-  mock.queue.push(gemini({ value: 1.75, confidence: 0.8 }));
+  mock.queue.push(gemini({ score: 0.75, confidence: 0.8 }));
   mock.queue.push(openaiDecision({ type: "score", score: 0.75, confidence: 0.8, probabilities: [] }));
   for (const provider of ["jev", "gemini", "openai"]) {
     const r = await decide({ settings: { ...allKeys, decisionProvider: provider }, state: "s", question: score });
@@ -102,7 +102,7 @@ test("score normalization keeps decimals and includes a legend", async () => {
 });
 
 test("results never contain free text: only known keys with typed values", async () => {
-  mock.queue.push(gemini({ value: true, confidence: 0.9, explanation: "because...", reasoning: "long text" }));
+  mock.queue.push(gemini({ noul: 1, confidence: 0.9, explanation: "because...", reasoning: "long text" }));
   const r = await decide({ settings: { ...allKeys, decisionProvider: "gemini" }, state: "s", question: yesNo });
   assert.deepEqual(Object.keys(r).sort(), ["confidence", "latencyMs", "model", "provider", "type", "value"]);
   assert.ok(["boolean", "string", "number"].includes(typeof r.value));
