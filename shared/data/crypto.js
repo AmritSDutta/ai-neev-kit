@@ -1,8 +1,18 @@
 // AES-GCM-256 vault. The master key is non-extractable and persisted in IndexedDB.
-// If IndexedDB is unavailable, a module-level in-memory key is used instead.
+// If IndexedDB is unavailable, a module-level in-memory key is used instead, unless the vault was created with
+// `requirePersistentKey`. The extensions set it: a key held only in one page's memory would encrypt secrets
+// that nothing can read again after a restart.
 
 const DEFAULT_PREFIX = "enc:v1:";
 const memoryKeys = new Map();
+
+/** Thrown when keys would have to be encrypted under a key that is not stored. */
+export class VaultUnavailableError extends Error {
+  constructor() {
+    super("Secure key storage is not available in this browser profile, so keys cannot be saved.");
+    this.name = "VaultUnavailableError";
+  }
+}
 
 function toBase64(bytes) {
   let bin = "";
@@ -42,7 +52,7 @@ function generateKey() {
   return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
-export function createVault({ dbName, storeName = "keys", keyId = "master", prefix = DEFAULT_PREFIX } = {}) {
+export function createVault({ dbName, storeName = "keys", keyId = "master", prefix = DEFAULT_PREFIX, requirePersistentKey = false } = {}) {
   if (!dbName) throw new Error("createVault requires dbName");
   const memoryId = `${dbName}/${storeName}/${keyId}`;
   let keyPromise = null;
@@ -54,12 +64,33 @@ export function createVault({ dbName, storeName = "keys", keyId = "master", pref
     try {
       const existing = await idbRequest(db.transaction(storeName, "readonly").objectStore(storeName).get(keyId));
       if (existing) return existing;
-      const key = await generateKey();
-      await idbRequest(db.transaction(storeName, "readwrite").objectStore(storeName).put(key, keyId));
-      return key;
+      // Another context may be creating the key right now. The candidate is made before the transaction opens,
+      // because a transaction closes when it waits on anything but its own requests. Inside one readwrite
+      // transaction (the browser runs these one at a time) the key is read again, and the candidate is stored
+      // only if it is still missing. So exactly one key is stored, and every context ends up using it.
+      const candidate = await generateKey();
+      return await claimKey(db, candidate);
     } finally {
       db.close();
     }
+  }
+
+  function claimKey(db, candidate) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      const store = tx.objectStore(storeName);
+      const read = store.get(keyId);
+      read.onsuccess = () => {
+        if (read.result) {
+          resolve(read.result);
+          return;
+        }
+        const write = store.put(candidate, keyId);
+        write.onsuccess = () => resolve(candidate);
+        write.onerror = () => reject(write.error);
+      };
+      read.onerror = () => reject(read.error);
+    });
   }
 
   async function resolveKey() {
@@ -67,8 +98,9 @@ export function createVault({ dbName, storeName = "keys", keyId = "master", pref
       const key = await loadFromIndexedDb();
       if (key) return key;
     } catch {
-      // fall through to the in-memory key
+      // fall through to the in-memory key, or refuse
     }
+    if (requirePersistentKey) throw new VaultUnavailableError();
     if (!memoryKeys.has(memoryId)) memoryKeys.set(memoryId, await generateKey());
     return memoryKeys.get(memoryId);
   }
@@ -96,9 +128,13 @@ export function createVault({ dbName, storeName = "keys", keyId = "master", pref
     return `${prefix}${toBase64(iv)}:${toBase64(cipher)}`;
   }
 
-  async function decryptString(value) {
-    if (typeof value !== "string" || value === "") return "";
-    if (!isEncrypted(value)) return value; // legacy plain text passes through
+  /**
+   * Like `decryptString`, but says whether it worked. Resolves to `{ ok: true, value }`, or `{ ok: false, value: "" }`
+   * when the value cannot be unlocked. `unavailable: true` marks a vault that has no stored key at all.
+   */
+  async function tryDecryptString(value) {
+    if (typeof value !== "string" || value === "") return { ok: true, value: "" };
+    if (!isEncrypted(value)) return { ok: true, value }; // legacy plain text passes through
     try {
       const [ivText, cipherText, ...extra] = value.slice(prefix.length).split(":");
       if (!ivText || !cipherText || extra.length) throw new Error("malformed value");
@@ -106,12 +142,16 @@ export function createVault({ dbName, storeName = "keys", keyId = "master", pref
       if (iv.length !== 12) throw new Error("bad iv length");
       const key = await getMasterKey();
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, fromBase64(cipherText));
-      return new TextDecoder().decode(plain);
+      return { ok: true, value: new TextDecoder().decode(plain) };
     } catch (err) {
       console.warn(`[vault:${dbName}] could not decrypt a stored value (${err?.name || "Error"}).`);
-      return "";
+      return err instanceof VaultUnavailableError ? { ok: false, value: "", unavailable: true } : { ok: false, value: "" };
     }
   }
 
-  return { encryptString, decryptString, isEncrypted, getMasterKey };
+  async function decryptString(value) {
+    return (await tryDecryptString(value)).value;
+  }
+
+  return { encryptString, decryptString, tryDecryptString, isEncrypted, getMasterKey };
 }
