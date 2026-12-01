@@ -20,7 +20,7 @@ The model sees one merged list. It is rebuilt for every message.
 | Web research | The active provider's `builtin_` tools | Web search is on, a provider is chosen, and its key is set. See [Web research](/web-research). |
 | Decision model | `builtin_decide` | A decision provider is ready and **Expose decision model to the LLM as a tool** is on. See [Decision models](/decision-models). |
 
-The list goes through `capTools`: at most 20 tools, 2,000 characters per description, 8,000 per schema, and 40,000 in total. Room is reserved so that page tools cannot crowd out the built-ins. Page tools get at most 14 tools and 32,000 characters. The built-ins (`builtin_read_page`, `builtin_define_word`, `builtin_calculate`, the active web provider's tools, and `builtin_decide`) get their own 6 tools and 8,000 characters, even when web search is off. Page tools come first. When page tools are left out, a chip in the chat says how many. See [Limits and timeouts](/limits).
+The list goes through `capTools` with two separate budgets, so neither kind of tool can take the other's room. Page tools get 15 tools and 32,000 characters. The built-ins (`builtin_read_page`, `builtin_define_word`, `builtin_calculate`, the active web provider's tools, and `builtin_decide`) get 8 tools and 12,000 characters. Each description is cut to 2,000 characters and each schema to 8,000. The overall limit is the two budgets together, 23 tools and 44,000 characters, so turning on more built-ins never drops a page tool. Page tools come first. When page tools are left out, a chip in the chat says how many. See [Limits and timeouts](/limits).
 
 ## Reading the page
 

@@ -1,10 +1,20 @@
 // Tool declaration helpers: caps, provider conversions, frame-prefixed names, templates.
 
+/**
+ * Two separate budgets for the tools sent to the model: page tools (from WebMCP pages) and the app's built-in tools
+ * (page read, dictionary, math, web search, decision). Neither can use the other's room. The global limits below are
+ * the two budgets added together, so they never cut a list that fits both budgets.
+ */
+export const TOOL_BUDGETS = Object.freeze({
+  page: Object.freeze({ maxTools: 15, maxTotalChars: 32000 }),
+  builtin: Object.freeze({ maxTools: 8, maxTotalChars: 12000 }),
+});
+
 export const TOOL_LIMITS = Object.freeze({
-  maxTools: 20,
+  maxTools: TOOL_BUDGETS.page.maxTools + TOOL_BUDGETS.builtin.maxTools,
   maxDescriptionChars: 2000,
   maxSchemaChars: 8000,
-  maxTotalChars: 40000,
+  maxTotalChars: TOOL_BUDGETS.page.maxTotalChars + TOOL_BUDGETS.builtin.maxTotalChars,
 });
 
 const EMPTY_SCHEMA = Object.freeze({ type: "object", properties: {} });
@@ -30,10 +40,10 @@ export function originalTool(capped) {
 
 /**
  * Applies the declaration caps (C11). Input order is priority order.
- * - at most 20 tools
+ * - at most TOOL_LIMITS.maxTools tools (23: the page and built-in budgets together)
  * - descriptions cut to 2,000 characters
  * - a schema over 8,000 characters is replaced by an open object schema
- * - the sum of name + description + schema stays within 40,000 characters; the first tool
+ * - the sum of name + description + schema stays within TOOL_LIMITS.maxTotalChars (44,000); the first tool
  *   that would exceed it, and every tool after it, is dropped
  * Tools without a string name and repeated names (as given by `nameOf`) are skipped, so the same
  * tool name in two frames is kept when `nameOf` tells them apart.

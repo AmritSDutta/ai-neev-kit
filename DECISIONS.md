@@ -434,6 +434,14 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Errors for the model.** A 400 or an `error` in the answer: math.js's message plus a syntax hint and "try again with a corrected expression". An unreachable or failing service: "work it out step by step yourself and tell the user it was not checked by the calculator". Both prompts tell the model to use the calculator instead of computing in its head, and not to put personal data in expressions.
 - **Limits.** 1 to 10 expressions of up to 500 characters, precision 1 to 64, 10 calls per message, 15 s timeout (the service stops at 10 s; 10,000 requests a day).
 - **HTTPS.** The service's docs show `http://`. The tool uses `https://api.mathjs.org/v4/`. This has not been tried against the live service from the build sandbox.
-- **Agent reserve.** Built-ins are now up to 6 (page read, dictionary, math, two web tools, decision), so the split changed from 15 page + 5 built-in to 14 + 6, keeping 20 tools and 40,000 characters overall.
+- **Tool budgets.** Superseded below: page tools and built-ins now have separate budgets.
 - **Permissions.** Reader: new host `https://api.mathjs.org/*`. Agent: none.
 - **Spec.** `.kiro/specs/math-tool/`.
+
+## Separate budgets for page tools and built-in tools
+
+- **Change.** Page tools and built-in tools no longer share one 20-tool, 40,000-character limit. Each has its own budget in `TOOL_BUDGETS` (`shared/llm/schema.js`): page tools 15 tools and 32,000 characters, built-ins 8 tools and 12,000 characters. The global `TOOL_LIMITS` is their sum, 23 tools and 44,000 characters, so the final cap in `sendChat` never cuts a list that fits both budgets.
+- **Why.** Adding the math tool had pushed the built-ins to 6 and the earlier fix took a slot from page tools (15 to 14). With separate budgets, adding a built-in never takes a slot or a character from page tools, and page tools never crowd out built-ins.
+- **Room.** With every built-in on, the agent sends 6 built-ins in about 4,200 characters, leaving room for two more.
+- **Reader.** Its tool list (built-ins only) is capped with the built-in budget.
+- **Providers.** 23 function declarations is well within the Gemini and OpenAI limits.

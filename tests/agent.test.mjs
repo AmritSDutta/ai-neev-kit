@@ -12,7 +12,7 @@ import {
 import { renderToolList } from "../agent/tool-list.js";
 import { createAgentStore, AGENT_DEFAULTS } from "../agent/store.js";
 import { createVault } from "../shared/data/crypto.js";
-import { capTools, originalTool } from "../shared/llm/schema.js";
+import { capTools, originalTool, TOOL_LIMITS } from "../shared/llm/schema.js";
 import { createEgressGuard, hostsInText } from "../shared/web/egress-guard.js";
 import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
 
@@ -268,12 +268,12 @@ test("buildTools merges page tools, the one active web provider, and the decisio
   assert.deepEqual(buildTools({ pageTools: [], settings: {} }).map(nameOf), ["builtin_define_word", "builtin_calculate"]);
 });
 
-test("buildTools never sends more than 20 tools: page tools get 14, built-ins keep their own room", () => {
+test("buildTools never sends more than 23 tools: page tools get 15, built-ins have their own budget", () => {
   const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
   const tools = buildTools({ pageTools: many, settings: settingsAll });
-  assert.equal(tools.filter((t) => t.source === "page").length, 14);
-  assert.deepEqual(tools.slice(14).map(nameOf), ["builtin_define_word", "builtin_calculate", "builtin_tavily_search", "builtin_decide"]);
-  assert.ok(tools.length <= 20);
+  assert.equal(tools.filter((t) => t.source === "page").length, 15);
+  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_define_word", "builtin_calculate", "builtin_tavily_search", "builtin_decide"]);
+  assert.ok(tools.length <= 23);
 });
 
 const toolSize = (t) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
@@ -290,30 +290,30 @@ test("B3: large page tools cannot crowd out web search or the decision tool", ()
   assert.ok(names.includes("builtin_tavily_search"));
   assert.ok(names.includes("builtin_decide"));
   const page = tools.filter((t) => t.source === "page");
-  assert.ok(page.length >= 1 && page.length <= 14);
+  assert.ok(page.length >= 1 && page.length <= 15);
   assert.ok(page.reduce((n, t) => n + toolSize(t), 0) <= 32000);
   assert.equal(droppedPageTools, 30 - page.length);
-  assert.ok(tools.length <= 20);
-  assert.ok(tools.reduce((n, t) => n + toolSize(t), 0) <= 40000);
+  assert.ok(tools.length <= 23);
+  assert.ok(tools.reduce((n, t) => n + toolSize(t), 0) <= 44000);
 });
 
-test("B3: the other web providers' tools keep their room too, and the total never passes 20 tools or 40,000 characters", () => {
+test("B3: the other web providers' tools keep their room too, and the total never passes 23 tools or 44,000 characters", () => {
   const huge = Array.from({ length: 40 }, (_, i) => bigPageTool(`big${i}`));
   for (const provider of ["tavily", "firecrawl", "tinyfish"]) {
     const { tools } = buildToolsWithReport({ pageTools: huge, settings: { ...settingsAll, tinyfishApiKey: "tf", webSearchProvider: provider } });
     const builtIn = tools.filter((t) => t.source !== "page").map(nameOf);
-    assert.ok(builtIn.length >= 2 && builtIn.length <= 6, provider);
+    assert.ok(builtIn.length >= 2 && builtIn.length <= 8, provider);
     assert.ok(builtIn.includes("builtin_decide"), provider);
-    assert.ok(tools.length <= 20 && tools.reduce((n, t) => n + toolSize(t), 0) <= 40000, provider);
+    assert.ok(tools.length <= 23 && tools.reduce((n, t) => n + toolSize(t), 0) <= 44000, provider);
   }
 });
 
 test("B3: the page tools' share is reserved even when web search and decision are off", () => {
   const many = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
   const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: many, settings: {} });
-  assert.equal(tools.filter((t) => t.source === "page").length, 14, "page tools still stop at 14");
-  assert.deepEqual(tools.slice(14).map(nameOf), ["builtin_define_word", "builtin_calculate"]);
-  assert.equal(droppedPageTools, 16);
+  assert.equal(tools.filter((t) => t.source === "page").length, 15, "page tools still stop at 15");
+  assert.deepEqual(tools.slice(15).map(nameOf), ["builtin_define_word", "builtin_calculate"]);
+  assert.equal(droppedPageTools, 15);
 });
 
 test("B3: nothing is reported dropped when everything fits, and an empty or missing list works", () => {
@@ -322,8 +322,24 @@ test("B3: nothing is reported dropped when everything fits, and an empty or miss
   assert.deepEqual(tools.map(nameOf), ["_0_a", "_0_b", "builtin_define_word", "builtin_calculate", "builtin_tavily_search", "builtin_decide"]);
   const empty = buildToolsWithReport({ pageTools: undefined, settings: {} });
   assert.deepEqual([empty.tools.map(nameOf), empty.droppedPageTools], [["builtin_define_word", "builtin_calculate"], 0]);
-  assert.equal(PAGE_TOOL_LIMITS.maxTools + BUILTIN_TOOL_LIMITS.maxTools, 20);
-  assert.equal(PAGE_TOOL_LIMITS.maxTotalChars + BUILTIN_TOOL_LIMITS.maxTotalChars, 40000);
+  assert.deepEqual([PAGE_TOOL_LIMITS.maxTools, PAGE_TOOL_LIMITS.maxTotalChars], [15, 32000]);
+  assert.deepEqual([BUILTIN_TOOL_LIMITS.maxTools, BUILTIN_TOOL_LIMITS.maxTotalChars], [8, 12000]);
+  assert.equal(PAGE_TOOL_LIMITS.maxTools + BUILTIN_TOOL_LIMITS.maxTools, TOOL_LIMITS.maxTools, "the global limit is the two budgets together");
+  assert.equal(PAGE_TOOL_LIMITS.maxTotalChars + BUILTIN_TOOL_LIMITS.maxTotalChars, TOOL_LIMITS.maxTotalChars);
+});
+
+test("separate budgets: adding built-ins never takes a slot or a character from page tools", () => {
+  const full = Array.from({ length: 30 }, (_, i) => pageTool(`t${i}`));
+  const bare = buildToolsWithReport({ pageTools: full, settings: {} });
+  const all = buildToolsWithReport({ pageTools: full, settings: settingsAll, canReadPage: true });
+  const pageOf = (r) => r.tools.filter((t) => t.source === "page").map(nameOf);
+  assert.deepEqual(pageOf(all), pageOf(bare), "the same page tools with or without every built-in");
+  assert.equal(all.droppedPageTools, bare.droppedPageTools);
+  const builtIns = all.tools.filter((t) => t.source !== "page");
+  assert.ok(builtIns.length <= BUILTIN_TOOL_LIMITS.maxTools);
+  assert.ok(builtIns.reduce((n, t) => n + toolSize(t), 0) <= BUILTIN_TOOL_LIMITS.maxTotalChars);
+  // sendChat caps once more with the global limit; the joined list must come through whole.
+  assert.equal(capTools(all.tools, { nameOf }).length, all.tools.length);
 });
 
 test("B3: page tools stay first in the list, and each tool still resolves to the object that was passed in", () => {

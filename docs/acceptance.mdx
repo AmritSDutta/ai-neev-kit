@@ -33,7 +33,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 | 5 | A prompt returns text and a model and token footer | Automated (`providers.test.mjs`, `ui.test.mjs`, E2E-1). Not tried against a live model. |
 | 6 | Documented URL, header, and body for Gemini and OpenAI | Automated (`providers.test.mjs`). Mocked responses only. |
 | 7 | Tool calls resolve to the original tool object | Automated (`providers.test.mjs`, E2E-1, E2E-5) |
-| 8 | Never more than 20 tools or 40,000 characters | Automated (`schema.test.mjs`, `providers.test.mjs`, `agent.test.mjs`) |
+| 8 | Never more than 23 tools or 44,000 characters: page tools (15 tools, 32,000 characters) and built-ins (8 tools, 12,000 characters) have separate budgets | Automated (`schema.test.mjs`, `providers.test.mjs`, `agent.test.mjs`) |
 | 9 | A tool result over 32,000 characters is truncated with the marker | Automated (`providers.test.mjs`) |
 
 ## Web integrations

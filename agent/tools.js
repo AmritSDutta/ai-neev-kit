@@ -1,6 +1,6 @@
 // Tool list, routing, and prompt for the agent. Pure functions: no chrome.* here.
 
-import { capTools, encodeToolName } from "../shared/llm/schema.js";
+import { capTools, encodeToolName, TOOL_BUDGETS } from "../shared/llm/schema.js";
 import { baseSystemInstruction } from "../shared/llm/prompt.js";
 import { DATE_LINE } from "../shared/llm/date-suffix.js";
 import { getWebTools, isWebTool, executeWebTool } from "../shared/web/registry.js";
@@ -28,15 +28,15 @@ export function nameOf(tool) {
   return tool.llmName ?? tool.name;
 }
 
-/** Room reserved for built-in tools, so page tools can never crowd them out. Together: the global 20 tools and 40,000 characters. */
-export const PAGE_TOOL_LIMITS = Object.freeze({ maxTools: 14, maxTotalChars: 32000 });
-export const BUILTIN_TOOL_LIMITS = Object.freeze({ maxTools: 6, maxTotalChars: 8000 });
+/** Separate budgets: page tools and built-in tools never share or take each other's room. See TOOL_BUDGETS. */
+export const PAGE_TOOL_LIMITS = TOOL_BUDGETS.page;
+export const BUILTIN_TOOL_LIMITS = TOOL_BUDGETS.builtin;
 
 /**
  * Everything the model may call, and how many page tools had to be left out. With `canReadPage` (the tab answered the
  * scan and is not paused), builtin_read_page is offered too.
- * Page tools get at most 14 tools and 32,000 characters. The built-ins (page read, dictionary, math, the active web
- * provider's tools, and the optional decision tool) get their own 6 tools and 8,000 characters, even when web search is off. The two lists are joined, page tools
+ * Page tools get their own budget of 15 tools and 32,000 characters. The built-ins (page read, dictionary, math, the
+ * active web provider's tools, and the optional decision tool) get a separate budget of 8 tools and 12,000 characters, even when web search is off. The two lists are joined, page tools
  * first, and not capped again, so each tool still resolves to the object that was passed in.
  */
 export function buildToolsWithReport({ pageTools, settings, canReadPage = false }) {

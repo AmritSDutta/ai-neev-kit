@@ -16,7 +16,7 @@ Add a shared built-in tool, `builtin_calculate`, that evaluates math expressions
 8. Both apps' instructions SHALL tell the model to use `builtin_calculate` for arithmetic, unit conversions, and matrix or complex-number math instead of computing in its head.
 9. Tool cards SHALL show `built-in` (agent) or `math` (reader) and `read-only`.
 10. Reader: add the host permission `https://api.mathjs.org/*`. Agent: none needed.
-11. Agent tool budget: built-ins now include page read, dictionary, math, up to two web tools, and the decision tool (6). The reserve SHALL change from 15 page + 5 built-in to 14 page + 6 built-in, keeping the overall 20 tools and 40,000 characters.
+11. Tool budgets: page tools and built-in tools SHALL have separate budgets (page 15 tools and 32,000 characters, built-ins 8 tools and 12,000 characters), so adding the math tool, or any later built-in, never takes room from page tools. The overall limit is their sum, 23 tools and 44,000 characters.
 
 ## Privacy
 

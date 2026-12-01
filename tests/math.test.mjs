@@ -113,16 +113,17 @@ test("both apps tell the model to use the calculator and keep personal data out"
   assert.match(agentPrompt(), line);
 });
 
-test("agent: page tools keep 14, built-ins get 6, and everything still fits with every built-in on", () => {
-  assert.equal(PAGE_TOOL_LIMITS.maxTools, 14);
-  assert.equal(BUILTIN_TOOL_LIMITS.maxTools, 6);
+test("agent: built-ins have their own budget (8 tools, 12,000 characters), and everything fits with every built-in on", () => {
+  assert.equal(PAGE_TOOL_LIMITS.maxTools, 15);
+  assert.equal(BUILTIN_TOOL_LIMITS.maxTools, 8);
   for (const provider of ["tavily", "firecrawl", "tinyfish"]) {
     const settings = { webSearchEnabled: true, webSearchProvider: provider, tavilyApiKey: "", firecrawlApiKey: "f", tinyfishApiKey: "t", decisionProvider: "jev", jevApiKey: "j", decisionAsTool: true };
     const { tools } = buildToolsWithReport({ pageTools: [], settings, canReadPage: true });
     const names = tools.map(nameOf);
     for (const required of ["builtin_read_page", "builtin_define_word", "builtin_calculate", "builtin_decide"]) assert.ok(names.includes(required), `${provider}: ${required}`);
-    assert.ok(names.length <= 6);
+    assert.ok(names.length <= BUILTIN_TOOL_LIMITS.maxTools);
     const chars = tools.reduce((n, t) => n + t.name.length + t.description.length + JSON.stringify(t.inputSchema).length, 0);
     assert.ok(chars <= BUILTIN_TOOL_LIMITS.maxTotalChars, `${provider}: ${chars} characters`);
   }
 });
+

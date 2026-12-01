@@ -1,7 +1,7 @@
 // Tools, decision routing, and source chips for the reader. Pure functions: no chrome.* here.
 // The reader never declares or runs page tools.
 
-import { capTools } from "../shared/llm/schema.js";
+import { capTools, TOOL_BUDGETS } from "../shared/llm/schema.js";
 import { getWebTools, isWebTool, executeWebTool } from "../shared/web/registry.js";
 import { getDecisionTools, isDecisionTool, executeDecisionTool, decisionReady, decide as realDecide } from "../shared/decision/index.js";
 import { getDictionaryTools, isDictionaryTool, executeDictionaryTool } from "../shared/dictionary/index.js";
@@ -9,7 +9,7 @@ import { getMathTools, isMathTool, executeMathTool } from "../shared/math/index.
 
 /** The dictionary, math, the active web provider's tools, and the optional decision tool, capped. No page tools. */
 export function buildReaderTools(settings) {
-  return capTools([...getDictionaryTools(), ...getMathTools(), ...getWebTools(settings), ...getDecisionTools(settings)]);
+  return capTools([...getDictionaryTools(), ...getMathTools(), ...getWebTools(settings), ...getDecisionTools(settings)], { ...TOOL_BUDGETS.builtin });
 }
 
 /**
