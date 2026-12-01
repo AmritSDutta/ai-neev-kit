@@ -5,7 +5,7 @@ description: Every control, status message, and per-tab behavior in the reader s
 
 # The side panel
 
-Source: `reader/sidebar.html`, `reader/sidebar.js`, `reader/context-panel.js`, and `reader/notes-view.js`.
+Source: `reader/sidebar.html`, `reader/sidebar.js`, `reader/context-panel.js`, `reader/notes-view.js`, and `shared/ui/options-tab.js`.
 
 Click the reader's toolbar icon to open the panel. It stays open as you browse and follows the active tab.
 
@@ -16,7 +16,7 @@ Click the reader's toolbar icon to open the panel. It stays open as you browse a
 | Header | The title `Reader`, a status line with the tab origin, and in the top right corner a **Theme** selector and a **Settings** button |
 | Chat | Your messages, answers, source chips, tool cards, and a text box |
 | Page context | A collapsible section, closed at first, with a summary line |
-| Saved notes | Your ten most recent notes |
+| Saved notes | A **Saved notes (N)** button with the number of stored notes. It opens the settings page at the notes list. |
 
 The **Theme** selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
 
@@ -89,6 +89,9 @@ The reader follows the active tab, and clears its working state when you switch.
 | Page snapshot | Cleared, then retaken. It needs `activeTab` for the new tab. |
 | An answer still being written | The turn is cancelled. The request in flight is dropped, no further model call or tool call starts, and the new tab's Send button, thinking line, and chat are not touched. |
 | Saved notes | Kept. Notes are not tied to one tab. |
+
+
+**Settings is not a tab switch.** The options page opens in a tab, but activating it does not count as a switch. The conversation, the history, and a running turn stay as they were, and they are still there when you go back to the page. **Settings** focuses the options tab if it is already open, and opens one otherwise. An options tab opened another way, for example from `chrome://extensions`, is recognized once its page has loaded.
 
 The history sent to the model holds at most 30 entries, which is 15 exchanges. A page reload keeps the chat. When the tab finishes loading or changes address, the reader retakes the snapshot.
 

@@ -5,7 +5,7 @@ description: Every control, status message, and per-tab behavior in the agent si
 
 # The side panel
 
-Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/tool-list.js`, `shared/ui/approval.js`, `shared/ui/turn.js`, and `agent/tab-session.js`.
+Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/tool-list.js`, `shared/ui/approval.js`, `shared/ui/turn.js`, `agent/tab-session.js`, and `shared/ui/options-tab.js`.
 
 Click the agent's toolbar icon to open the panel. It stays open as you browse and follows the active tab.
 
@@ -90,6 +90,9 @@ The agent keeps a separate session for each tab you work in, and clears it when 
 | "Always allow" origins | Forgotten. |
 | A turn in progress | Cancelled. The request in flight is dropped, no further model call or tool call starts, and nothing from it appears on the new tab. A tool call that was already running finishes, and its result is discarded. |
 | An approval bar that is open | Closed. The call on screen and any call queued behind it are denied. |
+
+
+**Settings is not a tab switch.** The options page opens in a tab, but activating it does not count as a switch. The conversation, the history, and a running turn stay as they were, and they are still there when you go back to the page. **Settings** focuses the options tab if it is already open, and opens one otherwise. An options tab opened another way, for example from `chrome://extensions`, is recognized once its page has loaded.
 
 The history sent to the model holds at most 30 entries, which is 15 exchanges. Older entries drop off.
 
