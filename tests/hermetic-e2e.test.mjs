@@ -330,7 +330,7 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
   const tools = readerTools.buildReaderTools(settings);
   assert.deepEqual(tools.map((t) => t.name), ["builtin_tavily_search"]);
 
-  route("POST", JEV_URL, () => ({ body: { answers: { decision: { choice: "both", confidence: 0.8, probabilities: { page: 0.1, web: 0.1, both: 0.8 } } } } }));
+  route("POST", JEV_URL, () => ({ body: { answers: { decision: { type: "noul", noul: 0.2 } } } }));
   route("POST", TAVILY_URL, { results: [{ title: "Krill facts", url: "https://example.org/krill", content: "Krill are small crustaceans.", score: 0.9 }] });
   route("POST", GEMINI_URL, sequence([
     geminiReply(geminiCalls({ name: "builtin_tavily_search", args: { query: "what do whales eat" } }), { promptTokenCount: 5, candidatesTokenCount: 1, totalTokenCount: 6 }),
@@ -339,8 +339,11 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
 
   webMod.resetWebToolBudget();
   const routing = await readerTools.routeWithDecision({ settings, message: "What do whales eat?", snapshot });
-  assert.deepEqual(routing, { value: "both", confidence: 0.8, provider: "jev" });
-  assert.equal(callsTo(JEV_URL)[0].body.state, "Page title: On Whales\nUser message: What do whales eat?");
+  assert.deepEqual(routing, { value: "web", provider: "jev" });
+  const routingBody = callsTo(JEV_URL)[0].body;
+  assert.equal(routingBody.questions.decision.type, "noul");
+  assert.match(routingBody.state, /^User message: What do whales eat\?/);
+  assert.ok(routingBody.state.includes("They eat krill in cold water."), "routing sees the page text");
 
   const events = [];
   const reply = await sendChat({
@@ -355,7 +358,7 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
   const [first] = callsTo(GEMINI_URL);
   const prompt = first.body.systemInstruction.parts[0].text;
   assert.match(prompt, /\[p1\] On Whales\nWhales are mammals\.\nThey eat krill in cold water\./);
-  assert.match(prompt, /Routing hint: .*both the page and the web/);
+  assert.match(prompt, /Routing hint: .*Call a web search tool before you answer/);
   assert.match(prompt, /cite the URLs/);
   assert.ok(!prompt.includes("Copyright") && !prompt.includes("Home About"));
   assert.deepEqual(first.body.tools[0].functionDeclarations.map((d) => d.name), ["builtin_tavily_search"]);
@@ -367,7 +370,7 @@ test("E2E-4 reader flow: the prompt carries [p1] sections, one web result comes 
   assert.deepEqual(events[1].result.results.map((r) => r.url), ["https://example.org/krill"]);
 
   const urls = readerTools.extractUrls(events[1].result);
-  assert.deepEqual(readerTools.buildSourceChips({ routing, snapshot, webUrls: urls }), ["Routing: both (80%)", "Page: On Whales", "Web: example.org"]);
+  assert.deepEqual(readerTools.buildSourceChips({ routing, snapshot, webUrls: urls }), ["Routing: web", "Page: On Whales", "Web: example.org"]);
 
   await assert.rejects(
     readerTools.executeReaderTool({ tool: { name: "_0_get_page_info", source: "page" }, args: {}, settings }),
