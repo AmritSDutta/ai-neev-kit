@@ -57,7 +57,11 @@ options.js:185  POST https://api.typesafe.ai/v1/systemone net::ERR_FAILED
 
 This is a genuine browser-enforced CORS preflight failure, not a generic `TypeError` with no further detail. Per Chrome's own documented behavior, an extension page such as `options.html` is supposed to bypass CORS entirely for a host its `host_permissions` already covers (see `design.md`'s "Update: console evidence received" section for the full reasoning and citation). A CORS failure happening here at all, for a host `<all_urls>` already covers on paper, points to Chrome enforcing a stale or unapplied permission grant for this specific installed/running copy of the agent extension — i.e. Candidate A in `design.md` (extension not reloaded since a manifest-affecting change) — rather than a genuine gap in `agent/manifest.json` as written.
 
-**Still needed (3.2):** direct confirmation that reloading the agent extension in `chrome://extensions` and retrying Test connection changes the outcome. This is the one remaining piece of evidence needed to close this spec either as "confirmed environment issue, no code change" (Candidate A) or escalate to Candidate B (a real, still-unexplained permission gap) if the reload does not fix it.
+**Reload test result (3.2):** the owner reloaded the agent extension and retried Test connection. The identical CORS failure recurred verbatim, ruling out Candidate A — this is not a stale-manifest-cache issue.
+
+**Revised cause:** the agent declares `host_permissions: ["<all_urls>"]` directly, while the reader declares an explicit host list (including `"https://api.typesafe.ai/*"`) in `host_permissions` and keeps a separate `<all_urls>`-equivalent pattern only in `optional_host_permissions`. A broad `<all_urls>` grant is subject to Chrome's per-extension **Site access** control (`chrome://extensions` → Details → "Site access": On click / On specific sites / On all sites) in a way an explicit host list is not — an explicit list is unconditionally granted at install. If the agent's Site access is not "On all sites," `fetch()` calls to arbitrary hosts are not covered by an active permission at runtime, and Chrome enforces genuine CORS, reproducing the exact console output, independent of manifest content or reload. See `design.md`'s "Update: reload did not fix it" section for sourcing and the full mechanism.
+
+**Still needed:** confirmation of the agent's current Site access setting in `chrome://extensions`, before writing any manifest change.
 
 ### Unchanged Behavior (Regression Prevention)
 
