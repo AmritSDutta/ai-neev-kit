@@ -89,7 +89,7 @@ test("choice normalization", async () => {
 });
 
 test("score normalization keeps decimals and includes a legend", async () => {
-  mock.queue.push(jev({ score: 1.75, legend: { 1: "low", 2: "mid", 3: "high" }, confidence: 0.8 }));
+  mock.queue.push(jev({ score: 0.75, legend: { 0: "low", 1: "mid", 2: "high" }, confidence: 0.8 }));
   mock.queue.push(gemini({ value: 1.75, confidence: 0.8 }));
   mock.queue.push(openaiDecision({ type: "score", score: 0.75, confidence: 0.8, probabilities: [] }));
   for (const provider of ["jev", "gemini", "openai"]) {

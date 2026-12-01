@@ -344,8 +344,9 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Bug.** A valid key still got `Jev 401` from `https://jev-ai.org/api/v1/systemone/`. jev-ai.org is an independent third-party Jev host, not TypeSafe, and it issues its own `sk-jev-` keys. TypeSafe's own API is `POST https://api.typesafe.ai/v1/systemone`, with keys from console.typesafe.ai. A TypeSafe key sent to jev-ai.org is rejected. The trim fix earlier in this PR was correct, but it did not touch this cause.
 - **Fix.** `JEV_URL` is `https://api.typesafe.ai/v1/systemone`. The body (`{ model, state, questions }`) and the answer (`answers.<name>`) are the same System One shape. The reader manifest's host permission changes from `https://jev-ai.org/*` to `https://api.typesafe.ai/*`. The agent already has `<all_urls>`.
 - **Hint.** The Jev key field says: "A TypeSafe API key from console.typesafe.ai. Paste the full key, not the masked one."
-- **Sources.** TypeSafe's base URL and `/v1/systemone` path come from third-party write-ups and integrations (a NewAPI plugin, a CLIProxyAPI discussion, flaviocopes.com). TypeSafe's own pages returned 403 here.
-- **Open question.** Jev score answers: one source describes levels as `0..N`. The adapter still passes the Jev `score` through unchanged as a 1-based tier position. Check one live score answer.
+- **Sources.** TypeSafe's JavaScript SDK on GitHub (see below). docs.typesafe.ai was not reachable from the build sandbox.
+- **Confirmed by TypeSafe's SDK.** `typesafe-ai/typesafe-sdk-js` v0.7.0 has `DEFAULT_BASE_URL = "https://api.typesafe.ai"`, posts to `/v1/systemone`, and sends `Authorization: Bearer <key>`. Its default model is `jev-latest`. The SDK does not list `jev-1.13` or `jev-1.14`, so those IDs remain unconfirmed.
+- **Score fix.** The SDK types say score criteria are "indexed by score from zero", and the legend and probabilities are keyed by that 0-based score. The adapter passed the Jev score through as a 1-based tier, so every Jev score was one tier too low. It now returns `score + 1`, rejects a score outside 0 to (tiers − 1), and builds `legend` from the tiers.
 - **Not verified live.** No real TypeSafe key was used.
 
 ## Gemini decision model list is enforced on load
