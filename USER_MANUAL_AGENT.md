@@ -148,6 +148,21 @@ WebMCP Explorer can read the page you are on, even when the page offers no tools
 - It does not read a paused tab. See [Pausing a tab](#11-pausing-a-tab).
 - The page text is sent to your AI provider, like the rest of the conversation.
 
+### Word meanings
+
+Ask "What does *serendipity* mean?" and the assistant looks the word up in a free online dictionary (dictionaryapi.dev). You get its pronunciation, its meanings with examples, and synonyms or opposites. No key or setting is needed.
+
+- Only the word is sent to the dictionary, nothing from the page or your conversation.
+- English only.
+- If the word is not in the dictionary, the assistant searches the web instead, when web search is on. If it is off, it says the word was not found.
+
+### Calculations
+
+Ask "What is 15% of 2,340?", "Convert 5.08 cm to inches", or "What is the determinant of [-1, 2; 3, 1]?" and the assistant uses a calculator (the free math.js service) instead of guessing. It handles arithmetic, percentages, powers and roots, trigonometry, unit conversions, complex numbers, and matrices. No key or setting is needed.
+
+- Only the expressions are sent to math.js (api.mathjs.org). Do not ask it to calculate with personal data.
+- If the calculator is down, the assistant works it out itself and tells you the answer was not checked.
+
 Tips:
 
 - Ask in terms of what you want done ("add 5 to the counter"), not tool names.
@@ -309,6 +324,8 @@ For each message you send:
 
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
 - **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, tool results, and the page text whenever the assistant reads the page.
+- **What is sent to the dictionary (dictionaryapi.dev):** only the word being looked up.
+- **What is sent to the calculator (api.mathjs.org):** only the expressions being calculated.
 - **What is sent to your web search provider:** the search terms or web addresses the assistant asks for.
 - **What is sent to your decision provider:** the facts and question the assistant puts in a decision call.
 - WebMCP Explorer never sends your browsing history anywhere.

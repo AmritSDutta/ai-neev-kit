@@ -170,11 +170,11 @@ test("Gemini: the tool loop stops after 8 steps and the last step runs no tool",
   assert.match(result.text, /Stopped after 8 tool steps/);
 });
 
-test("tool declarations sent are capped at 20", async () => {
+test("tool declarations sent are capped at the two budgets together (23)", async () => {
   const tools = Array.from({ length: 30 }, (_, i) => ({ ...echoTool, name: `t${i}` }));
   queue.push(geminiText("x", {}));
   await sendChat({ settings: gemini, message: "go", tools, executeTool: async () => "" });
-  assert.equal(calls[0].body.tools[0].functionDeclarations.length, 20);
+  assert.equal(calls[0].body.tools[0].functionDeclarations.length, 23);
 });
 
 test("log receives tool_call and tool_result events", async () => {

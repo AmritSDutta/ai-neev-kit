@@ -6,6 +6,8 @@ import { applyTheme, mountThemeSelector } from "../shared/ui/theme.js";
 import { sendChat } from "../shared/llm/providers.js";
 import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
+import { resetDictionaryToolBudget, isDictionaryTool } from "../shared/dictionary/index.js";
+import { resetMathToolBudget, isMathTool } from "../shared/math/index.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { accessBannerText } from "../shared/ui/access-banner.js";
@@ -207,6 +209,8 @@ async function main() {
     const turn = gate.begin();
     resetWebToolBudget();
     resetDecisionToolBudget();
+    resetDictionaryToolBudget();
+    resetMathToolBudget();
     const webUrls = [];
 
     try {
@@ -231,7 +235,7 @@ async function main() {
         executeTool: (tool, args) => executeReaderTool({ tool, args, settings, egress }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
-          const badges = [isWebTool(event.tool.name) ? "web" : "decision", "read-only"];
+          const badges = [isWebTool(event.tool.name) ? "web" : isDictionaryTool(event.tool.name) ? "dictionary" : isMathTool(event.tool.name) ? "math" : "decision", "read-only"];
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges });
           else if (event.kind === "tool_result") {
             webUrls.push(...extractUrls(event.result));

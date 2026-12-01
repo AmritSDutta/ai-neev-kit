@@ -9,12 +9,12 @@ const tool = (name, extra = {}) => ({
   name, description: `desc ${name}`, inputSchema: { type: "object", properties: { q: { type: "string" } } }, ...extra,
 });
 
-test("capTools keeps at most 20 tools", () => {
+test("capTools keeps at most 23 tools: the page budget (15) and the built-in budget (8) together", () => {
   const tools = Array.from({ length: 30 }, (_, i) => tool(`t${i}`));
   const capped = capTools(tools);
-  assert.equal(capped.length, 20);
+  assert.equal(capped.length, 23);
   assert.equal(capped[0].name, "t0");
-  assert.equal(capped[19].name, "t19");
+  assert.equal(capped[22].name, "t22");
 });
 
 test("capTools cuts descriptions to 2,000 characters", () => {
@@ -33,12 +33,12 @@ test("capTools replaces a schema over 8,000 characters and keeps one at the limi
   assert.equal(capTools([tool("a", { inputSchema: exact })])[0].inputSchema, exact);
 });
 
-test("capTools stops when the 40,000-character total would be exceeded", () => {
+test("capTools stops when the 44,000-character total would be exceeded", () => {
   const mk = (name) => tool(name, { description: "d".repeat(2000), inputSchema: { type: "object", properties: { p: { type: "string", description: "s".repeat(7000) } } } });
   const capped = capTools(Array.from({ length: 10 }, (_, i) => mk(`t${i}`)));
   const total = capped.reduce((n, t) => n + t.name.length + t.description.length + JSON.stringify(t.inputSchema).length, 0);
   assert.ok(capped.length > 0 && capped.length < 10);
-  assert.ok(total <= 40000);
+  assert.ok(total <= 44000);
 });
 
 test("capTools skips nameless and repeated tools, defaults missing schema, keeps extra fields", () => {
@@ -133,14 +133,14 @@ test("capTools lowers its limits when asked, and never raises them", () => {
   const many = Array.from({ length: 30 }, (_, i) => tool(`t${i}`));
   assert.equal(capTools(many, { maxTools: 5 }).length, 5);
   assert.equal(capTools(many, { maxTools: 0 }).length, 0);
-  assert.equal(capTools(many, { maxTools: 99 }).length, 20, "the global 20-tool limit still holds");
-  assert.equal(capTools(many, { maxTools: undefined }).length, 20);
-  assert.equal(capTools(many, { maxTools: NaN }).length, 20);
+  assert.equal(capTools(many, { maxTools: 99 }).length, 23, "the global limit still holds");
+  assert.equal(capTools(many, { maxTools: undefined }).length, 23);
+  assert.equal(capTools(many, { maxTools: NaN }).length, 23);
   const size = (t) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
   const sample = capTools([tool("t0")])[0];
   const capped = capTools(many, { maxTotalChars: size(sample) * 3 + 2 });
   assert.equal(capped.length, 3);
-  assert.equal(capTools(many, { maxTotalChars: 10_000_000 }).length, 20);
+  assert.equal(capTools(many, { maxTotalChars: 10_000_000 }).length, 23);
   assert.equal(capTools(many, { maxTotalChars: 1 }).length, 0);
 });
 

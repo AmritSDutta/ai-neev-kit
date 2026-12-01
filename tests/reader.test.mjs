@@ -34,8 +34,9 @@ test("manifest has the plan's permissions, no content scripts, no webNavigation,
   for (const host of [
     "https://generativelanguage.googleapis.com/*", "https://api.openai.com/*", "https://api.tavily.com/*",
     "https://api.firecrawl.dev/*", "https://api.search.tinyfish.ai/*", "https://api.fetch.tinyfish.ai/*", "https://api.typesafe.ai/*",
+    "https://api.dictionaryapi.dev/*", "https://api.mathjs.org/*",
   ]) assert.ok(m.host_permissions.includes(host), host);
-  assert.equal(m.host_permissions.length, 7);
+  assert.equal(m.host_permissions.length, 9);
   assert.ok(m.host_permissions.every((h) => h.startsWith("https://") && !h.startsWith("https://*")));
   assert.deepEqual(m.background, { service_worker: "dist/background.js", type: "module" });
   assert.deepEqual(m.side_panel, { default_path: "sidebar.html" });
@@ -185,19 +186,22 @@ test("a routing result adds a page or web hint; web tells the model to search be
 const web = { webSearchEnabled: true, webSearchProvider: "tavily", tavilyApiKey: "tv", firecrawlApiKey: "fc", tinyfishApiKey: "tf" };
 const decision = { decisionProvider: "jev", jevApiKey: "jk", decisionAsTool: true };
 
-test("the reader declares only the active web provider's tools and the optional builtin_decide", () => {
-  assert.deepEqual(buildReaderTools({ ...web, ...decision }).map((t) => t.name), ["builtin_tavily_search", "builtin_decide"]);
-  assert.deepEqual(buildReaderTools(web).map((t) => t.name), ["builtin_tavily_search"]);
-  assert.deepEqual(buildReaderTools({ ...web, webSearchProvider: "firecrawl" }).map((t) => t.name), ["builtin_firecrawl_search", "builtin_firecrawl_scrape"]);
-  assert.deepEqual(buildReaderTools(decision).map((t) => t.name), ["builtin_decide"]);
-  assert.deepEqual(buildReaderTools({}), []);
-  assert.deepEqual(buildReaderTools({ ...web, ...decision, decisionAsTool: false }).map((t) => t.name), ["builtin_tavily_search"]);
+test("the reader declares the dictionary, math, the active web provider's tools, and the optional builtin_decide", () => {
+  const D = "builtin_define_word";
+  const M = "builtin_calculate";
+  assert.deepEqual(buildReaderTools({ ...web, ...decision }).map((t) => t.name), [D, M, "builtin_tavily_search", "builtin_decide"]);
+  assert.deepEqual(buildReaderTools(web).map((t) => t.name), [D, M, "builtin_tavily_search"]);
+  assert.deepEqual(buildReaderTools({ ...web, webSearchProvider: "firecrawl" }).map((t) => t.name), [D, M, "builtin_firecrawl_search", "builtin_firecrawl_scrape"]);
+  assert.deepEqual(buildReaderTools(decision).map((t) => t.name), [D, M, "builtin_decide"]);
+  assert.deepEqual(buildReaderTools({}).map((t) => t.name), [D, M], "the dictionary and math need no setting");
+  assert.deepEqual(buildReaderTools({ ...web, ...decision, decisionAsTool: false }).map((t) => t.name), [D, M, "builtin_tavily_search"]);
   for (const t of buildReaderTools({ ...web, ...decision })) {
     assert.match(t.name, /^builtin_/);
     assert.equal("frameId" in t, false);
     assert.deepEqual(t.annotations, { readOnlyHint: true, consequentialHint: false });
   }
 });
+
 
 test("tool execution goes to the web or decision executor and nothing else", async () => {
   const calls = [];

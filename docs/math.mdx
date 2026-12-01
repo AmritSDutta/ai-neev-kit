@@ -1,0 +1,56 @@
+---
+title: Math
+description: The shared builtin_calculate tool, the math.js web service it calls, and what the model is told when it fails.
+---
+
+# Math
+
+Source: `shared/math/index.js`. The tests are in `tests/math.test.mjs`.
+
+Language models are unreliable at arithmetic, unit conversion, and matrix work. `builtin_calculate` sends those to the [math.js web service](https://api.mathjs.org), which evaluates them exactly. It needs no key and no setting, so both apps offer it on every turn.
+
+## The request
+
+One `POST https://api.mathjs.org/v4/` with `content-type: application/json`:
+
+```json
+{ "expr": ["a = 1.2 * (2 + 4.5)", "a / 2", "5.08 cm in inch", "det([-1, 2; 3, 1])"], "precision": 14 }
+```
+
+- **Expressions.** 1 to 10, each 1 to 500 characters after trimming. They run in order in one scope, so an earlier one can define a variable a later one uses. A single string is accepted as one expression.
+- **Precision.** Optional, a whole number from 1 to 64 significant digits. Sent only when given.
+- **HTTPS.** The service's examples use `http://`. The tool always uses `https://`.
+- **Timeout.** 15 s, because the service itself stops each evaluation at 10 s. One retry on HTTP 429 or 503, and no redirects, through the shared HTTP helper.
+- **Service limits.** The free service allows 10,000 requests a day. The tool allows 10 calls per message.
+
+## What the model gets
+
+```json
+{ "results": [{ "expression": "a / 2", "result": "3.9" }], "precision": 14 }
+```
+
+Each result is the string math.js returned, cut at 2,000 characters.
+
+## When it fails
+
+| Case | Message to the model |
+| --- | --- |
+| math.js cannot evaluate an expression (HTTP 400, or an `error` in the answer) | `math.js could not evaluate the expressions: <its error>. Check the math.js syntax (for example 2^3, sqrt(16), 5 cm to inch, det([1, 2; 3, 4])) and try again with a corrected expression.` |
+| Timeout, server error, invalid JSON, or a result count that does not match | `The math service is unavailable (<reason>). Work the calculation out step by step yourself and tell the user it was not checked by the calculator.` |
+| Bad input | `Math: give "expressions" as a list of 1 to 10 non-empty strings of at most 500 characters, and "precision", if any, as a whole number from 1 to 64.` No request is made. |
+| More than 10 calls in one message | `Calculation limit reached for this turn (10).` |
+
+Both apps' instructions say: for arithmetic, unit conversions, and matrix or complex-number math, call `builtin_calculate` instead of working it out yourself, and do not put personal data in the expressions.
+
+## In each app
+
+| | Agent (WebMCP Explorer) | Reader |
+| --- | --- | --- |
+| Offered | Always, after `builtin_define_word` | Always, after `builtin_define_word` |
+| Tool card badges | `built-in`, `read-only` | `math`, `read-only` |
+| Permission | None new (`<all_urls>`) | Host permission `https://api.mathjs.org/*` |
+| Approval | None | None |
+
+## Privacy
+
+The expressions go to api.mathjs.org, a free public service run by the math.js project. Nothing else from the page or the conversation is sent there. The tool's description tells the model not to put personal data in the expressions.

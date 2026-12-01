@@ -11,12 +11,13 @@ Source: `PLAN.md` sections 2 (C11, C12), 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, and 5.10.
 
 | Limit | Value |
 | --- | --- |
-| Tools declared to an LLM | 20 |
 | Characters per tool description | 2,000 |
 | Characters per tool schema | 8,000 |
-| Characters of all declarations | 40,000 |
-| Agent: page tools | 15 tools and 32,000 characters at most |
-| Agent: built-in tools (web and decision) | 5 tools and 8,000 characters, reserved |
+| Dictionary lookups per message | 10 |
+| Math calls per message | 10, at most 10 expressions each, 15 s timeout |
+| Agent: page tools | Own budget: 15 tools and 32,000 characters |
+| Built-in tools (page read, dictionary, math, web, and decision), both apps | Own budget: 8 tools and 12,000 characters, separate from page tools |
+| All tools sent to the model | 23 tools and 44,000 characters: the two budgets together |
 
 ## Tool results
 

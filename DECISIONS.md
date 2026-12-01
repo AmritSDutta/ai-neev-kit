@@ -416,3 +416,32 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Privacy change.** The agent now sends page text to the AI provider when the model reads the page. The page banner says so ("It can read this page and use its tools, with your approval for changes."), and Pause stops it.
 - **Header.** Agent: **↻** Refresh tools joins the cluster, `[↻] [⏸] [🎨] [⚙]`, and the second header row is gone. Reader: **📝 N** saved notes joins the cluster, `[📝 N] [⏸] [🎨] [⚙]`, with `Saved notes (N)` as its tooltip and accessible name, and the bottom notes bar is gone.
 - **Spec.** `.kiro/specs/webmcp-explorer-page-read-header-icons/`.
+
+## Dictionary tool: builtin_define_word
+
+- **Change.** A shared tool, `shared/dictionary/index.js`, looks up English words with the Free Dictionary API (`GET https://api.dictionaryapi.dev/api/v2/entries/en/<word>`, no key). Both apps offer it on every turn, read-only, with no setting.
+- **Trimmed for the model.** Only `word`, `phonetic`, up to 6 `meanings` (part of speech, up to 3 definitions with examples, up to 5 synonyms and antonyms, no empty lists), `source`, and `license`. Audio and per-sound licenses are dropped. Text is capped at 500 characters. The sample `hello` answer shrinks to under half its size.
+- **Fallback.** A 404, an answer with no meanings, or a failed request returns an error naming the active web search tool (`Use builtin_tavily_search to look up its meaning instead.`), or, with web search off, telling the model to say the word was not found. Both prompts repeat the rule.
+- **Limits.** 10 lookups per message, shared HTTP helper (30 s, one retry on 429/503, no redirects). Input: 1 to 64 letters, spaces, hyphens, apostrophes.
+- **Permissions.** Reader: new host `https://api.dictionaryapi.dev/*`; Chrome may ask the user to approve it on update. Agent: none (`<all_urls>`).
+- **Budget.** With page read, dictionary, a two-tool web provider, and the decision tool, the agent's built-ins are 5 tools and about 3,500 characters, within the 5-tool, 8,000-character reserve.
+- **Spec.** `.kiro/specs/dictionary-tool/`.
+
+## Math tool: builtin_calculate
+
+- **Change.** A shared tool, `shared/math/index.js`, evaluates math with the math.js web service: one `POST https://api.mathjs.org/v4/` with `{ expr: [...], precision? }`, answer `{ result, error }`. Both apps offer it on every turn, read-only, no key or setting. Expressions run in order in one scope, so variables carry over.
+- **Result.** `{ results: [{ expression, result }], precision? }`, each result capped at 2,000 characters.
+- **Errors for the model.** A 400 or an `error` in the answer: math.js's message plus a syntax hint and "try again with a corrected expression". An unreachable or failing service: "work it out step by step yourself and tell the user it was not checked by the calculator". Both prompts tell the model to use the calculator instead of computing in its head, and not to put personal data in expressions.
+- **Limits.** 1 to 10 expressions of up to 500 characters, precision 1 to 64, 10 calls per message, 15 s timeout (the service stops at 10 s; 10,000 requests a day).
+- **HTTPS.** The service's docs show `http://`. The tool uses `https://api.mathjs.org/v4/`. This has not been tried against the live service from the build sandbox.
+- **Tool budgets.** Superseded below: page tools and built-ins now have separate budgets.
+- **Permissions.** Reader: new host `https://api.mathjs.org/*`. Agent: none.
+- **Spec.** `.kiro/specs/math-tool/`.
+
+## Separate budgets for page tools and built-in tools
+
+- **Change.** Page tools and built-in tools no longer share one 20-tool, 40,000-character limit. Each has its own budget in `TOOL_BUDGETS` (`shared/llm/schema.js`): page tools 15 tools and 32,000 characters, built-ins 8 tools and 12,000 characters. The global `TOOL_LIMITS` is their sum, 23 tools and 44,000 characters, so the final cap in `sendChat` never cuts a list that fits both budgets.
+- **Why.** Adding the math tool had pushed the built-ins to 6 and the earlier fix took a slot from page tools (15 to 14). With separate budgets, adding a built-in never takes a slot or a character from page tools, and page tools never crowd out built-ins.
+- **Room.** With every built-in on, the agent sends 6 built-ins in about 4,200 characters, leaving room for two more.
+- **Reader.** Its tool list (built-ins only) is capped with the built-in budget.
+- **Providers.** 23 function declarations is well within the Gemini and OpenAI limits.

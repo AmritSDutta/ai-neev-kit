@@ -1,0 +1,54 @@
+---
+title: Dictionary
+description: The shared builtin_define_word tool, what it returns to the model, and how it falls back to web search.
+---
+
+# Dictionary
+
+Source: `shared/dictionary/index.js`. The tests are in `tests/dictionary.test.mjs`.
+
+`builtin_define_word` looks up an English word or short phrase with the [Free Dictionary API](https://dictionaryapi.dev). It needs no key and no setting, so both apps offer it on every turn.
+
+## The request
+
+`GET https://api.dictionaryapi.dev/api/v2/entries/en/<word>` through the shared HTTP helper: a 30 s timeout that covers the body, one retry on HTTP 429 or 503, and no redirects.
+
+The word is trimmed, its inner spaces are collapsed, and it is lowercased and URL-encoded. It must be 1 to 64 characters of letters, spaces, hyphens, and apostrophes. Anything else is refused before any request with `Dictionary: give one English word or short phrase (letters, spaces, hyphens, apostrophes; at most 64 characters).`
+
+## What the model gets
+
+The API's answer is large: pronunciation audio links, a license per sound, and many empty lists. The tool keeps only this:
+
+| Field | Contents |
+| --- | --- |
+| `word` | The word |
+| `phonetic` | The first pronunciation text, for example `/həˈləʊ/` |
+| `meanings` | At most 6, each with `part_of_speech`, up to 3 `definitions` (`definition`, and `example` when there is one), and up to 5 `synonyms` and 5 `antonyms`, gathered from the meaning and its definitions. Empty lists are left out. |
+| `source` | The first source address, usually Wiktionary |
+| `license` | The entry's license name, for example `CC BY-SA 3.0` |
+
+Several entries for one word are merged in order. Definitions and examples are cut at 500 characters. For `hello`, the trimmed result is less than half the size of the API's answer.
+
+## When it fails
+
+The error tells the model what to do next.
+
+| Case | Message to the model |
+| --- | --- |
+| Not found (HTTP 404, or no meanings) and web search is on | `No dictionary entry for "<word>". Use <search tool> to look up its meaning instead.`, naming the active tool, for example `builtin_tavily_search` |
+| Not found and web search is off | `No dictionary entry for "<word>". Web search is off, so tell the user the word was not found and answer from what you know only if you are sure.` |
+| Timeout, HTTP error, or invalid JSON | `The dictionary lookup failed (<reason>).` followed by the same advice |
+| More than 10 lookups in one message | `Dictionary lookup limit reached for this turn (10).` |
+
+Both apps' instructions also say: use `builtin_define_word` for word meanings, and if it reports no entry or fails, use the web search tool it names.
+
+## In each app
+
+| | Agent (WebMCP Explorer) | Reader |
+| --- | --- | --- |
+| Offered | Always, after `builtin_read_page` among the built-ins | Always, first in its list |
+| Tool card badges | `built-in`, `read-only` | `dictionary`, `read-only` |
+| Permission | None new (`<all_urls>`) | Host permission `https://api.dictionaryapi.dev/*` |
+| Approval | None. It only reads. | None |
+
+The word goes to dictionaryapi.dev. Nothing else from the page or the conversation is sent there.
