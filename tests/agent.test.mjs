@@ -23,7 +23,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("manifest matches the plan (plus the action key) and references only dist files", () => {
   const m = JSON.parse(read("agent/manifest.json"));
   assert.equal(m.manifest_version, 3);
-  assert.equal(m.name, "ai-neev-kit agent");
+  assert.equal(m.name, "WebMCP Explorer");
   assert.equal(m.version, "1.0.0");
   assert.equal(m.minimum_chrome_version, "116");
   assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage"]);
@@ -778,7 +778,7 @@ test("S1 and B3: the agent sidebar builds an egress guard per turn, reads the ta
   assert.match(runTurn, /hostsInText\(text\)/);
   assert.match(runTurn, /allowedHosts: \(\) => \[session\.topHost, \.\.\.messageHosts\]/);
   assert.match(runTurn, /requestApproval: approval\.request/);
-  assert.match(runTurn, /executeRouted\(\{ tool, args, settings, runPage, egress \}\)/);
+  assert.match(runTurn, /executeRouted\(\{ tool, args, settings, runPage, runRead, egress \}\)/);
   assert.match(runTurn, /buildToolsWithReport/);
   assert.match(runTurn, /droppedPageTools > 0/);
   assert.match(text, /session\.setTopHost\(hostOfUrl\(top\)\)/);
@@ -850,24 +850,26 @@ test("the badge is cleared when a tab starts loading, without webNavigation", ()
 
 /* ---------- theme selector in the side panel header ---------- */
 
-test("the agent side panel header has the compact Pause, Theme, and Settings cluster in its top right; Refresh tools stays below", () => {
+test("the agent side panel header is titled WebMCP Explorer, with the Refresh, Pause, Theme, and Settings icons in its top right", () => {
   const html = read("agent/sidebar.html");
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  assert.match(html, /<title>WebMCP Explorer<\/title>/);
+  assert.match(header, /<h1>WebMCP Explorer<\/h1>/);
   const cluster = header.slice(header.indexOf('class="header-cluster"'));
-  const order = ["pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
-  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], "Pause, then Theme, then Settings");
-  assert.match(header, /<label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨<\/span><span class="visually-hidden">Theme<\/span><\/label>/);
-  assert.match(header, /<select id="theme-picker" class="compact"><\/select>/);
+  const order = ["refresh", "pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
+  assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), "Refresh, Pause, Theme, Settings");
+  assert.match(header, /<button id="refresh" type="button" class="icon-button" aria-label="Refresh tools" title="Refresh tools">↻<\/button>/);
   assert.match(header, /<button id="open-settings" type="button" class="icon-button" aria-label="Settings" title="Settings">⚙<\/button>/);
-  assert.match(header, /<button id="pause-tab" type="button" class="icon-button" aria-pressed="false" aria-label="Pause" title="Pause">⏸<\/button>/);
-  assert.ok(!/<img|\.svg|\.png/i.test(header), "icons are text, not images");
-  assert.match(header, /<div class="actions">\s*<button id="refresh" type="button">Refresh tools<\/button>\s*<\/div>/, "Settings left the actions row");
+  assert.ok(!/class="actions"/.test(header), "no second header row");
   assert.ok(!/\sstyle\s*=/i.test(html) && !/<script(?![^>]*\bsrc=)/i.test(html));
   assert.equal((html.match(/id="theme-picker"/g) || []).length, 1);
   const css = read("agent/app.css");
   assert.match(css, /\.agent-header \.header-cluster \{[^}]*grid-column: 2;[^}]*grid-row: 1;[^}]*justify-self: end;/);
   assert.match(html, /<\/header>\s*<div id="paused-notice" class="paused-notice" role="status" hidden><\/div>/);
+  assert.match(read("agent/options.html"), /<title>WebMCP Explorer settings<\/title>/);
+  assert.match(read("agent/options.js"), /title: "WebMCP Explorer settings",/);
 });
+
 
 
 test("the agent sidebar mounts the theme selector from the saved theme, saves a choice, and follows changes elsewhere", () => {

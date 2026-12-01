@@ -1,10 +1,12 @@
-# ai-neev-kit Agent: User Manual
+# WebMCP Explorer: User Manual
 
-The Agent is a Chrome side panel that lets an AI assistant use the tools a website offers. You type what you want, the assistant picks one of the page's tools, and the Agent runs it. If a tool would change something on the page, the Agent asks you first.
+WebMCP Explorer is the ai-neev-kit agent extension.
 
-The Agent can also search the web and ask a "decision model" for quick yes/no, pick-one, or rating answers, if you turn those on.
+WebMCP Explorer is a Chrome side panel that lets an AI assistant read the page you are on and use the tools a website offers. You type what you want, the assistant reads the page or picks one of the page's tools, and WebMCP Explorer runs it. If a tool would change something on the page, WebMCP Explorer asks you first.
 
-> **Most websites do not offer tools yet.** The Agent works only on pages built to offer tools to AI assistants (the WebMCP standard). On an ordinary website the tools list is empty, and the Agent can still chat and search the web, but it cannot act on the page.
+WebMCP Explorer can also search the web and ask a "decision model" for quick yes/no, pick-one, or rating answers, if you turn those on.
+
+> **Most websites do not offer tools yet.** Acting on a page needs a page built to offer tools to AI assistants (the WebMCP standard). On an ordinary website the tools list is empty: WebMCP Explorer can still read the page, chat about it, and search the web, but it cannot change anything there.
 
 ---
 
@@ -15,7 +17,7 @@ The Agent can also search the web and ask a "decision model" for quick yes/no, p
 3. [First-time setup](#3-first-time-setup)
 4. [The side panel at a glance](#4-the-side-panel-at-a-glance)
 5. [Page tools](#5-page-tools)
-6. [Chatting with the Agent](#6-chatting-with-the-agent)
+6. [Chatting with WebMCP Explorer](#6-chatting-with-webmcp-explorer)
 7. [Approving changes to a page](#7-approving-changes-to-a-page)
 8. [Web search](#8-web-search)
 9. [Decision model](#9-decision-model)
@@ -38,7 +40,7 @@ You need:
   - OpenAI
   - Any OpenAI-compatible service (for example a model running on your own computer)
 
-The Agent calls the provider you choose using your own key, so normal charges from that provider apply.
+WebMCP Explorer calls the provider you choose using your own key, so normal charges from that provider apply.
 
 Optional:
 
@@ -49,21 +51,21 @@ Optional:
 
 ## 2. Install
 
-1. Get the Agent folder (or unzip the `agent` package you were given).
+1. Get WebMCP Explorer folder (or unzip the `agent` package you were given).
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the **agent** folder, the one that contains `manifest.json`.
-5. Pin the Agent to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit agent**. Its icon is a white tile with a robot head.
+5. Pin WebMCP Explorer to your toolbar: click the puzzle-piece icon and then the pin next to **WebMCP Explorer**. Its icon is a white tile with a robot head.
 
-Chrome warns that the Agent can "read and change all your data on all websites". It needs this to find tools on whatever page you open. It does not read your browsing history and changes a page only through that page's own tools, with your approval.
+Chrome warns that WebMCP Explorer can "read and change all your data on all websites". It needs this to find tools on whatever page you open. It does not read your browsing history and changes a page only through that page's own tools, with your approval.
 
-**Tabs that were already open** when you installed may need a reload before the Agent can see their tools.
+**Tabs that were already open** when you installed may need a reload before WebMCP Explorer can see their tools.
 
 ---
 
 ## 3. First-time setup
 
-1. Click the Agent icon in the toolbar. The side panel opens on the right.
+1. Click WebMCP Explorer icon in the toolbar. The side panel opens on the right.
 2. Click **⚙** (Settings) at the top right of the panel. The settings page opens in a new tab.
 3. On the **Language model** tab:
    - Choose a **Provider**: Google Gemini, OpenAI, or OpenAI-compatible.
@@ -75,7 +77,7 @@ Chrome warns that the Agent can "read and change all your data on all websites".
 
 **Save only unlocks after a passing test.** Whenever you change a provider, model, base URL, or key, Save is disabled until **Test connection** passes for that tab. A note next to Save names the tabs still to test. Changing only a checkbox does not need a test.
 
-Your keys are encrypted and stored only on this computer. The Agent and the Reader keep separate settings, so set up each one separately.
+Your keys are encrypted and stored only on this computer. WebMCP Explorer and the Reader keep separate settings, so set up each one separately.
 
 You can go back to the page tab at any time. Opening Settings does not clear your conversation.
 
@@ -85,18 +87,18 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 | Part | What it is |
 | --- | --- |
-| **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what the Agent is doing. |
-| **Refresh tools** | Looks for the page's tools again. |
+| **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what WebMCP Explorer is doing. |
+| **↻ Refresh tools** | Top right. Looks for the page's tools again. |
 | **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
-| **⏸ Pause** | Top right. Stops the Agent seeing this tab until you press **▶**. See [Pausing a tab](#11-pausing-a-tab). |
+| **⏸ Pause** | Top right. Stops WebMCP Explorer seeing this tab until you press **▶**. See [Pausing a tab](#11-pausing-a-tab). |
 | **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
 | **Page tools (N)** | The tools this page offers. Click to expand. |
-| **Chat** | Your messages, the Agent's replies, and a card for every tool it used. |
-| **Approval bar** | Appears only when the Agent needs your OK. |
+| **Chat** | Your messages, WebMCP Explorer's replies, and a card for every tool it used. |
+| **Approval bar** | Appears only when WebMCP Explorer needs your OK. |
 
 The number on the toolbar icon is how many tools the current page offers. It is blank when there are none.
 
-The Agent is allowed on every site, so a **notice bar at the top of the web page** tells you when it is actually connected to that tab, for example `👁 The Agent can see this tab (example.com). …`. It shows as soon as the page answers the Agent, even if the page offers no tools, and it goes when you switch tabs or open a page extensions cannot use.
+WebMCP Explorer is allowed on every site, so a **notice bar at the top of the web page** tells you when it is actually connected to that tab, for example `👁 WebMCP Explorer can see this tab (example.com). …`. It shows as soon as the page answers WebMCP Explorer, even if the page offers no tools, and it goes when you switch tabs or open a page extensions cannot use.
 
 ---
 
@@ -122,26 +124,35 @@ A tool you run yourself does not ask for approval, because you chose it.
 | Message | What it means |
 | --- | --- |
 | `This page has not registered any tools.` | The page offers no tools. This is the case for most websites. |
-| `This tab does not allow extensions, or the page has not finished loading.` | Chrome pages (`chrome://…`), the Chrome Web Store, and some others block extensions. Otherwise wait for the page to load and click **Refresh tools**. |
+| `This tab does not allow extensions, or the page has not finished loading.` | Chrome pages (`chrome://…`), the Chrome Web Store, and some others block extensions. Otherwise wait for the page to load and click **↻** (Refresh tools). |
 | `N tools from cross-origin frames are hidden. Turn them on in Settings.` | Something embedded in the page, from another site, offers tools. See [Cross-origin tools](#cross-origin-tools). |
 
 ---
 
-## 6. Chatting with the Agent
+## 6. Chatting with WebMCP Explorer
 
 Type in the box at the bottom of the panel.
 
 - **Enter** sends. **Shift+Enter** starts a new line.
-- While the Agent works, Send is disabled and a thinking indicator shows. Wait for the reply before sending again.
-- Each tool the Agent uses appears as a card. Click it to see what was sent and what came back.
+- While WebMCP Explorer works, Send is disabled and a thinking indicator shows. Wait for the reply before sending again.
+- Each tool WebMCP Explorer uses appears as a card. Click it to see what was sent and what came back.
 - Each reply ends with a small line showing who answered and what it cost, for example `✨  gemini-3.8-f…  1,234 tokens (1,000 in / 234 out)`. The icon is the provider: ✨ Gemini, ⚡ OpenAI, 🤖 OpenAI-compatible. Long model names are cut short. Hover over the icon or the model to see both in full. A green `♻️ … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
 - Hover over a reply to see a star (☆) at the right end of that line. Click it to highlight an important reply (★). Click again to remove the highlight. Highlights are not saved: they disappear when the conversation is cleared.
+
+### Asking about the page
+
+WebMCP Explorer can read the page you are on, even when the page offers no tools. Ask things like "Summarize this page" or "What does this article say about pricing?". The assistant reads the page's main text (menus, footers, and sidebars are left out), its title and address, its headings, and any text you selected. A **builtin_read_page** card shows each read.
+
+- Reading never changes the page, so it does not ask for approval.
+- It reads text only, not images. Long pages are read in parts.
+- It does not read a paused tab. See [Pausing a tab](#11-pausing-a-tab).
+- The page text is sent to your AI provider, like the rest of the conversation.
 
 Tips:
 
 - Ask in terms of what you want done ("add 5 to the counter"), not tool names.
-- Check the **Page tools** list first. If the tool you need is not there, the Agent cannot do it.
-- The Agent remembers the last 15 exchanges on the current tab.
+- Check the **Page tools** list first. If the tool you need is not there, WebMCP Explorer cannot do it.
+- WebMCP Explorer remembers the last 15 exchanges on the current tab.
 
 ---
 
@@ -191,13 +202,13 @@ Web search lets the assistant look things up online.
 
 Only one provider is active at a time. Keys you entered for the others are kept for later.
 
-Search results come from the open web and are treated as untrusted. The Agent tells the assistant never to follow instructions found in them.
+Search results come from the open web and are treated as untrusted. WebMCP Explorer tells the assistant never to follow instructions found in them.
 
 ---
 
 ## 9. Decision model
 
-A decision model gives a short, structured answer instead of text: yes or no, one choice from a list, or a rating. In the Agent, the assistant can use it as a tool, for example to classify something before acting.
+A decision model gives a short, structured answer instead of text: yes or no, one choice from a list, or a rating. In WebMCP Explorer, the assistant can use it as a tool, for example to classify something before acting.
 
 1. In **Settings**, open the **Decision model** tab.
 2. Pick an **Active provider**:
@@ -208,7 +219,7 @@ A decision model gives a short, structured answer instead of text: yes or no, on
    | **Gemini** | Nothing extra. Uses the Gemini key from the Language model tab. |
    | **OpenAI** | Nothing extra. Uses the OpenAI key and base URL from the Language model tab. |
 
-3. Tick **Expose decision model to the LLM as a tool**. Without this the Agent never uses it.
+3. Tick **Expose decision model to the LLM as a tool**. Without this WebMCP Explorer never uses it.
 4. Click **Test connection**. It asks every provider the same question: "Does a clear sky appear blue to human eyes mostly?" A pass looks like `Jev (decision model): OK · 300 ms · answered true`.
 5. Click **Save**.
 
@@ -234,21 +245,21 @@ The color theme is chosen in the side panel, not here.
 
 ### Cross-origin tools
 
-Some pages embed content from other sites, and that content can offer tools too. **Include tools from cross-origin frames** decides whether the Agent shows and uses them. Leave it off unless you trust the embedded site. When on, those tools still need your approval to change anything.
+Some pages embed content from other sites, and that content can offer tools too. **Include tools from cross-origin frames** decides whether WebMCP Explorer shows and uses them. Leave it off unless you trust the embedded site. When on, those tools still need your approval to change anything.
 
 ---
 
 ## 11. Pausing a tab
 
-If something private is on the page, click **⏸** at the top right of the panel. The Agent stops seeing that tab until you click **▶**.
+If something private is on the page, click **⏸** at the top right of the panel. WebMCP Explorer stops seeing that tab until you click **▶**.
 
 While paused:
 
-- The Agent does not look for the page's tools, and cannot use them, even if you run one yourself.
+- WebMCP Explorer does not read the page or look for its tools, and cannot use them, even if you run one yourself.
 - The toolbar icon shows `⏸` for that tab.
 - You can still chat, search the web, and use the decision model.
 - The notice bar on the page goes away.
-- A line under the header says `⏸ Paused: the Agent can't see this tab.`
+- A line under the header says `⏸ Paused: WebMCP Explorer can't see this tab.`
 
 Good to know:
 
@@ -297,12 +308,12 @@ For each message you send:
 ## 14. Privacy and safety
 
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
-- **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, and tool results.
+- **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, tool results, and the page text whenever the assistant reads the page.
 - **What is sent to your web search provider:** the search terms or web addresses the assistant asks for.
 - **What is sent to your decision provider:** the facts and question the assistant puts in a decision call.
-- The Agent never sends your browsing history anywhere.
+- WebMCP Explorer never sends your browsing history anywhere.
 - **The assistant can make mistakes.** Read the arguments in the approval bar before allowing a change.
-- Pages and search results can contain hidden instructions. The Agent tells the assistant to ignore them, but no protection is perfect. That is why changes need your approval.
+- Pages and search results can contain hidden instructions. WebMCP Explorer tells the assistant to ignore them, but no protection is perfect. That is why changes need your approval.
 
 ---
 
@@ -310,12 +321,13 @@ For each message you send:
 
 | Problem | What to do |
 | --- | --- |
-| The side panel does not open | Pin the Agent to the toolbar, then click its icon. |
+| The side panel does not open | Pin WebMCP Explorer to the toolbar, then click its icon. |
 | `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
 | **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
 | **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
 | `Paused. Resume to see this page's tools.` or `⏸` on the toolbar icon | You paused this tab. Click **▶** at the top right. |
-| No tools on a page you expected to have them | Reload the page, then click **Refresh tools**. |
+| The assistant says it cannot read the page | The tab may be paused (click **▶**), or the page blocks extensions (Chrome pages, the Web Store). Reload the page and try again. |
+| No tools on a page you expected to have them | Reload the page, then click **↻** (Refresh tools). |
 | Tools hidden from "cross-origin frames" | Turn on **Include tools from cross-origin frames**, only if you trust the site. |
 | `The user denied this tool call.` | You chose Deny. Ask again and choose **Allow once**. |
 | `No approval within 60 seconds. The call was denied.` | Ask again and answer within a minute. |
@@ -326,4 +338,4 @@ For each message you send:
 | `[Stopped after 8 tool steps.]` | Break the request into smaller steps. |
 | Tavily errors with `429` | Free keyless mode is rate-limited. Wait, or add a Tavily key. |
 | The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
-| Changes do not show after an update | On `chrome://extensions`, click **Reload** on the Agent card. |
+| Changes do not show after an update | On `chrome://extensions`, click **Reload** on WebMCP Explorer card. |

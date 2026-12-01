@@ -100,11 +100,11 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
 | **⏸ Pause** | Top right. Stops the Reader seeing this tab until you press **▶**. See [Pausing a tab](#13-pausing-a-tab). |
 | **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
+| **📝 N** | Top right. How many notes you have saved. Click it to see them on the settings page. |
 | **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
 | **Chat** | Your questions, the answers, and cards for any web searches. |
 | **Approval bar** | Appears only when the Reader needs your OK to download a web address. |
 | **Page context** | A fold-out section with what the Reader read from the page. |
-| **Saved notes (N)** | How many notes you have saved. Click it to see them on the settings page. |
 
 ### Page context
 
@@ -243,11 +243,11 @@ A note is an answer you want to keep, with the page's title and address.
 
 ### Save a note
 
-Hover over the answer and click the star (☆) at the right end of its model and token line. It fills in (★), and the **Saved notes (N)** count goes up. Click the star again to delete that note.
+Hover over the answer and click the star (☆) at the right end of its model and token line. It fills in (★), and the **📝** count at the top right goes up. Click the star again to delete that note.
 
 ### See your notes
 
-Click **Saved notes (N)** at the bottom of the panel. The settings page opens at the **Saved notes** section, below the settings. If the settings page is already open, the Reader switches to it.
+Click **📝 N** at the top right of the panel. The settings page opens at the **Saved notes** section, below the settings. If the settings page is already open, the Reader switches to it.
 
 All notes are listed there, newest first. Click a note to see the page address and the full answer.
 

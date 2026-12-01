@@ -19,7 +19,7 @@ import { buildSystemInstruction } from "./prompt.js";
 import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
 import { createNotes, NOTES_KEY, NOTES_HASH } from "./notes.js";
 import { renderContextPanel, originLine } from "./context-panel.js";
-import { notesButtonLabel } from "./notes-view.js";
+import { notesButtonLabel, notesButtonText } from "./notes-view.js";
 
 const GRANT_MESSAGE = "Click the extension icon to grant page access.";
 const PAUSED_MESSAGE = "Paused";
@@ -189,7 +189,10 @@ async function main() {
 
   // The panel shows only the count. The notes themselves are listed, and deleted, at the bottom of the settings page.
   async function showNotes() {
-    notesButton.textContent = notesButtonLabel(await notes.count());
+    const count = await notes.count();
+    notesButton.textContent = notesButtonText(count);
+    notesButton.setAttribute("aria-label", notesButtonLabel(count));
+    notesButton.setAttribute("title", notesButtonLabel(count));
   }
 
   /* ---------- a chat turn ---------- */

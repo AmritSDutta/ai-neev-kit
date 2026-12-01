@@ -58,7 +58,7 @@ for (const app of ["reader", "agent"]) {
     const m = JSON.parse(readFileSync(path(`${app}/manifest.json`), "utf8"));
     assert.deepEqual(m.icons, { 16: "icons/icon-16.png", 32: "icons/icon-32.png", 48: "icons/icon-48.png", 128: "icons/icon-128.png" });
     assert.deepEqual(m.action.default_icon, { 16: "icons/icon-16.png", 24: "icons/icon-24.png", 32: "icons/icon-32.png" });
-    assert.equal(m.action.default_title, `ai-neev-kit ${app}`, "the title is unchanged");
+    assert.equal(m.action.default_title, app === "agent" ? "WebMCP Explorer" : "ai-neev-kit reader");
     for (const p of [...Object.values(m.icons), ...Object.values(m.action.default_icon)]) assert.ok(existsSync(path(`${app}/${p}`)), p);
   });
 }

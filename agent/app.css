@@ -22,8 +22,7 @@
   font-size: 16px;
 }
 
-.agent-header p,
-.agent-header .actions {
+.agent-header p {
   grid-column: 1 / -1;
 }
 
@@ -32,7 +31,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Pause, Theme, and Settings sit in the top right corner, whatever their place in the markup. */
+/* Refresh tools, Pause, Theme, and Settings sit in the top right corner, whatever their place in the markup. */
 .agent-header .header-cluster {
   grid-column: 2;
   grid-row: 1;

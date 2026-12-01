@@ -408,3 +408,11 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Tile detection.** A color threshold fails on the agent's white tile, which is barely brighter than the background. The strongest edge on the center lines finds the left, right, and top; the bottom is set to make the tile square.
 - **Build.** `manifestRefs` now includes `icons` and `action.default_icon`, so a missing icon fails `npm run build`. `npm run package` already zips the whole app folder.
 - **Small sizes.** The robot's gear eye and the book outline are soft at 16 px. Both stay recognizable; a simplified 16 px variant can be added if needed.
+
+## WebMCP Explorer: the agent's name, page reading, and header icons
+
+- **Name.** The agent is called **WebMCP Explorer** wherever a user sees it: manifest `name`, toolbar tooltip, side panel title, settings page, page banner, Pause tooltips, and the paused notice. Folder, storage keys, and settings stay `agent`.
+- **Bug: it could not read the page.** It saw only what the page's WebMCP tools returned, so on a page with no tools the model said it had no tool to read it. It now has `builtin_read_page` (`agent/page-read.js`), which runs the reader's `extractPage` (moved to `shared/page/extract.js`; `reader/extract.js` re-exports it) in the top frame. Read-only, no approval, 12,000 characters per call with `offset`/`next_offset`. Offered only when the tab answered the scan and is not paused, first among the built-ins so the cap never drops it. No new permission: the agent already had `scripting` and `<all_urls>`.
+- **Privacy change.** The agent now sends page text to the AI provider when the model reads the page. The page banner says so ("It can read this page and use its tools, with your approval for changes."), and Pause stops it.
+- **Header.** Agent: **↻** Refresh tools joins the cluster, `[↻] [⏸] [🎨] [⚙]`, and the second header row is gone. Reader: **📝 N** saved notes joins the cluster, `[📝 N] [⏸] [🎨] [⚙]`, with `Saved notes (N)` as its tooltip and accessible name, and the bottom notes bar is gone.
+- **Spec.** `.kiro/specs/webmcp-explorer-page-read-header-icons/`.

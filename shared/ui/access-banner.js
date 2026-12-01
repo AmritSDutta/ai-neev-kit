@@ -6,8 +6,8 @@ const APPS = {
     detail: "Its text is sent to your AI provider each time you ask.",
   },
   agent: {
-    name: "The Agent",
-    detail: "It can list this page's tools and, with your approval, use them to change the page.",
+    name: "WebMCP Explorer",
+    detail: "It can read this page and use its tools, with your approval for changes.",
   },
 };
 
