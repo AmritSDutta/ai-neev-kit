@@ -68,7 +68,7 @@ Scrape and fetch accept only public `http` and `https` addresses. Each turn allo
 
 ### Decision model (optional)
 
-A decision model returns a typed answer (yes or no, a choice, or a score), never free text. Choose one of Jev, Gemini, or OpenAI. Gemini and OpenAI reuse the keys from the language model section. OpenAI yes/no questions call its Decisions API (`POST /v1/decisions`, model `gpt-6-luna`). Jev needs its own key from [jev-ai.org](https://jev-ai.org).
+A decision model returns a typed answer (yes or no, a choice, or a score), never free text. Choose one of Jev, Gemini, or OpenAI. Gemini and OpenAI reuse the keys from the language model section. OpenAI decisions call its Decisions API (`POST /v1/decisions`, model `gpt-6-luna`). Jev needs its own key from [jev-ai.org](https://jev-ai.org).
 
 - **Expose decision model to the LLM as a tool** lets the chat model call `builtin_decide`.
 - In the reader, **Route questions with the decision model** first decides whether the answer is on the page, on the web, or both, and passes that as a hint.

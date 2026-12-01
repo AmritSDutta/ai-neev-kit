@@ -53,7 +53,7 @@ Source: the code under `shared/`, `agent/`, `reader/`, `scripts/`, `server.js`, 
 | `Test connection` shows `Failed` with `401` or `403` | The key is wrong, expired, or lacks access to the model | Paste the key again and check the model name. |
 | The status line says the key is missing | The selected provider has no key | Enter the key for the provider in the select, not for another one. |
 | Save is rejected with a base URL message | A base URL does not use `https`, and is not `localhost`, `127.0.0.1`, or `[::1]` | Use an `https` URL. Plain `http` is allowed only for a loopback host on a custom LLM endpoint. |
-| OpenAI decision model returns 400 or 404 | OpenAI `yes_no` decisions call `POST <base>/decisions`, and OpenAI documents only `gpt-6-luna` as supported there. A host without that route answers 404 or 405 and is retried on chat completions | Use `gpt-6-luna` with `https://api.openai.com/v1`, or a host that implements `/decisions`. |
+| OpenAI decision model returns 400 or 404 | OpenAI decisions call `POST <base>/decisions`, and OpenAI documents only `gpt-6-luna` as supported there. A host without that route answers 404 or 405 and is retried on chat completions | Use `gpt-6-luna` with `https://api.openai.com/v1`, or a host that implements `/decisions`. |
 | A model name is rejected by the provider | The model fields are free text for OpenAI, and the defaults come from `DECISIONS.md` and are unverified | Enter a model ID your account can use. |
 | Errors show `[redacted]` | The provider echoed your key in its error body | Expected. The key is replaced before the error is shown. |
 | `429` or `503` errors | The provider is rate limiting or overloaded | The call retries once after 1,000 ms. Wait and try again. |

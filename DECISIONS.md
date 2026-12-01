@@ -327,10 +327,10 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Saved values.** A `decisionGeminiModel` saved earlier is kept and still shown in the select, so nobody's setting is rewritten.
 - **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
 
-## OpenAI decision model uses the Decisions API for yes/no
+## OpenAI decision model uses the Decisions API
 
 - **Bug.** The OpenAI decision adapter called `POST <base>/chat/completions` with a JSON-schema prompt. OpenAI has a dedicated Decisions API, `POST /v1/decisions`, which takes `{ model, input, questions }` and returns typed answers ([reference](https://developers.openai.com/api/reference/resources/decisions/methods/create)). The model ID was right and the endpoint was wrong.
-- **Fix.** `yes_no` questions send one `predicate` question to `<openaiBaseUrl>/decisions` and read `answers[0].probability`. `value` is `probability >= 0.5`, the same cut-off as Jev. A `refusal` answer or an out-of-range probability is an error.
+- **Fix.** All three question types go to `<openaiBaseUrl>/decisions` with one question named `decision`. `yes_no` is a `predicate`, read from `probability` with `value = probability >= 0.5`, the same cut-off as Jev. `choice` sends `choices` and reads `choice`, `confidence`, and `probabilities`. `score` sends one `levels` entry per tier and reads `score` and `confidence`. A `refusal` answer, an unknown choice, or an out-of-range score is an error.
+- **Score index.** The API counts levels from 0 (the LangChain reference says levels are indexed from 0 and the score is the probability-weighted average of those indices). The app counts tiers from 1, so `value = score + 1`. This is the one rule not stated in OpenAI's own reference text, so check it with a live score question.
 - **Fallback.** HTTP 404 or 405 from `/decisions` means the host has no such route, so the question is retried once on chat completions. Other errors, including 400 for an unsupported model, are not hidden.
-- **Not moved yet.** `choice` and `score` still use chat completions. I confirmed the request and the predicate answer from a sample and a documentation snippet, but could not read the response fields for choice and score (the OpenAI pages returned 403 here). Moving them needs a sample response for each.
-- **Not verified live.** Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.
+- **Not verified live.** The request and response shapes come from the maintainer's copy of the OpenAI reference. Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.

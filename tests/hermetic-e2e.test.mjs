@@ -244,7 +244,12 @@ test("E2E-3 decision models: one normalized shape from all three adapters, and s
   route("POST", JEV_URL, () => ({ body: { answers: { decision: answers.jev[scenario.type] } } }));
   route("POST", GEMINI_DECISION_URL, () => ({ body: { candidates: [{ content: { parts: [{ text: JSON.stringify(answers.llm[scenario.type]) }] } }] } }));
   route("POST", OPENAI_URL, () => ({ body: { choices: [{ message: { content: JSON.stringify(answers.llm[scenario.type]) } }] } }));
-  route("POST", OPENAI_DECISIONS_URL, () => ({ body: { model: "gpt-6-luna", answers: [{ type: "predicate", name: "decision", probability: 0.9 }] } }));
+  const decisionsAnswers = {
+    yes_no: { type: "predicate", name: "decision", probability: 0.9 },
+    choice: { type: "choice", name: "decision", choice: "b", confidence: 0.7, probabilities: [{ value: "a", probability: 0.3 }, { value: "b", probability: 0.7 }] },
+    score: { type: "score", name: "decision", score: 1.25, confidence: 0.6, probabilities: [{ label: "low", probability: 0.1, value: 0 }, { label: "mid", probability: 0.8, value: 1 }, { label: "high", probability: 0.1, value: 2 }] },
+  };
+  route("POST", OPENAI_DECISIONS_URL, () => ({ body: { model: "gpt-6-luna", answers: [decisionsAnswers[scenario.type]] } }));
 
   const expected = { yes_no: true, choice: "b", score: 2.25 };
   const valueTypes = {};
