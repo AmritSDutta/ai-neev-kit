@@ -13,7 +13,7 @@ export function notesButtonLabel(count) {
 export function renderNotes({ container, notes, onDelete }) {
   const doc = docOf(container);
   if (!notes.length) {
-    container.replaceChildren(el(doc, "p", "muted", "No saved notes yet. Use Save note under an answer."));
+    container.replaceChildren(el(doc, "p", "muted", "No saved notes yet. Use the ☆ under an answer."));
     return;
   }
   const items = notes.map((note) => {

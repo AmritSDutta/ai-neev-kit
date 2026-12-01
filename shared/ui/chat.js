@@ -4,9 +4,29 @@ import { docOf, el } from "./dom.js";
 
 const MAX_CARD_CHARS = 20000;
 
-function formatNumber(n) {
-  return Number.isFinite(n) ? String(n) : "–";
+/** Icon and display name for each language model provider. Anything else gets the fallback. */
+export const PROVIDER_DISPLAY = Object.freeze({
+  gemini: { icon: "✨", name: "Gemini" },
+  openai: { icon: "⚡", name: "OpenAI" },
+  custom: { icon: "🤖", name: "OpenAI-compatible" },
+});
+const FALLBACK_ICON = "🤖";
+
+export function providerDisplay(id) {
+  const known = PROVIDER_DISPLAY[id];
+  if (known) return known;
+  return { icon: FALLBACK_ICON, name: typeof id === "string" && id ? id : "Model" };
 }
+
+/** Adds or removes one class name. Works with plain `className` strings. */
+function setClass(node, name, on) {
+  const names = String(node.className || "").split(/\s+/).filter((n) => n && n !== name);
+  if (on) names.push(name);
+  node.className = names.join(" ");
+}
+
+const isCount = (n) => typeof n === "number" && Number.isFinite(n);
+const formatCount = (n) => (isCount(n) ? n.toLocaleString() : "0");
 
 function stringify(value) {
   let text;
@@ -29,9 +49,8 @@ function stringify(value) {
  * @param {(text: string) => void | Promise<void>} [options.onSend]
  * @param {() => void} [options.onClear]
  * @param {(event: object) => void} [options.onTrace] called for every item added to the log
- * @param {(info: { text: string, usage?: object }) => string | undefined} [options.getAssistantMeta]
  */
-export function mountChat({ container, emptyState = "", onSend, onClear, onTrace, getAssistantMeta } = {}) {
+export function mountChat({ container, emptyState = "", onSend, onClear, onTrace } = {}) {
   if (!container) throw new Error("mountChat requires a container.");
   const doc = docOf(container);
 
@@ -81,13 +100,58 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     }
   }
 
-  function usageBadge(usage) {
-    const badge = el(
-      doc, "span", "badge token-badge",
-      `${formatNumber(usage.totalTokens)} total · ${formatNumber(usage.promptTokens)} in · ${formatNumber(usage.completionTokens)} out · ${formatNumber(usage.cachedTokens)} cached`,
-    );
-    badge.setAttribute("title", "Token usage: total, input, output, cached");
-    return badge;
+  /** Provider, model, and token usage. Null when there is nothing to show. */
+  function attribution({ usage, provider, model }) {
+    const hasUsage = usage && typeof usage === "object" && [usage.totalTokens, usage.promptTokens, usage.completionTokens].some(isCount);
+    const hasModel = typeof model === "string" && model.trim() !== "";
+    if (!hasUsage && !hasModel) return null;
+    const box = el(doc, "span", "msg-attribution");
+    if (provider || hasModel) {
+      const { icon, name } = providerDisplay(provider);
+      box.append(el(doc, "span", "provider-chip", `${icon} ${name}`));
+    }
+    if (hasModel) box.append(el(doc, "span", "model-pill", model.trim()));
+    if (hasUsage) {
+      const total = isCount(usage.totalTokens) ? usage.totalTokens : (usage.promptTokens || 0) + (usage.completionTokens || 0);
+      box.append(el(doc, "span", "token-summary", `${formatCount(total)} tokens (${formatCount(usage.promptTokens)} in / ${formatCount(usage.completionTokens)} out)`));
+      if (isCount(usage.cachedTokens) && usage.cachedTokens > 0) box.append(el(doc, "span", "cached-pill", `💾 ${formatCount(usage.cachedTokens)} cached`));
+    }
+    return box;
+  }
+
+  /**
+   * A quiet star toggle. `onToggle(next)` returns (or resolves to) true when the change took effect; anything else,
+   * or a thrown error, leaves the star as it was.
+   */
+  function starButton(bubble, { saved = false, onToggle, savedLabel = "Saved as a note", unsavedLabel = "Save as a note" }) {
+    const button = el(doc, "button", "msg-star");
+    button.type = "button";
+    let state = Boolean(saved);
+    const render = (tooltip) => {
+      button.textContent = state ? "★" : "☆";
+      button.setAttribute("aria-pressed", String(state));
+      button.setAttribute("aria-label", state ? savedLabel : unsavedLabel);
+      button.setAttribute("title", tooltip || (state ? savedLabel : unsavedLabel));
+      setClass(button, "is-saved", state);
+      setClass(bubble, "is-starred", state);
+    };
+    render();
+    button.addEventListener("click", async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      const next = !state;
+      let tooltip;
+      try {
+        const ok = await onToggle?.(next);
+        if (ok === true) state = next;
+        else tooltip = "Could not change this. Try again.";
+      } catch (err) {
+        tooltip = `Could not change this: ${err?.message || err}`;
+      }
+      button.disabled = false;
+      render(tooltip);
+    });
+    return button;
   }
 
   function appendUser(text) {
@@ -95,22 +159,23 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     return add(el(doc, "div", "msg msg-user", text));
   }
 
-  function appendAssistant(text, usage) {
+  /**
+   * `info` is `{ provider, model, star }`. `provider` is gemini, openai, or custom. `star` adds the note toggle:
+   * `{ saved?, onToggle(next), savedLabel?, unsavedLabel? }`. The footer is one line: attribution on the left,
+   * the star on the right. It is left out when there is neither.
+   */
+  function appendAssistant(text, usage, info = {}) {
     const bubble = el(doc, "div", "msg msg-assistant");
     bubble.append(el(doc, "div", "msg-text", text));
-    const footer = el(doc, "div", "msg-footer");
-    if (usage && typeof usage === "object") footer.append(usageBadge(usage));
-    let meta;
-    if (typeof getAssistantMeta === "function") {
-      try {
-        meta = getAssistantMeta({ text: String(text), usage });
-      } catch {
-        meta = undefined;
-      }
+    const meta = attribution({ usage, provider: info?.provider, model: info?.model });
+    const star = info?.star ? starButton(bubble, info.star) : null;
+    if (meta || star) {
+      const footer = el(doc, "div", meta ? "msg-footer" : "msg-footer msg-footer-bare");
+      if (meta) footer.append(meta);
+      if (star) footer.append(star);
+      bubble.append(footer);
     }
-    if (typeof meta === "string" && meta) footer.append(el(doc, "span", "badge meta-badge", meta));
-    if (footer.children.length) bubble.append(footer);
-    trace({ kind: "assistant", text: String(text), usage });
+    trace({ kind: "assistant", text: String(text), usage, provider: info?.provider, model: info?.model });
     return add(bubble);
   }
 

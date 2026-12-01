@@ -130,7 +130,8 @@ Type in the box at the bottom of the panel.
 - **Enter** sends. **Shift+Enter** starts a new line.
 - While the Agent works, Send is disabled and a thinking indicator shows. Wait for the reply before sending again.
 - Each tool the Agent uses appears as a card. Click it to see what was sent and what came back.
-- Each reply ends with a small badge showing the tokens used and the model.
+- Each reply ends with a small line showing who answered and what it cost, for example `✨ Gemini  gemini-3.8-flash  1,234 tokens (1,000 in / 234 out)`. A `💾 … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
+- Hover over a reply to see a star (☆) at the right end of that line. Click it to highlight an important reply (★). Click again to remove the highlight. Highlights are not saved: they disappear when the conversation is cleared.
 
 Tips:
 

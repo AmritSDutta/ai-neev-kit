@@ -441,3 +441,16 @@ test("B2: without a signal nothing changes, and a signal that never aborts is ha
   assert.equal((await sendChat({ settings: openai, message: "hi" })).text, "ok");
   assert.equal((await sendChat({ settings: openai, message: "hi", signal: new AbortController().signal })).text, "ok2");
 });
+
+/* ---- who answered: provider and model ---- */
+
+test("sendChat reports the provider ID and the model the response names, else the configured model", async () => {
+  queue.push(reply({ candidates: [{ content: { role: "model", parts: [{ text: "a" }] } }], modelVersion: "gemini-3.8-flash-001" }));
+  assert.deepEqual(await sendChat({ settings: gemini, message: "hi" }).then(({ provider, model }) => ({ provider, model })), { provider: "gemini", model: "gemini-3.8-flash-001" });
+  queue.push(geminiText("a", {}));
+  assert.equal((await sendChat({ settings: gemini, message: "hi" })).model, "gemini-3.8-flash", "no modelVersion: the configured model");
+  queue.push(reply({ choices: [{ message: { role: "assistant", content: "b" } }], model: "gpt-6-luna-2026-11-01" }));
+  assert.deepEqual(await sendChat({ settings: openai, message: "hi" }).then(({ provider, model }) => ({ provider, model })), { provider: "openai", model: "gpt-6-luna-2026-11-01" });
+  queue.push(openaiText("c", {}));
+  assert.deepEqual(await sendChat({ settings: custom, message: "hi" }).then(({ provider, model }) => ({ provider, model })), { provider: "custom", model: "local" });
+});

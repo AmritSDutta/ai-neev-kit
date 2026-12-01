@@ -48,7 +48,6 @@ async function main() {
     emptyState: "Ask the model to use this page's tools, or to search the web if you turned that on.",
     onSend: (text) => runTurn(text),
     onClear: () => session.history.splice(0),
-    getAssistantMeta: () => (settings.llmProvider === "gemini" ? settings.geminiModel : settings.llmProvider === "openai" ? settings.openaiModel : settings.customModel),
   });
 
   // One turn at a time. A tab switch cancels the running turn, and a cancelled turn cannot touch this screen again.
@@ -185,7 +184,12 @@ async function main() {
         },
       });
       if (gate.isCurrent(turn)) {
-        chat.appendAssistant(reply.text || "(no reply)", reply.usage);
+        chat.appendAssistant(reply.text || "(no reply)", reply.usage, {
+          provider: reply.provider,
+          model: reply.model,
+          // The agent keeps no notes. The star highlights the reply for the rest of this conversation.
+          star: { unsavedLabel: "Highlight this reply", savedLabel: "Highlighted. Click to remove the highlight.", onToggle: () => true },
+        });
         session.addTurn(text, reply.text || "");
       }
     } catch (err) {

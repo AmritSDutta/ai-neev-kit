@@ -181,8 +181,11 @@ async function main() {
       if (!gate.isCurrent(turn)) return;
       chat.appendChips(buildSourceChips({ routing, snapshot: current, webUrls }));
       const answer = reply.text || "(no reply)";
-      const bubble = chat.appendAssistant(answer, reply.usage);
-      addSaveButton(bubble, { title: current?.title || "", url: current?.url || "", answer });
+      chat.appendAssistant(answer, reply.usage, {
+        provider: reply.provider,
+        model: reply.model,
+        star: noteStar({ title: current?.title || "", url: current?.url || "", answer }),
+      });
       history.push({ role: "user", text }, { role: "assistant", text: reply.text || "" });
       if (history.length > MAX_HISTORY_ENTRIES) history = history.slice(-MAX_HISTORY_ENTRIES);
     } catch (err) {
@@ -193,23 +196,25 @@ async function main() {
     }
   }
 
-  function addSaveButton(bubble, note) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "note-button";
-    button.textContent = "Save note";
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        await notes.add(note);
-        button.textContent = "Saved";
+  /** The star under an answer: on saves it as a note, off deletes that note again. */
+  function noteStar(note) {
+    let createdAt = null;
+    return {
+      unsavedLabel: "Save as a note",
+      savedLabel: "Saved as a note. Click to remove it.",
+      onToggle: async (on) => {
+        if (on) {
+          const saved = await notes.add(note);
+          if (!saved) return false; // an empty answer is never saved
+          createdAt = saved.createdAt;
+        } else if (createdAt) {
+          await notes.remove(createdAt); // already deleted on the settings page counts as done
+          createdAt = null;
+        }
         await showNotes();
-      } catch (err) {
-        button.disabled = false;
-        button.textContent = `Could not save: ${err?.message || err}`;
-      }
-    });
-    bubble.append(button);
+        return true;
+      },
+    };
   }
 
   /* ---------- tabs ---------- */

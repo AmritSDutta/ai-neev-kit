@@ -159,7 +159,7 @@ A chip says what the model *had*, not what it *used*. The citations show what it
 
 **Tool cards.** When the Reader searches the web, a card shows the search and its results. Click it to expand.
 
-**Token badge.** Each answer ends with the tokens used and the model.
+**Model and tokens.** Each answer ends with a small line showing who answered and what it cost, for example `✨ Gemini  gemini-3.8-flash  1,234 tokens (1,000 in / 234 out)`. A `💾 … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
 
 ---
 
@@ -240,7 +240,7 @@ A note is an answer you want to keep, with the page's title and address.
 
 ### Save a note
 
-Click **Save note** under an answer. The button changes to **Saved**, and the **Saved notes (N)** count goes up.
+Hover over the answer and click the star (☆) at the right end of its model and token line. It fills in (★), and the **Saved notes (N)** count goes up. Click the star again to delete that note.
 
 ### See your notes
 
@@ -369,7 +369,7 @@ For each question you ask:
 | `Built-in web tool budget exceeded for this turn.` | Ask a narrower question. |
 | `[Stopped after 8 tool steps.]` | Ask a simpler question that needs fewer searches. |
 | Tavily errors with `429` | Free keyless mode is rate-limited. Wait, or add a Tavily key. |
-| `Could not save: …` on Save note | Try again. If it repeats, Chrome's storage may be full. |
+| The star does not fill in when clicked | Hover over it to read why. Try again. If it repeats, Chrome's storage may be full. |
 | The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
 | Notes are gone | Removing the Reader or clearing its data deletes notes. |
 | Changes do not show after an update | On `chrome://extensions`, click **Reload** on the Reader card. |

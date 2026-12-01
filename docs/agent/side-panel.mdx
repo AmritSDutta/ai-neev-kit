@@ -64,7 +64,7 @@ The panel explains why instead of showing a blank space.
 - Enter sends, and Shift+Enter adds a line.
 - While a turn runs, the send button is disabled and a thinking indicator shows.
 - Each page tool call appears as a card with the tool name, an origin badge, and a read-only or `can change the page` badge. Web and decision calls show `built-in` and `read-only`. Cards open to show arguments and results.
-- Each reply ends with a token badge such as `15 total · 10 in · 5 out`, plus the model name.
+- Each reply ends with a footer line: the provider (`✨ Gemini`, `⚡ OpenAI`, or `🤖 OpenAI-compatible`), the model in a pill, and `{total} tokens ({in} in / {out} out)` with your locale's separators. A `💾 {cached} cached` pill appears only when cached tokens are above zero. The model is the one the provider reported, else the configured one. A quiet star (☆) at the right end of that line appears on hover. Click it to highlight the reply (★). The highlight lasts for this conversation and is not saved, because the agent keeps no notes.
 - A message sent while a turn is still running is ignored. Wait for the reply.
 
 If no model is set up, the panel replies `Set up a language model first: open Settings and add an API key.`
