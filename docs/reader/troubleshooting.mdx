@@ -62,7 +62,7 @@ Source: `reader/sidebar.js`, `reader/extract.js`, `reader/permissions.js`, `read
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `Could not save: …` on the button | `chrome.storage.local` rejected the write | Try again. If it repeats, check available storage. |
-| A saved note is missing from the list | Only the 10 newest are shown | Older notes are stored but not listed. See [Saved notes](/reader/notes). |
+| A saved note is missing | More than 100 notes were saved, so the oldest was removed | The reader keeps the newest 100. See [Saved notes](/reader/notes). |
 | Notes vanished | The extension was removed, or its storage was cleared | Notes live only in `chrome.storage.local`. |
 
 ## Where to look
