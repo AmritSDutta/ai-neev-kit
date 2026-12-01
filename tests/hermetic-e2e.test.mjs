@@ -124,7 +124,7 @@ async function saveSettings(partial) {
 }
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-const GEMINI_DECISION_URL = GEMINI_URL; // the default decision model is the first Gemini model too
+const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-1:generateContent"; // the default decision model
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
 const TAVILY_URL = "https://api.tavily.com/search";

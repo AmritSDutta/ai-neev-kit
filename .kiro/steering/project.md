@@ -72,7 +72,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: false }`. Page tool names are frame-encoded as `_<frameId>_<name>`.
 
 ## Settings defaults
-- Shared: `llmProvider: "gemini"`, `geminiModel` (first `GEMINI_MODELS` entry), `openaiBaseUrl: "https://api.openai.com/v1"`, `openaiModel: "gpt-6-luna"`, `customBaseUrl: ""`, `customModel: "gpt-6-luna"`, `theme: "aurora"`, `webSearchEnabled: false`, `webSearchProvider: "none"`, `decisionProvider: "none"`, `jevDecisionModel: "jev-1.14"`, `decisionGeminiModel` (first `GEMINI_MODELS` entry), `decisionOpenaiModel: "gpt-6-luna"`, `decisionAsTool: false`, `maxWebResults: 5`.
+- Shared: `llmProvider: "gemini"`, `geminiModel` (first `GEMINI_MODELS` entry), `openaiBaseUrl: "https://api.openai.com/v1"`, `openaiModel: "gpt-6-luna"`, `customBaseUrl: ""`, `customModel: "gpt-6-luna"`, `theme: "aurora"`, `webSearchEnabled: false`, `webSearchProvider: "none"`, `decisionProvider: "none"`, `jevDecisionModel: "jev-1.14"`, `decisionGeminiModel: "gemini-decision-1"` (`GEMINI_DECISION_MODELS`), `decisionOpenaiModel: "gpt-6-luna"`, `decisionAsTool: false`, `maxWebResults: 5`.
 - `agent`: `confirmToolCalls: true`, `includeCrossOriginTools: false`.
 - `reader`: `includeSelection: true`, `decisionRouting: false`.
 - Encrypted keys: `geminiApiKey`, `openaiApiKey`, `customApiKey`, `tavilyApiKey`, `firecrawlApiKey`, `tinyfishApiKey`, `jevApiKey`.

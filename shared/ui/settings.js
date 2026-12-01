@@ -1,6 +1,6 @@
 // Settings panel: LLM, web search, and decision model. The theme is chosen in the side panel header, not here. Every value is rendered with textContent.
 
-import { PROVIDERS, GEMINI_MODELS, JEV_MODELS, SENSITIVE_KEYS } from "../data/settings.js";
+import { PROVIDERS, GEMINI_MODELS, GEMINI_DECISION_MODELS, JEV_MODELS, SENSITIVE_KEYS } from "../data/settings.js";
 import { assertSecureBaseUrl, sendChat } from "../llm/providers.js";
 import { decide, decisionReady } from "../decision/index.js";
 import { activeWebIntegration } from "../web/registry.js";
@@ -272,7 +272,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     const jev = panel("Jev");
     jev.append(field("Model", selectInput("jevDecisionModel", JEV_MODELS.map((m) => ({ id: m, label: m })))), secretField("jevApiKey", "API key", JEV_KEY_HINT));
     const gemini = panel("Gemini");
-    gemini.append(field("Model", selectInput("decisionGeminiModel", GEMINI_MODELS.map((m) => ({ id: m, label: m })))));
+    gemini.append(field("Model", selectInput("decisionGeminiModel", GEMINI_DECISION_MODELS.map((m) => ({ id: m, label: m })))));
     const geminiStatus = el(doc, "span", "badge");
     gemini.append(geminiStatus, el(doc, "span", "muted", "Uses the Gemini API key from the language model section."));
     const openai = panel("OpenAI");

@@ -320,3 +320,9 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Save gate.** Save is disabled until a change exists and every changed, testable section has passed with its current values. Each section's inputs are its provider, model, base URL, and key (the decision model's Gemini and OpenAI options also depend on the shared language model key). Any edit to them voids the pass. Toggles and "Results per search" call no provider and need no test.
 - **Escape hatch.** With `showConnectionTest: false` there is no Test button, so Save is not gated.
 - **Programmatic `save()`** is not gated. Only the button is.
+
+## Gemini decision model is `gemini-decision-1`
+
+- **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
+- **Saved values.** A `decisionGeminiModel` saved earlier is kept and still shown in the select, so nobody's setting is rewritten.
+- **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.

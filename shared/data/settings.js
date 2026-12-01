@@ -17,6 +17,9 @@ export const GEMINI_MODELS = [
   "gemma-4-26b-a4b-it",
 ];
 
+// Models offered for the Gemini decision model. Supplied by the maintainer, not checked against live docs.
+export const GEMINI_DECISION_MODELS = ["gemini-decision-1"];
+
 export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 
 export const JEV_MODELS = ["jev-1.13", "jev-1.14", "jev-latest"];
@@ -59,7 +62,7 @@ export const SHARED_DEFAULTS = Object.freeze({
   decisionProvider: "none",
   jevApiKey: "",
   jevDecisionModel: "jev-1.14",
-  decisionGeminiModel: GEMINI_MODELS[0],
+  decisionGeminiModel: GEMINI_DECISION_MODELS[0],
   decisionOpenaiModel: DEFAULT_OPENAI_MODEL,
   decisionAsTool: false,
   maxWebResults: 5,

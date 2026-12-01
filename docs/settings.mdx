@@ -55,7 +55,7 @@ If decryption fails, the vault returns an empty string and logs a warning. The w
 | `webSearchProvider` | `none` |
 | `decisionProvider` | `none` |
 | `jevDecisionModel` | `jev-1.14` |
-| `decisionGeminiModel` | First entry in `GEMINI_MODELS` (`gemini-3.8-flash`) |
+| `decisionGeminiModel` | `gemini-decision-1` (the only entry in `GEMINI_DECISION_MODELS`) |
 | `decisionOpenaiModel` | `gpt-6-luna` |
 | `decisionAsTool` | `false` |
 | `maxWebResults` | `5` |
@@ -67,7 +67,7 @@ App-specific defaults:
 
 ## Model lists
 
-`GEMINI_MODELS` holds `gemini-3.8-flash` (default), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, and `gemma-4-26b-a4b-it`. The OpenAI and OpenAI-compatible model fields are free text, so any model ID the endpoint serves works. These IDs were supplied by the maintainer and are not checked against live docs.
+`GEMINI_DECISION_MODELS` holds `gemini-decision-1`, the model list for the Gemini decision model. A value saved earlier that is not in the list is kept and still shown. `GEMINI_MODELS` holds `gemini-3.8-flash` (default), `gemini-4-hydrogen`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemma-4-31b-it`, and `gemma-4-26b-a4b-it`. The OpenAI and OpenAI-compatible model fields are free text, so any model ID the endpoint serves works. These IDs were supplied by the maintainer and are not checked against live docs.
 
 ## Base URL rule
 
