@@ -29,7 +29,17 @@ test("manifest matches the plan (plus the action key) and references only dist f
   assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage"]);
   assert.ok(!m.permissions.includes("webNavigation"), "webNavigation would show Chrome's \"Read your browsing history\" warning");
   assert.ok(!m.permissions.includes("history") && !m.permissions.includes("tabs"));
-  assert.deepEqual(m.host_permissions, ["<all_urls>"]);
+  assert.deepEqual(m.host_permissions, [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.tavily.com/*",
+    "https://api.firecrawl.dev/*",
+    "https://api.search.tinyfish.ai/*",
+    "https://api.fetch.tinyfish.ai/*",
+    "https://api.typesafe.ai/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.mathjs.org/*",
+  ]);
   assert.deepEqual(m.background, { service_worker: "dist/background.js", type: "module" });
   assert.deepEqual(m.side_panel, { default_path: "sidebar.html" });
   assert.deepEqual(m.options_ui, { page: "options.html", open_in_tab: true });

@@ -53,8 +53,11 @@ test("the reader and the agent differ in permissions", () => {
   const agent = JSON.parse(read("agent/manifest.json"));
   assert.ok(!agent.permissions.includes("webNavigation") && !reader.permissions.includes("webNavigation"), "neither app asks for browsing-history access");
   assert.ok(reader.permissions.includes("activeTab") && !agent.permissions.includes("activeTab"));
-  assert.deepEqual(agent.host_permissions, ["<all_urls>"]);
-  assert.ok(agent.content_scripts.length > 0 && !reader.content_scripts);
+  // Both apps request the same fixed set of API hosts explicitly, so the permission is granted unconditionally
+  // at install (unlike a broad <all_urls> grant, which Chrome subjects to the user-controlled "Site access"
+  // toggle and can silently leave inactive, causing a genuine CORS failure independent of the manifest).
+  assert.deepEqual(agent.host_permissions, reader.host_permissions);
+  assert.ok(agent.content_scripts.length > 0 && !reader.content_scripts, "only the agent injects into arbitrary pages, for WebMCP tool discovery");
 });
 
 test("optional hosts are only for custom endpoints", () => {
