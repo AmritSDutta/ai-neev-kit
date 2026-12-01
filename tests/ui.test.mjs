@@ -224,7 +224,8 @@ test("the attribution footer shows provider, model pill, locale token summary, a
   chat.appendAssistant("Hello", { promptTokens: 12000, completionTokens: 345, totalTokens: 12345, cachedTokens: 8000 }, { provider: "gemini", model: "gemini-3.8-flash" });
   const footer = footerOf(q);
   assert.equal(byClass(footer, "provider-chip")[0].textContent, "✨ Gemini");
-  assert.equal(byClass(footer, "model-pill")[0].textContent, "gemini-3.8-flash");
+  assert.equal(byClass(footer, "model-pill")[0].textContent, "gemini-3.8-f…");
+  assert.equal(byClass(footer, "model-pill")[0].getAttribute("title"), "Gemini · gemini-3.8-flash");
   assert.equal(byClass(footer, "token-summary")[0].textContent, `${n(12345)} tokens (${n(12000)} in / ${n(345)} out)`);
   assert.equal(byClass(footer, "cached-pill")[0].textContent, `♻️ ${n(8000)} cached`);
   assert.equal(byClass(q.log, "token-badge").length, 0, "the old badge is gone");
