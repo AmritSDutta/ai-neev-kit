@@ -334,3 +334,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Score index.** The API counts levels from 0 (the LangChain reference says levels are indexed from 0 and the score is the probability-weighted average of those indices). The app counts tiers from 1, so `value = score + 1`. This is the one rule not stated in OpenAI's own reference text, so check it with a live score question.
 - **Fallback.** HTTP 404 or 405 from `/decisions` means the host has no such route, so the question is retried once on chat completions. Other errors, including 400 for an unsupported model, are not hidden.
 - **Not verified live.** The request and response shapes come from the maintainer's copy of the OpenAI reference. Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.
+
+## Decision Test connection question
+
+- **Change.** Test connection sends the same yes/no question to Jev, Gemini, and OpenAI: "Does a clear sky appear blue to human eyes mostly?", with the state "A clear daytime sky, seen by human eyes." The old state, "The sky is blue.", gave away the answer. The question text is the exported `DECISION_TEST_QUESTION` in `shared/ui/settings.js`.

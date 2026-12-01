@@ -69,3 +69,21 @@ test("Test connection (defaultDeps.testDecision) sends one real request carrying
   assert.equal(mock.calls[0].url, "https://jev-ai.org/api/v1/systemone/");
   assert.equal(mock.calls[0].init.headers.Authorization, `Bearer ${oddKey}`);
 });
+
+test("Test connection asks every decision provider the same yes/no sky question", async () => {
+  const { DECISION_TEST_QUESTION } = await import("../shared/ui/settings.js");
+  assert.equal(DECISION_TEST_QUESTION, "Does a clear sky appear blue to human eyes mostly?");
+  const base = { jevApiKey: "J", geminiApiKey: "G", openaiApiKey: "O", openaiBaseUrl: "https://api.openai.com/v1", jevDecisionModel: "jev-1.14", decisionGeminiModel: "gemini-decision-1", decisionOpenaiModel: "gpt-6-luna" };
+  const replies = {
+    jev: reply({ answers: { decision: { noul: 0.9 } } }),
+    gemini: reply({ candidates: [{ content: { parts: [{ text: JSON.stringify({ value: true, confidence: 0.9 }) }] } }] }),
+    openai: reply({ answers: [{ type: "predicate", name: "decision", probability: 0.9 }] }),
+  };
+  for (const provider of ["jev", "gemini", "openai"]) {
+    mock.calls.length = 0;
+    mock.queue.push(replies[provider]);
+    const r = await defaultDeps.testDecision({ ...base, decisionProvider: provider });
+    assert.equal(r.ok, true, provider);
+    assert.ok(JSON.stringify(mock.calls[0].body).includes(DECISION_TEST_QUESTION), `${provider} request carries the question`);
+  }
+});

@@ -10,6 +10,8 @@ import { docOf, el, uniqueId } from "./dom.js";
 
 const WEB_NONE = { id: "none", label: "None" };
 const JEV_KEY_HINT = "Paste the full key. A masked key shown on the dashboard will be rejected.";
+/** The yes/no question every decision provider gets from Test connection. */
+export const DECISION_TEST_QUESTION = "Does a clear sky appear blue to human eyes mostly?";
 const KEYLESS_HINT = "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).";
 const DECISION_CHOICES = [
   { id: "none", label: "None" },
@@ -34,8 +36,8 @@ export const defaultDeps = {
     const start = Date.now();
     const result = await decide({
       settings,
-      state: "The sky is blue.",
-      question: { type: "yes_no", instructions: "Is the sky blue? Answer yes or no." },
+      state: "A clear daytime sky, seen by human eyes.",
+      question: { type: "yes_no", instructions: DECISION_TEST_QUESTION },
     });
     return { ok: true, latencyMs: Date.now() - start, detail: `answered ${result.value}` };
   },
