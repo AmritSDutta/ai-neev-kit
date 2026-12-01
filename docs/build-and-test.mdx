@@ -30,6 +30,17 @@ They are generated from the artwork in `assets/icons/source/` (`reader.png`, `ag
 | `npm start` | Starts `server.js`, the playground server. |
 | `npm run dev` | Same as `npm start`. |
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request to `main`, on every push to `main`, and by hand. One job on Ubuntu with Node.js 22 runs these commands in order, and the first failure fails the job:
+
+1. `npm ci`
+2. `npm run build`
+3. `npm run check`
+4. `npm test`
+
+The build comes before the tests because `tests/hermetic-e2e.test.mjs` and `tests/scripts.test.mjs` need the `dist/` folders and `esbuild`. The job has read-only access to the repository, uses no secrets, and stops after 10 minutes. A newer run on the same branch cancels the older one.
+
 ## Clean-clone check
 
 From a fresh clone, these three commands must succeed in order:
