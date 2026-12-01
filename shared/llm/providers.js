@@ -6,6 +6,8 @@ import { DATE_LINE, fillDate } from "./date-suffix.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
 
 export const MAX_TOOL_STEPS = 8;
+/** Calls beyond this in one step are answered with an error and not run. */
+export const MAX_TOOL_CALLS_PER_STEP = 16;
 export const MAX_TOOL_RESULT_CHARS = 32000;
 const ERROR_BODY_CHARS = 300;
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -139,6 +141,17 @@ async function runTool({ name, args, byName, executeTool, log }) {
   }
 }
 
+/**
+ * The answer for a call past the per-step limit. It is not run, but it still gets a response, because both
+ * providers need one for every call the model made.
+ */
+function refuseCall({ name, byName, log }) {
+  const error = `Too many tool calls in one step (the limit is ${MAX_TOOL_CALLS_PER_STEP}). This call was not run.`;
+  const tool = byName.get(name);
+  if (tool) log?.({ kind: "tool_error", name, tool, error });
+  return { value: { error }, ok: false };
+}
+
 /* ---------------- Gemini ---------------- */
 
 function geminiUsage(meta) {
@@ -188,10 +201,12 @@ async function chatGemini({ provider, message, history, declared, byName, execut
 
     contents.push({ role: "model", parts }); // keep the model turn untouched (thought signatures)
     const responses = [];
-    for (const part of calls) {
+    for (const [index, part] of calls.entries()) {
       throwIfCancelled(signal);
       const { name, args, id } = part.functionCall;
-      const run = await runTool({ name, args: args ?? {}, byName, executeTool, log });
+      const run = index >= MAX_TOOL_CALLS_PER_STEP
+        ? refuseCall({ name, byName, log })
+        : await runTool({ name, args: args ?? {}, byName, executeTool, log });
       const response = run.ok ? { result: run.value } : run.value;
       responses.push({ functionResponse: { ...(id ? { id } : {}), name, response } });
     }
@@ -261,12 +276,13 @@ async function chatOpenAI({ provider, message, history, declared, byName, execut
     if (step === MAX_TOOL_STEPS) break;
 
     messages.push({ role: "assistant", content: reply.content ?? null, tool_calls: calls });
-    for (const call of calls) {
+    for (const [index, call] of calls.entries()) {
       throwIfCancelled(signal);
       const name = call.function?.name;
       const parsed = parseArguments(call.function?.arguments);
       let content;
-      if (parsed.error) content = JSON.stringify({ error: parsed.error });
+      if (index >= MAX_TOOL_CALLS_PER_STEP) content = JSON.stringify(refuseCall({ name, byName, log }).value);
+      else if (parsed.error) content = JSON.stringify({ error: parsed.error });
       else {
         const run = await runTool({ name, args: parsed.args, byName, executeTool, log });
         content = run.ok ? run.text : JSON.stringify(run.value);

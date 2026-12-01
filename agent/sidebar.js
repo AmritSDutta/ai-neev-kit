@@ -11,6 +11,8 @@ import { resetMathToolBudget } from "../shared/math/index.js";
 import { createAgentStore } from "./store.js";
 import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
+import { createPageBudget } from "./budget.js";
+import { nextRescanDelay } from "./rescan.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
@@ -170,6 +172,18 @@ async function main() {
     refreshTimer = setTimeout(refreshTools, delayMs);
   }
 
+  // A page can announce tool changes as often as it likes, so those refreshes start at most every 1,500 ms.
+  // The user's own actions (a tab switch, a setting) call scheduleRefresh and are never held back.
+  let lastChangeRefresh;
+  function scheduleChangeRefresh() {
+    clearTimeout(refreshTimer);
+    const delay = nextRescanDelay({ now: Date.now(), lastRun: lastChangeRefresh, debounceMs: 250 });
+    refreshTimer = setTimeout(() => {
+      lastChangeRefresh = Date.now();
+      refreshTools();
+    }, delay);
+  }
+
   /* ---------- a chat turn ---------- */
 
   async function runTurn(text) {
@@ -206,9 +220,12 @@ async function main() {
       requestApproval: approval.request,
     });
     // builtin_read_page: the same extraction the reader uses, in the top frame of the tab this turn started in.
+    // One budget per turn: 10 page reads and 20 page-tool calls.
+    const budget = createPageBudget();
     const runRead = async (args) => {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       if (isPaused()) throw new Error(PAGE_READ_PAUSED_ERROR);
+      budget.useRead();
       const [injection] = await chrome.scripting.executeScript({
         target: { tabId: turnTab, frameIds: [0] },
         func: extractPage,
@@ -219,6 +236,7 @@ async function main() {
     const runPage = async (tool, args) => {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       if (isPaused()) throw new Error(PAUSED_TOOL_ERROR);
+      budget.useTool();
       return guard.guardedExecute(tool, args);
     };
 
@@ -324,7 +342,7 @@ async function main() {
     if (tabId === session.tabId && (info.status === "complete" || info.url)) scheduleRefresh(400);
   });
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id === session.tabId) scheduleRefresh();
+    if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id === session.tabId) scheduleChangeRefresh();
     return false;
   });
 

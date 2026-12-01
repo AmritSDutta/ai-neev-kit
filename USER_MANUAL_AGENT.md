@@ -195,6 +195,7 @@ Good to know:
 - If several changes are needed, they come one at a time.
 - Switching tabs closes the bar and denies anything waiting.
 - **Always allow** is never saved. It ends when you switch tabs or close the panel.
+- Some frames (for example a sandboxed frame) have no site name, and the bar shows the origin as `null`. For those, **Always allow** is not offered, because it would cover every such frame. Each call asks.
 - Tools marked **read-only** run without asking. A website decides that label itself. A dishonest site could mislabel a tool, so be careful on sites you do not trust.
 
 ### Fetching a web address
@@ -309,6 +310,9 @@ For each message you send:
 | Assistant steps (model calls) | 8. After that the reply ends with `[Stopped after 8 tool steps.]` |
 | Web searches or fetches | 10, and about 60,000 characters of results |
 | Decision model calls | 10 |
+| Page reads | 10 |
+| Page tool calls | 20 |
+| Tool calls the model asks for at once | 16. The rest are answered with an error and not run |
 | Time to answer an approval | 60 seconds |
 | Conversation memory | Last 15 exchanges on this tab |
 

@@ -47,7 +47,8 @@ export async function fetchText(url, init, timeoutMs, signal) {
   });
   deadline.catch(() => {});
   try {
-    const response = await Promise.race([fetch(url, { ...init, signal: controller.signal }), deadline]);
+    // Redirects are refused after `init`, so no caller can turn them back on: a key header must never reach another host.
+    const response = await Promise.race([fetch(url, { ...init, redirect: "error", signal: controller.signal }), deadline]);
     let text = "";
     try {
       text = await Promise.race([response.text(), deadline]);
