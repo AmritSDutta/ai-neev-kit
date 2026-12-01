@@ -109,24 +109,51 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
     return out;
   }
 
-  async function loadSettings() {
+  /** Decrypts one stored secret and says whether that worked. A vault without `tryDecryptString` is trusted. */
+  async function unlock(stored) {
+    if (typeof encryption.tryDecryptString === "function") return encryption.tryDecryptString(stored);
+    return { ok: true, value: await encryption.decryptString(stored) };
+  }
+
+  /**
+   * Like `loadSettings`, with what could not be unlocked: `unreadable` lists the keys that hold a stored value this
+   * vault cannot decrypt, and `unavailable` is true when the vault has no stored key at all. Such a key reads as empty,
+   * and the settings page uses this to say so instead of showing it as never entered.
+   */
+  async function loadSettingsWithStatus() {
     const raw = await area().get(knownKeys);
     const merged = sanitize(raw);
+    const unreadable = [];
+    let unavailable = false;
     for (const key of knownKeys) {
-      if (sensitive.has(key)) merged[key] = await encryption.decryptString(merged[key]);
+      if (!sensitive.has(key)) continue;
+      const result = await unlock(merged[key]);
+      merged[key] = result.value;
+      if (!result.ok) {
+        unreadable.push(key);
+        if (result.unavailable) unavailable = true;
+      }
     }
-    return merged;
+    return { settings: merged, unreadable, unavailable };
+  }
+
+  async function loadSettings() {
+    return (await loadSettingsWithStatus()).settings;
   }
 
   /** Saves a partial update. Unknown keys are dropped. Resolves to the full decrypted settings. */
   async function saveSettings(partial = {}) {
     const toWrite = {};
+    // A key that is stored but cannot be unlocked shows as empty in the form. Saving that empty value would erase
+    // it for good, so an empty value never replaces one that could not be read. Typing a new key does.
+    const stored = await area().get(SENSITIVE_KEYS.filter((key) => key in partial && partial[key] === ""));
     for (const key of knownKeys) {
       if (!(key in partial)) continue;
       const fallback = allDefaults[key];
       const value = partial[key];
       if (typeof value !== typeof fallback) continue;
       if (ALLOWED[key] && !ALLOWED[key].includes(value)) continue;
+      if (sensitive.has(key) && value === "" && stored[key] && !(await unlock(stored[key])).ok) continue;
       toWrite[key] = sensitive.has(key) ? await encryption.encryptString(value) : value;
     }
     if (Object.keys(toWrite).length) await area().set(toWrite);
@@ -155,5 +182,5 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
     return () => source.removeListener(listener);
   }
 
-  return { loadSettings, saveSettings, providerReady, onChanged };
+  return { loadSettings, loadSettingsWithStatus, saveSettings, providerReady, onChanged };
 }

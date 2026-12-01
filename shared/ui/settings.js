@@ -293,6 +293,33 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   decActions.append(decTest);
   dec.append(decActions);
 
+  // --- Keys that could not be unlocked ---
+  // A stored key that cannot be decrypted reads as empty. Without this note it would look as if it was never entered.
+  const KEY_NAMES = {
+    geminiApiKey: "Gemini", openaiApiKey: "OpenAI", customApiKey: "OpenAI-compatible",
+    tavilyApiKey: "Tavily", firecrawlApiKey: "Firecrawl", tinyfishApiKey: "TinyFish", jevApiKey: "Jev",
+  };
+  const unlockNotice = el(doc, "p", "unlock-notice");
+  unlockNotice.setAttribute("role", "alert");
+  unlockNotice.hidden = true;
+
+  function showUnlockNotice({ unreadable = [], unavailable = false } = {}) {
+    if (unavailable) {
+      unlockNotice.textContent = "Secure key storage is not available in this browser profile, so keys cannot be saved.";
+    } else if (unreadable.length) {
+      const names = unreadable.map((key) => KEY_NAMES[key] || key).join(", ");
+      unlockNotice.textContent = `Your saved key could not be unlocked. Please enter it again: ${names}.`;
+    } else {
+      unlockNotice.textContent = "";
+    }
+    unlockNotice.hidden = !unlockNotice.textContent;
+  }
+
+  async function loadWithStatus() {
+    if (typeof store.loadSettingsWithStatus === "function") return store.loadSettingsWithStatus();
+    return { settings: await store.loadSettings(), unreadable: [], unavailable: false };
+  }
+
   // --- Save and tests ---
   const results = el(doc, "ul", "test-results");
   results.setAttribute("role", "status");
@@ -348,7 +375,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   showTab(0);
   const sections = el(doc, "div", "settings-tabbed");
   sections.append(tabList, llm, web, dec);
-  root.append(sections, actions, status, results);
+  root.append(unlockNotice, sections, actions, status, results);
 
   // The page uses the saved theme. It is chosen in the side panel, and changes made there show here at once.
   const unsubscribe = typeof store.onChanged === "function"
@@ -490,6 +517,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       fillForm(saved);
       applyTheme(doc, saved.theme);
       setStatus("Saved.");
+      showUnlockNotice(await loadWithStatus()); // a key typed in again is no longer unreadable
       config.onSaved?.(saved);
       return saved;
     } catch (err) {
@@ -557,7 +585,8 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   }
 
   async function reload() {
-    const settings = await store.loadSettings();
+    const { settings, unreadable, unavailable } = await loadWithStatus();
+    showUnlockNotice({ unreadable, unavailable });
     for (const toggle of toggles) {
       if (settings[toggle.key] === undefined && toggle.default !== undefined) settings[toggle.key] = toggle.default;
     }

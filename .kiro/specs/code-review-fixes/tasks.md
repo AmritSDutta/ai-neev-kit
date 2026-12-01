@@ -21,11 +21,11 @@ Tests are `node --test` example tests with fakes. No new dependency. Each task s
   - [x] 4.2 Add `agent/rescan.js` and use it in `agent/background.js` and `agent/sidebar.js`. _Requirements: 2.5, 3.4_
   - [x] 4.3 Add `agent/storage-access.js` and call it on each service-worker start. _Requirement: 2.6_
 
-- [ ] 5. Vault hardening (R7)
-  - [ ] 5.1 Write failing tests: undecryptable value gives `{ ok: false }` and the unreadable list names the key; a value saved by the old code still decrypts; `requirePersistentKey` refuses to encrypt without IndexedDB; two concurrent key creations on a fake IndexedDB end with one key. _Requirements: 1.7, 1.8, 1.9, 2.7, 2.8, 2.9, 3.5_
-  - [ ] 5.2 `tryDecryptString`, `loadSettingsWithStatus`, and the unlock notice in `shared/ui/settings.js`. _Requirement: 2.7_
-  - [ ] 5.3 `requirePersistentKey` in `createVault`, set by both extension stores, with the message on Save. Adjust the tests that build the real stores. _Requirement: 2.8_
-  - [ ] 5.4 One-transaction master key creation in `loadFromIndexedDb`. _Requirement: 2.9_
+- [x] 5. Vault hardening (R7)
+  - [x] 5.1 Write failing tests: undecryptable value gives `{ ok: false }` and the unreadable list names the key; a value saved by the old code still decrypts; `requirePersistentKey` refuses to encrypt without IndexedDB; two concurrent key creations on a fake IndexedDB end with one key. _Requirements: 1.7, 1.8, 1.9, 2.7, 2.8, 2.9, 3.5_
+  - [x] 5.2 `tryDecryptString`, `loadSettingsWithStatus`, and the unlock notice in `shared/ui/settings.js`. _Requirement: 2.7_
+  - [x] 5.3 `requirePersistentKey` in `createVault`, set by both extension stores, with the message on Save. Adjust the tests that build the real stores. _Requirement: 2.8_
+  - [x] 5.4 One-transaction master key creation in `loadFromIndexedDb`. _Requirement: 2.9_
 
 - [x] 6. Clearer "no WebMCP" message (R9)
   - [x] 6.1 Write a test that the message mentions Chrome 146 and the flag; update `NO_MODEL_CONTEXT`, `docs/troubleshooting.mdx`, and the agent manual. Keep `minimum_chrome_version` at 116 and record why in `docs/DECISIONS.md`. _Requirements: 1.10, 2.10, 3.6_
