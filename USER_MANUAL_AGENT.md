@@ -136,6 +136,7 @@ Type in the box at the bottom of the panel.
 - **Enter** sends. **Shift+Enter** starts a new line.
 - While WebMCP Explorer works, Send is disabled and a thinking indicator shows. Wait for the reply before sending again.
 - Each tool WebMCP Explorer uses appears as a card. Click it to see what was sent and what came back.
+- Replies are shown as formatted text. Headings, bold and italic, lists, code, tables, and links look as the writer meant, instead of showing symbols such as `#` and `**`. Only web links (`http`, `https`) and email links are clickable, and they open in a new tab. Images are not loaded: you see their description instead. If a reply cannot be formatted, you see its original text.
 - Each reply ends with a small line showing who answered and what it cost, for example `✨  gemini-3.8-f…  1,234 tokens (1,000 in / 234 out)`. The icon is the provider: ✨ Gemini, ⚡ OpenAI, 🤖 OpenAI-compatible. Long model names are cut short. Hover over the icon or the model to see both in full. A green `♻️ … cached` pill appears when the provider reused part of the conversation, which is usually cheaper.
 - Hover over a reply to see a star (☆) at the right end of that line. Click it to highlight an important reply (★). Click again to remove the highlight. Highlights are not saved: they disappear when the conversation is cleared.
 
