@@ -1,9 +1,9 @@
 # Tasks
 
-- [ ] 1. Re-read `shared/llm/providers.js` (`chatOpenAI`, `postJson`, the error shape thrown) and `shared/decision/openai.js` to confirm every claim in `design.md` against the current code; note any drift before changing anything.
-- [ ] 2. Write the bug-reproduction test (design.md test 1) against **unfixed** code; confirm it fails the way the reported error describes.
-- [ ] 3. Write the preservation tests (design.md tests 3, 4, 9) against unfixed code; confirm they pass (today's behavior is already correct for these cases).
-- [ ] 4. Implement `buildOpenAiBody`'s `reasoning_effort: "none"` addition for `provider.id === "openai"` with declared tools (P1). Re-run tests 1–4.
-- [ ] 5. Implement the one-time 400/reasoning_effort retry (P2) wrapping the existing `postJson` call. Write and pass tests 5, 6, 7, 8.
-- [ ] 6. Run the full suite (`npm test`), confirm no unrelated assertion about the OpenAI request body changed, and check `docs/DECISIONS.md` / `docs/troubleshooting.mdx` for anything that should mention this (short note: OpenAI 400 about reasoning_effort is now handled automatically for the default model; still possible on a `custom` endpoint that rejects it, which is unaffected by this fix).
-- [ ] 7. Open the PR.
+- [x] 1. Re-read `shared/llm/providers.js` (`chatOpenAI`, `postJson`, the error shape thrown) and `shared/decision/openai.js`. **Drift found:** `postJson` (used by `chatOpenAI`) does not attach `.status` to its thrown error; only `requestJson` in `shared/web/http.js` (used by `shared/decision/openai.js`) does. The retry in task 5 therefore matches on the error message text, not `.status`/`.param`. `design.md`'s sketch assumed `.status` might exist; it does not for this call site.
+- [x] 2. Wrote the bug-reproduction test (`tests/openai-reasoning-effort.test.mjs`) against **unfixed** code; confirmed it reproduced the reported 400 exactly, with the sent body missing `reasoning_effort`. (Rewritten after the fix landed, to instead confirm the reported scenario — one request, no 400 — per task 4's note.)
+- [x] 3. Wrote the preservation tests (no declared tools; `provider.id === "custom"`; the existing 429 retry) against unfixed code; confirmed they passed already.
+- [x] 4. Implemented `postOpenAiChat` (wraps the existing `postJson` call) adding `reasoning_effort: "none"` for `provider.id === "openai"` with declared tools (P1). Re-ran the P1 tests.
+- [x] 5. Implemented the one-time 400/reasoning_effort retry (P2) inside `postOpenAiChat`, matching on `/reasoning_effort/i.test(err.message)` (see task 1's note on why not `.status`). Wrote and passed the P2 and composition tests (9 pass across P1/P2/composition).
+- [x] 6. Ran the full suite (`npm test`: 727/729, the 2 failures are the pre-existing sandbox-only ones needing `esbuild`/`dist/`). `tests/providers.test.mjs` (38/38), `tests/decision-adapters.test.mjs` (30/30, confirming `shared/decision/openai.js` untouched), and `tests/tool-check.test.mjs` (25/25, confirming **Check tools** needed no change) all pass unmodified. Added a row to `docs/troubleshooting.mdx` and an entry to `docs/DECISIONS.md`.
+- [x] 7. Committed to `bugfix-openai-reasoning-effort-tools` (rebased onto `main` after PR #43 merged). Opening the PR next.

@@ -61,6 +61,7 @@ Source: the code under `shared/`, `agent/`, `reader/`, `scripts/`, `server.js`, 
 | Errors show `[redacted]` | The provider echoed your key in its error body | Expected. The key is replaced before the error is shown. |
 | `429` or `503` errors | The provider is rate limiting or overloaded | The call retries once after 1,000 ms. Wait and try again. |
 | A custom endpoint fails with `request failed` although the address opens in a browser | The server answers with a redirect (for example `/v1` to `/v1/`, or `http` to `https`). Model requests refuse redirects, so the key and prompt are never sent to another address | Use the final address, the one the redirect leads to, as the base URL. |
+| `OpenAI 400 ... reasoning_effort ...` from a custom (OpenAI-compatible) endpoint | Some servers apply a default `reasoning_effort` that rejects function tools, the way OpenAI's own `gpt-6-luna` did (now handled automatically for `api.openai.com`; see `docs/DECISIONS.md`). This is not sent on a custom endpoint, since whether it accepts the field is unverified | Point the endpoint at a route or model that accepts function tools with its default settings, or ask its operator how to disable that default. |
 
 ## Tools that do not appear
 

@@ -240,6 +240,32 @@ function parseArguments(raw) {
   }
 }
 
+/**
+ * OpenAI (not an OpenAI-compatible endpoint) answers function tools on `/chat/completions` by its own default
+ * reasoning effort, which is incompatible with tools for some models (reported: `gpt-6-luna`). Sending
+ * `reasoning_effort: "none"` avoids that for the real endpoint. Custom endpoints are left alone: whether they
+ * accept the field at all is unverified, and this codebase does not guess at a compatible server's behavior.
+ */
+async function postOpenAiChat({ provider, body, signal }) {
+  const withEffort = declaresTools(body) && provider.id === "openai" ? { ...body, reasoning_effort: "none" } : body;
+  try {
+    return await postJson({
+      label: provider.label, url: `${provider.baseUrl}/chat/completions`, headers: { Authorization: `Bearer ${provider.apiKey}` }, body: withEffort, secrets: [provider.apiKey], signal,
+    });
+  } catch (err) {
+    // Some model families reject "none" specifically, with the same complaint. One retry, with the field gone.
+    if (withEffort === body || !/reasoning_effort/i.test(String(err?.message))) throw err;
+    const { reasoning_effort: _unused, ...withoutEffort } = withEffort;
+    return postJson({
+      label: provider.label, url: `${provider.baseUrl}/chat/completions`, headers: { Authorization: `Bearer ${provider.apiKey}` }, body: withoutEffort, secrets: [provider.apiKey], signal,
+    });
+  }
+}
+
+function declaresTools(body) {
+  return Array.isArray(body.tools) && body.tools.length > 0;
+}
+
 async function chatOpenAI({ provider, message, history, declared, byName, executeTool, log, systemInstruction, nameOf, signal }) {
   const messages = [];
   if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
@@ -257,14 +283,7 @@ async function chatOpenAI({ provider, message, history, declared, byName, execut
     throwIfCancelled(signal);
     const body = { model: provider.model, messages };
     if (declared.length) body.tools = toOpenAITools(declared, { nameOf });
-    const data = await postJson({
-      label: provider.label,
-      url: `${provider.baseUrl}/chat/completions`,
-      headers: { Authorization: `Bearer ${provider.apiKey}` },
-      body,
-      secrets: [provider.apiKey],
-      signal,
-    });
+    const data = await postOpenAiChat({ provider, body, signal });
     addUsage(usage, openaiUsage(data.usage));
     if (typeof data.model === "string" && data.model) answeredBy = data.model;
 
