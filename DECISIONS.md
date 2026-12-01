@@ -326,3 +326,11 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
 - **Saved values.** A `decisionGeminiModel` saved earlier is kept and still shown in the select, so nobody's setting is rewritten.
 - **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
+
+## OpenAI decision model uses the Decisions API for yes/no
+
+- **Bug.** The OpenAI decision adapter called `POST <base>/chat/completions` with a JSON-schema prompt. OpenAI has a dedicated Decisions API, `POST /v1/decisions`, which takes `{ model, input, questions }` and returns typed answers ([reference](https://developers.openai.com/api/reference/resources/decisions/methods/create)). The model ID was right and the endpoint was wrong.
+- **Fix.** `yes_no` questions send one `predicate` question to `<openaiBaseUrl>/decisions` and read `answers[0].probability`. `value` is `probability >= 0.5`, the same cut-off as Jev. A `refusal` answer or an out-of-range probability is an error.
+- **Fallback.** HTTP 404 or 405 from `/decisions` means the host has no such route, so the question is retried once on chat completions. Other errors, including 400 for an unsupported model, are not hidden.
+- **Not moved yet.** `choice` and `score` still use chat completions. I confirmed the request and the predicate answer from a sample and a documentation snippet, but could not read the response fields for choice and score (the OpenAI pages returned 403 here). Moving them needs a sample response for each.
+- **Not verified live.** Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.

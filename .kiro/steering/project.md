@@ -79,7 +79,8 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 
 ## Endpoints
 - Gemini: `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, key in the `x-goog-api-key` header only.
-- OpenAI-compatible: `POST <baseUrl>/chat/completions`, `Authorization: Bearer <key>`.
+- OpenAI-compatible chat: `POST <baseUrl>/chat/completions`, `Authorization: Bearer <key>`.
+- OpenAI decision model, `yes_no`: `POST <openaiBaseUrl>/decisions` (OpenAI Decisions API, body `{ model, input, questions: [{ type: "predicate", name, instructions }] }`, answer `answers[0].probability`). Falls back to chat completions on 404 or 405. `choice` and `score` still use chat completions.
 - Tavily: `POST https://api.tavily.com/search`, Bearer header when a key is set. With an empty key, the header `X-Tavily-Access-Mode: keyless` instead and no `Authorization`. Never both.
 - Firecrawl: `POST https://api.firecrawl.dev/v2/search` and `POST https://api.firecrawl.dev/v2/scrape`, Bearer header.
 - TinyFish search: `GET https://api.search.tinyfish.ai?query=...&domain_type=...`, `X-API-Key` header.

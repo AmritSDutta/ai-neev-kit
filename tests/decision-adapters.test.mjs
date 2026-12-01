@@ -172,30 +172,83 @@ test("OpenAI strict schemas list every property as required", () => {
 });
 
 test("OpenAI: HTTP 400 on json_schema retries once with json_object and a JSON-only instruction", async () => {
-  mock.queue.push(reply("json_schema not supported", { status: 400, statusText: "Bad Request" }), openaiAnswer({ value: false, confidence: 0.4 }));
-  const out = await decideWithOpenAI({ settings, state: "s", question: yesNo });
+  mock.queue.push(reply("json_schema not supported", { status: 400, statusText: "Bad Request" }), openaiAnswer({ value: 2, confidence: 0.4 }));
+  const out = await decideWithOpenAI({ settings, state: "s", question: score });
   assert.equal(mock.calls.length, 2);
   assert.deepEqual(mock.calls[1].body.response_format, { type: "json_object" });
   assert.match(mock.calls[1].body.messages[0].content, /single JSON object/);
-  assert.deepEqual(out, { model: "gpt-6-luna", value: false, confidence: 0.4 });
+  assert.deepEqual(out, { model: "gpt-6-luna", value: 2, confidence: 0.4, legend: { 1: "low", 2: "medium", 3: "high" } });
+});
+
+const predicate = (probability, extra = {}) => reply({ model: "gpt-6-luna", answers: [{ type: "predicate", name: "decision", probability, ...extra }], usage: {} });
+
+test("OpenAI yes_no uses the Decisions API: POST <base>/decisions with a predicate question", async () => {
+  mock.queue.push(predicate(0.95));
+  const out = await decideWithOpenAI({ settings, state: "The package arrived with a broken screen.", question: yesNo });
+  const [c] = mock.calls;
+  assert.equal(mock.calls.length, 1);
+  assert.equal(c.url, "https://api.openai.com/v1/decisions");
+  assert.equal(c.init.method, "POST");
+  assert.equal(c.init.headers.Authorization, "Bearer O-KEY");
+  assert.deepEqual(c.body, { model: "gpt-6-luna", input: "The package arrived with a broken screen.", questions: [{ type: "predicate", name: "decision", instructions: "Is it safe?" }] });
+  assert.deepEqual(out, { model: "gpt-6-luna", value: true });
+});
+
+test("OpenAI Decisions predicate: 0.5 is the cut-off, a missing question gets a default instruction", async () => {
+  mock.queue.push(predicate(0.49), predicate(0.5));
+  assert.equal((await decideWithOpenAI({ settings, state: "s", question: yesNo })).value, false);
+  const bare = validateQuestion({ type: "yes_no" });
+  assert.equal((await decideWithOpenAI({ settings, state: "s", question: bare })).value, true);
+  assert.match(mock.calls[1].body.questions[0].instructions, /condition described in the input/);
+});
+
+test("OpenAI Decisions predicate: refusals and malformed answers are errors", async () => {
+  mock.queue.push(reply({ answers: [{ type: "refusal", name: "decision" }] }));
+  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /refused/);
+  for (const bad of [{ answers: [] }, { answers: [{ type: "predicate", probability: 2 }] }, { answers: [{ type: "predicate", probability: "0.9" }] }, {}]) {
+    mock.queue.push(reply(bad));
+    await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /no predicate probability/);
+  }
+});
+
+test("OpenAI yes_no falls back to chat completions when the host has no /decisions route (404 or 405)", async () => {
+  for (const status of [404, 405]) {
+    mock.calls.length = 0;
+    mock.queue.push(reply("nope", { status, statusText: "Not Found" }), openaiAnswer({ value: true, confidence: 0.8 }));
+    const out = await decideWithOpenAI({ settings: { ...settings, openaiBaseUrl: "https://llm.example.com/v1" }, state: "s", question: yesNo });
+    assert.deepEqual(mock.calls.map((c) => c.url), ["https://llm.example.com/v1/decisions", "https://llm.example.com/v1/chat/completions"]);
+    assert.deepEqual(out, { model: "gpt-6-luna", value: true, confidence: 0.8 });
+  }
+});
+
+test("OpenAI Decisions: other HTTP errors (for example 400 unsupported model) are shown, not hidden by a fallback", async () => {
+  mock.queue.push(reply("model not supported", { status: 400, statusText: "Bad Request" }));
+  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /^Error: OpenAI 400 Bad Request: model not supported$/);
+  assert.equal(mock.calls.length, 1);
+});
+
+test("OpenAI choice and score still use chat completions", async () => {
+  mock.queue.push(openaiAnswer({ value: 2, confidence: 0.5 }));
+  await decideWithOpenAI({ settings, state: "s", question: score });
+  assert.equal(mock.calls[0].url, "https://api.openai.com/v1/chat/completions");
 });
 
 test("OpenAI: other errors do not trigger the fallback; a failing fallback surfaces its error", async () => {
   mock.queue.push(reply("no", { status: 401, statusText: "Unauthorized" }));
-  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /^Error: OpenAI 401 Unauthorized: no$/);
+  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: score }), /^Error: OpenAI 401 Unauthorized: no$/);
   assert.equal(mock.calls.length, 1);
   mock.calls.length = 0;
   mock.queue.push(reply("a", { status: 400, statusText: "Bad Request" }), reply("b", { status: 400, statusText: "Bad Request" }));
-  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /OpenAI 400 Bad Request: b/);
+  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: score }), /OpenAI 400 Bad Request: b/);
   assert.equal(mock.calls.length, 2);
 });
 
 test("OpenAI refuses an insecure base URL before any request, and uses a loopback http URL", async () => {
   await assert.rejects(decideWithOpenAI({ settings: { ...settings, openaiBaseUrl: "http://example.com/v1" }, state: "s", question: yesNo }), /https/);
   assert.equal(mock.calls.length, 0);
-  mock.queue.push(openaiAnswer({ value: true, confidence: 1 }));
+  mock.queue.push(predicate(0.9));
   await decideWithOpenAI({ settings: { ...settings, openaiBaseUrl: "http://localhost:1234/v1/" }, state: "s", question: yesNo });
-  assert.equal(mock.calls[0].url, "http://localhost:1234/v1/chat/completions");
+  assert.equal(mock.calls[0].url, "http://localhost:1234/v1/decisions");
 });
 
 /* ---- shared behavior ---- */
@@ -221,7 +274,7 @@ test("all three adapters retry once on 429 and abort on timeout", async () => {
   const ok = [
     [decideWithJev, reply({ answers: { decision: { noul: 1 } } })],
     [decideWithGemini, geminiAnswer({ value: true, confidence: 1 })],
-    [decideWithOpenAI, openaiAnswer({ value: true, confidence: 1 })],
+    [decideWithOpenAI, predicate(1)],
   ];
   for (const [fn, good] of ok) {
     mock.calls.length = 0;

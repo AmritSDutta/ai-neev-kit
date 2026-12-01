@@ -14,6 +14,7 @@ const score = { type: "score", tiers: ["low", "mid", "high"] };
 
 const jev = (decision) => reply({ answers: { decision } });
 const gemini = (obj) => reply({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] });
+const openaiPredicate = (probability) => reply({ answers: [{ type: "predicate", name: "decision", probability }] });
 const openai = (obj) => reply({ choices: [{ message: { content: JSON.stringify(obj) } }] });
 
 test("DECISION_PROVIDERS", () => {
@@ -45,7 +46,7 @@ test("only the selected provider is called, and switching stops calls to the old
   await decide({ settings: { ...base, decisionProvider: "jev" }, state: "s", question: yesNo });
   mock.queue.push(gemini({ value: true, confidence: 1 }));
   await decide({ settings: { ...base, decisionProvider: "gemini" }, state: "s", question: yesNo });
-  mock.queue.push(openai({ value: true, confidence: 1 }));
+  mock.queue.push(openaiPredicate(0.9));
   await decide({ settings: { ...base, decisionProvider: "openai" }, state: "s", question: yesNo });
   mock.queue.push(jev({ noul: 0.9 }));
   await decide({ settings: { ...base, decisionProvider: "jev" }, state: "s", question: yesNo });
@@ -58,7 +59,7 @@ test("yes_no normalization is the same shape for all three providers", async () 
   const runs = [
     ["jev", jev({ noul: 0.7 })],
     ["gemini", gemini({ value: true, confidence: 0.7 })],
-    ["openai", openai({ value: true, confidence: 0.7 })],
+    ["openai", openaiPredicate(0.7)],
   ];
   for (const [provider, response] of runs) {
     mock.queue.push(response);
