@@ -21,7 +21,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("manifest has the plan's permissions, no content scripts, no webNavigation, and no <all_urls>", () => {
   const m = JSON.parse(read("reader/manifest.json"));
   assert.equal(m.manifest_version, 3);
-  assert.equal(m.name, "ai-neev-kit reader");
+  assert.equal(m.name, "Site Reader Assistant");
   assert.equal(m.version, "1.0.0");
   assert.equal(m.minimum_chrome_version, "116");
   assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage", "activeTab"]);
@@ -96,7 +96,7 @@ test("the header status line shows the tab origin, or unknown without one", () =
   assert.equal(originLine({ url: "not a url" }), "Tab origin unknown.");
   assert.equal(originLine({}), "Tab origin unknown.");
   assert.equal(originLine(null), "Tab origin unknown.");
-  assert.match(read("reader/sidebar.html"), /<h1>Reader<\/h1>\s*<p id="status" class="muted" role="status"><\/p>/);
+  assert.match(read("reader/sidebar.html"), /<h1>Site Reader Assistant<\/h1>\s*<p id="status" class="muted" role="status"><\/p>/);
   assert.match(read("reader/sidebar.js"), /statusLine\.textContent = originLine\(snapshot\)/);
 });
 

@@ -48,7 +48,7 @@ test("siteLabel names the site: host for web pages, 'a local file' for file:, el
 
 test("banner text is one line naming the app and the site, and what access means", () => {
   assert.equal(accessBannerText({ app: "reader", url: "https://example.com/x" }),
-    "👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.");
+    "👁 Site Reader Assistant can see this tab (example.com). Its text is sent to your AI provider each time you ask.");
   assert.equal(accessBannerText({ app: "agent", url: "https://shop.example" }),
     "👁 WebMCP Explorer can see this tab (shop.example). It can read this page and use its tools, with your approval for changes.");
 });
