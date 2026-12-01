@@ -7,13 +7,13 @@ description: Every control, status message, and per-tab behavior in the agent si
 
 Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/tool-list.js`, `shared/ui/approval.js`, `shared/ui/turn.js`, `agent/tab-session.js`, and `shared/ui/options-tab.js`.
 
-Click the agent's toolbar icon to open the panel. It stays open as you browse and follows the active tab.
+Click the WebMCP Explorer toolbar icon to open the panel. (WebMCP Explorer is the agent extension's name.) It stays open as you browse and follows the active tab.
 
 ## Layout
 
 | Area | Contents |
 | --- | --- |
-| Header | The title, a status line, a **Refresh tools** button, and three compact controls in the top right corner: **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
+| Header | The title `WebMCP Explorer`, a status line, and four compact controls in the top right corner: **↻** Refresh tools, **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
 | Paused notice | Under the header, only while this tab is paused. See [Pause this tab](#pause-this-tab). |
 | Tools | A collapsible list headed `Page tools (N)` |
 | Chat | Your messages, replies, tool cards, and a text box |
@@ -29,12 +29,12 @@ The **🎨** theme selector in the top right corner of the header lists the six 
 
 While the tab is paused:
 
-- The agent does not scan the page for tools. The tools list reads `Paused. Resume to see this page's tools.`
+- The agent does not read the page (`builtin_read_page` is not offered and refuses if called) and does not scan it for tools. The tools list reads `Paused. Resume to see this page's tools.`
 - No page tool is offered to the model, and any page tool call is refused with `This tab is paused. Resume it to use page tools.`, manual **Execute** included.
 - The toolbar badge shows `⏸` for that tab.
 - Web search and the decision model still work. Every fetch of a web address asks first, including the page's own site.
 - The banner on the page is removed.
-- Under the header: `⏸ Paused: the Agent can't see this tab. Earlier messages may still contain page content.` with a **Clear chat** button.
+- Under the header: `⏸ Paused: WebMCP Explorer can't see this tab. Earlier messages may still contain page content.` with a **Clear chat** button.
 
 Pressing ⏸ also stops a reply being written and denies any open approval, so nothing more happens on the page after the click.
 
@@ -49,7 +49,7 @@ Pause works going forward only. Earlier replies stay in the conversation; use **
 
 ## The banner on the page
 
-While the panel works with a tab, it draws a one-line bar across the top of that **web page**, for example `👁 The Agent can see this tab (example.com). It can list this page's tools and, with your approval, use them to change the page.` It shows while the agent can see the tab: when the page answers the agent's scan, even with no tools. It goes on a tab switch, when no frame answers, or when the scan fails.
+While the panel works with a tab, it draws a one-line bar across the top of that **web page**, for example `👁 WebMCP Explorer can see this tab (example.com). It can read this page and use its tools, with your approval for changes.` It shows while the agent can see the tab: when the page answers the agent's scan, even with no tools. It goes on a tab switch, when no frame answers, or when the scan fails.
 
 - **Colors.** It uses your theme: the panel's surface color for the background, its text color, and its warning color for the edges. Changing the theme recolors it within a few seconds.
 - **It does not touch the page.** The bar is in its own closed shadow root fixed over the top of the page, so page styles cannot restyle it and the page's own content is not changed. It ignores the mouse, so clicks on that strip reach the page. It covers about 24 pixels of the top of the page.
@@ -91,7 +91,7 @@ The panel explains why instead of showing a blank space.
 | Message | Meaning |
 | --- | --- |
 | `This page has not registered any tools.` | The page loaded, but registered none. |
-| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Try **Refresh tools** after the page loads. |
+| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Try **↻** (Refresh tools) after the page loads. |
 | `N tools from cross-origin frames are hidden. Turn them on in Settings.` | Frames from other origins offered tools, and the toggle is off. |
 
 ## The chat
@@ -137,7 +137,7 @@ The history sent to the model holds at most 30 entries, which is 15 exchanges. O
 - The current tab finishes loading or changes URL.
 - The page announces that its tools changed.
 - You change settings.
-- You press **Refresh tools**.
+- You press **↻** (Refresh tools).
 
 ## Next
 

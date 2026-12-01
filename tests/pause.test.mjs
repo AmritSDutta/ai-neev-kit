@@ -166,7 +166,7 @@ test("agent: a paused tab is not scanned, offers no page tools, and refuses page
   assert.ok(refresh.indexOf("isPaused()") < refresh.indexOf("listFrameTools("), "the pause check comes before the scan");
   assert.match(refresh, /session\.setTools\(\[\]\);\s*session\.setTopHost\(null\);\s*showTools\(\{ tools: \[\], hidden: 0, notice: PAUSED_TOOLS_NOTICE \}\)/);
   assert.match(src, /const PAUSED_TOOLS_NOTICE = "Paused\. Resume to see this page's tools\.";/);
-  assert.match(src, /buildToolsWithReport\(\{ pageTools: isPaused\(\) \? \[\] : session\.tools, settings \}\)/);
+  assert.match(src, /buildToolsWithReport\(\{ pageTools: paused \? \[\] : session\.tools, settings, canReadPage: canReadPage && !paused \}\)/);
   assert.match(src, /if \(isPaused\(\)\) throw new Error\(PAUSED_TOOL_ERROR\);\s*return executeInFrame/, "manual Execute");
   assert.match(body(src, "runTurn"), /if \(isPaused\(\)\) throw new Error\(PAUSED_TOOL_ERROR\);/, "model tool calls");
   const toggle = body(src, "setPausedTab");

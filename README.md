@@ -91,7 +91,7 @@ Tools from other origins (such as a cross-origin frame) are hidden unless you tu
 2. Click the reader's toolbar icon. This grants it access to that tab only. After you switch tabs, click the icon again.
 3. Ask a question about the article. Answers cite page sections as `[p1]` and web results as links, and say so when the answer is not available.
 4. Select a sentence on the page, then ask about it. Turn off **Include my selection** under **Page context** and ask again to see the difference.
-5. Click the ☆ at the right of an answer's footer line to save it as a note. **Saved notes (N)** opens them on the settings page.
+5. Click the ☆ at the right of an answer's footer line to save it as a note. **📝 N** at the top right opens them on the settings page.
 
 ## Commands
 

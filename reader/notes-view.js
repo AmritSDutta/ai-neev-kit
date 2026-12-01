@@ -4,9 +4,16 @@ import { docOf, el } from "../shared/ui/dom.js";
 
 const PREVIEW_CHARS = 140;
 
-/** The side panel's notes button: just the count. */
+const noteCount = (count) => (Number.isInteger(count) && count > 0 ? count : 0);
+
+/** The tooltip and accessible name of the side panel's notes button. */
 export function notesButtonLabel(count) {
-  return `Saved notes (${Number.isInteger(count) && count > 0 ? count : 0})`;
+  return `Saved notes (${noteCount(count)})`;
+}
+
+/** The notes button itself, in the header: an icon and the count. */
+export function notesButtonText(count) {
+  return `📝 ${noteCount(count)}`;
 }
 
 /** Renders the notes. With `onDelete(note)`, each note gets a Delete button. */

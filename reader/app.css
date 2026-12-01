@@ -70,9 +70,10 @@
   color: var(--warn);
 }
 
-.notes-bar {
-  border-top: 1px solid var(--border);
-  padding: 6px 12px;
+/* The notes button shows an icon and a number, so it is a little wider than the other icon buttons. */
+.notes-button {
+  white-space: nowrap;
+  font-size: 12px;
 }
 
 .notes-section {

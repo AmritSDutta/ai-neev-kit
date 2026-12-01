@@ -11,7 +11,7 @@ mountSettings({
   container: document.getElementById("root"),
   store,
   config: {
-    title: "ai-neev-kit agent settings",
+    title: "WebMCP Explorer settings",
     legalNotice:
       "API keys are encrypted on this device and sent only to the provider you select. Page text, your questions, and tool results are sent to the model provider you select. Web pages can offer tools that change the page. You approve each change before it runs.",
     showConnectionTest: true,

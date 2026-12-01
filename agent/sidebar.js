@@ -17,6 +17,8 @@ import { createPageBanner } from "../shared/ui/page-banner.js";
 import { createPauseStore, mountPauseButton, renderPausedNotice } from "../shared/ui/pause.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
+import { pageReadResult, PAGE_READ_PAUSED_ERROR } from "./page-read.js";
+import { extractPage } from "../shared/page/extract.js";
 import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
 import {
   buildToolsWithReport, PAGE_TOOL_LIMITS, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
@@ -96,6 +98,9 @@ async function main() {
     });
   }
 
+  // True while the current tab answered the last scan and is not paused: then the model may read the page.
+  let canReadPage = false;
+
   let refreshing = false;
   let refreshAgain = false;
   async function refreshTools() {
@@ -110,6 +115,7 @@ async function main() {
         const tabId = session.tabId;
         const token = session.token;
         if (tabId == null) {
+          canReadPage = false;
           pageBanner.hide();
           showTools({ tools: [], hidden: 0, notice: "No active tab." });
           setStatus("No active tab.");
@@ -117,6 +123,7 @@ async function main() {
         }
         if (isPaused()) {
           // A paused tab is not scanned, and none of its tools reach the model.
+          canReadPage = false;
           pageBanner.hide();
           session.setTools([]);
           session.setTopHost(null);
@@ -130,6 +137,7 @@ async function main() {
         if (isPaused()) { refreshAgain = true; continue; } // paused while we waited: go round once more to clear it
         const top = topOrigin(frames);
         // The agent can see the tab when the page answered its scan: it knows the origin and can use the page's tools.
+        canReadPage = frames.length > 0;
         if (frames.length) pageBanner.show(tabId, top);
         else pageBanner.hide();
         session.setTopHost(hostOfUrl(top)); // fetches of this host need no approval
@@ -146,6 +154,7 @@ async function main() {
         setStatus(top ? `Tab origin: ${top}` : "Tab origin unknown.");
       } while (refreshAgain);
     } catch (err) {
+      canReadPage = false;
       pageBanner.hide();
       setStatus(`Could not list tools: ${err?.message || err}`);
     } finally {
@@ -192,6 +201,17 @@ async function main() {
       allowedHosts: () => [session.topHost, ...messageHosts],
       requestApproval: approval.request,
     });
+    // builtin_read_page: the same extraction the reader uses, in the top frame of the tab this turn started in.
+    const runRead = async (args) => {
+      if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
+      if (isPaused()) throw new Error(PAGE_READ_PAUSED_ERROR);
+      const [injection] = await chrome.scripting.executeScript({
+        target: { tabId: turnTab, frameIds: [0] },
+        func: extractPage,
+        args: [{ includeSelection: true }],
+      });
+      return pageReadResult(injection?.result, args?.offset);
+    };
     const runPage = async (tool, args) => {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       if (isPaused()) throw new Error(PAUSED_TOOL_ERROR);
@@ -199,7 +219,8 @@ async function main() {
     };
 
     try {
-      const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: isPaused() ? [] : session.tools, settings });
+      const paused = isPaused();
+      const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: paused ? [] : session.tools, settings, canReadPage: canReadPage && !paused });
       if (droppedPageTools > 0) {
         chat.appendChips([`${droppedPageTools} page tool${droppedPageTools === 1 ? "" : "s"} left out: page tools are limited to ${PAGE_TOOL_LIMITS.maxTools} tools and ${PAGE_TOOL_LIMITS.maxTotalChars.toLocaleString("en-US")} characters`]);
       }
@@ -211,7 +232,7 @@ async function main() {
         nameOf,
         signal: turn.signal,
         systemInstruction: buildSystemInstruction(),
-        executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage, egress }),
+        executeTool: (tool, args) => executeRouted({ tool, args, settings, runPage, runRead, egress }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges: toolBadges(event.tool) });
@@ -239,13 +260,13 @@ async function main() {
   /* ---------- pause ---------- */
 
   const pausedNotice = $("paused-notice");
-  const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "the Agent", onToggle: (on) => setPausedTab(on) });
+  const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "WebMCP Explorer", onToggle: (on) => setPausedTab(on) });
 
   function showPause() {
     const paused = isPaused();
     pauseButton.set(paused);
     pauseButton.setEnabled(session.tabId != null);
-    renderPausedNotice({ node: pausedNotice, appName: "the Agent", paused, onClearChat: () => { chat.clear(); session.history.splice(0); } });
+    renderPausedNotice({ node: pausedNotice, appName: "WebMCP Explorer", paused, onClearChat: () => { chat.clear(); session.history.splice(0); } });
   }
 
   /** Pausing stops this tab at once: no reply in progress, no open approval, no page tools, no banner. */
@@ -267,6 +288,7 @@ async function main() {
 
   function setTab(tabId) {
     if (!session.activate(tabId)) return;
+    canReadPage = false; // until the new tab answers the scan
     pageBanner.hide(); // off the old tab; the new tab gets it once it answers the scan
     gate.cancel(); // stop the running turn before anything else changes
     approval.cancelAll(); // an approval for the old tab must not stay on screen

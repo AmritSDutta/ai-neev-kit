@@ -21,10 +21,10 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `This page has not registered any tools.` | The page offers none, or loaded before the extension | Reload the tab. For the demo, open `http://127.0.0.1:8000/agent-demo.html`. |
-| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Pages such as `chrome://` and the Web Store refuse content scripts. | Use a normal `http`, `https`, or `file` page and press **Refresh tools**. |
+| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Pages such as `chrome://` and the Web Store refuse content scripts. | Use a normal `http`, `https`, or `file` page and press **↻** (Refresh tools). |
 | The badge is blank but the panel lists tools | The badge updates on a short delay, and clears on navigation | Wait a second, or reload the tab. |
 | `N tools from cross-origin frames are hidden.` | An embedded frame from another origin registered tools | Turn on **Include tools from cross-origin frames** in Settings, if you trust that site. |
-| A tool vanished after the page changed | The page removed it, or its description changed | Press **Refresh tools**. The list follows the page. |
+| A tool vanished after the page changed | The page removed it, or its description changed | Press **↻** (Refresh tools). The list follows the page. |
 | The tab was open before you installed the agent | Content scripts did not load there | Reload the tab. |
 
 ## Approval
@@ -36,8 +36,8 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | `The user denied this tool call.` | You chose Deny | Ask again and choose **Allow once**. |
 | `No approval within 60 seconds. The call was denied.` | The bar sat unanswered | Ask again, and answer within a minute. |
 | `The active tab changed while waiting for approval. Aborted.` | You switched tabs with the bar open | Stay on the tab, or ask again after switching back. |
-| `The frame origin changed since the tools were listed. Refresh and try again.` | The page navigated, or a frame was replaced | Press **Refresh tools** and ask again. |
-| `The frame that provides this tool is no longer available.` | The frame closed | Press **Refresh tools**. |
+| `The frame origin changed since the tools were listed. Refresh and try again.` | The page navigated, or a frame was replaced | Press **↻** (Refresh tools) and ask again. |
+| `The frame that provides this tool is no longer available.` | The frame closed | Press **↻** (Refresh tools). |
 | `Tools from cross-origin frames are turned off. Enable them in Settings to use this tool.` | The model called a tool from another origin | Enable the toggle, or use a tool from the page itself. |
 
 ## Chat and models
@@ -58,7 +58,7 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | --- | --- | --- |
 | `Invalid arguments: …` | The text is not a JSON object | Fix the JSON. Arrays and strings are not accepted. |
 | `Error: WebMCP execute request timed out after 20 s.` | The page tool took too long | Check the page. The tool may be waiting for input. |
-| `Error: The frame origin changed. Aborted.` | The frame navigated after listing | Press **Refresh tools**. |
+| `Error: The frame origin changed. Aborted.` | The frame navigated after listing | Press **↻** (Refresh tools). |
 
 ## Where to look
 

@@ -3,11 +3,11 @@ title: Agent overview
 description: What the agent extension does, who it is for, what it will never do, and a map of this section.
 ---
 
-# Agent overview
+# Agent overview (WebMCP Explorer)
 
 Source: `PLAN.md` sections 1.2, 6.1, and 6.2, `agent/manifest.json`, and `README.md`. The code is in `agent/` and `shared/webmcp/`.
 
-The agent is a Chrome side panel that lets a language model use the tools a web page offers. You describe what you want in chat. The model picks a page tool, and the agent runs it for you. If the tool changes the page, the agent stops and asks you first.
+The agent, named **WebMCP Explorer** in Chrome, is a Chrome side panel that lets a language model read the current page and use the tools a web page offers. You describe what you want in chat. The model picks a page tool, and the agent runs it for you. If the tool changes the page, the agent stops and asks you first.
 
 ## What it is for
 
@@ -34,7 +34,7 @@ The agent is a Chrome side panel that lets a language model use the tools a web 
 
 | | Agent | Reader |
 | --- | --- | --- |
-| Reads the page | Through tools the page registers | By copying the page text when you click its icon |
+| Reads the page | With `builtin_read_page` when the model asks, and through tools the page registers | By copying the page text when you click its icon |
 | Changes the page | Yes, with approval | Never |
 | Page access | All sites, all the time | One tab, one click at a time |
 | Page tools | Yes | None |

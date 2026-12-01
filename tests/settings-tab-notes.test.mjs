@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { createNotes, NOTES_KEY, NOTES_HASH } from "../reader/notes.js";
-import { renderNotes, notesButtonLabel } from "../reader/notes-view.js";
+import { renderNotes, notesButtonLabel, notesButtonText } from "../reader/notes-view.js";
 import { mountNotesSection } from "../reader/notes-section.js";
 import { FakeDocument, byClass, findAll } from "./dom-fake.mjs";
 
@@ -131,16 +131,20 @@ test("notes: count, listAll newest first (not capped at 10), remove one, and cle
 
 /* ---------- side panel: only a count ---------- */
 
-test("the side panel shows only a Saved notes (N) button that opens the settings page at #notes", () => {
+test("the side panel shows only a 📝 N button, first in the header cluster, that opens the settings page at #notes", () => {
   assert.equal(notesButtonLabel(0), "Saved notes (0)");
   assert.equal(notesButtonLabel(7), "Saved notes (7)");
   assert.equal(notesButtonLabel(undefined), "Saved notes (0)");
+  assert.equal(notesButtonText(7), "📝 7");
+  assert.equal(notesButtonText(-1), "📝 0");
   const html = read("reader/sidebar.html");
-  assert.match(html, /<button id="open-notes" type="button"[^>]*>Saved notes \(0\)<\/button>/);
+  assert.match(html, /<div class="header-cluster">\s*<button id="open-notes" type="button" class="icon-button notes-button" aria-label="Saved notes \(0\)" title="Saved notes \(0\)">📝 0<\/button>\s*<button id="pause-tab"/);
+  assert.ok(!/notes-bar/.test(html), "the bottom notes bar is gone");
   assert.ok(!/<h2>Saved notes<\/h2>|id="notes"/.test(html), "no notes list in the side panel");
   const src = read("reader/sidebar.js");
   assert.match(src, /optionsTabs\.open\(NOTES_HASH\)/);
   assert.match(src, /NOTES_KEY in changes\) showNotes\(\)/);
+  assert.match(src, /notesButton\.textContent = notesButtonText\(count\);\s*notesButton\.setAttribute\("aria-label", notesButtonLabel\(count\)\);\s*notesButton\.setAttribute\("title", notesButtonLabel\(count\)\);/);
   assert.ok(!/renderNotes/.test(src));
   assert.equal(NOTES_HASH, "#notes");
 });
