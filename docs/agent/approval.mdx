@@ -64,6 +64,8 @@ sequenceDiagram
 
 "Always allow" is stored in the tab's session, not in settings. It never survives a tab switch, a reload of the panel, or a browser restart.
 
+A frame with no named origin (a sandboxed frame, for example) reports the origin `null`, and every such frame in a tab would share it. So for `null` the bar offers **Allow once** and **Deny** only, and `guardedExecute` never stores `null` in `allowedOrigins`, even if a caller returns `always`. Each call asks. The constant is `OPAQUE_ORIGIN` in `shared/webmcp/protocol.js`.
+
 Switching tabs also closes the bar. The call on screen and any call waiting behind it are denied, so an approval for one tab cannot stay open over another.
 
 ## What the model is told

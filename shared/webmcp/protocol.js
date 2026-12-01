@@ -87,6 +87,9 @@ export function sanitizeTool(tool) {
   };
 }
 
+/** What a frame with no named origin (a sandboxed frame, for example) reports. Many frames can share it. */
+export const OPAQUE_ORIGIN = "null";
+
 /** The `targetOrigin` to use when posting to `window`. Opaque origins fall back to `*`. */
 export function targetOriginFor(win) {
   const origin = win?.location?.origin;

@@ -3,6 +3,7 @@
 
 import { isReadOnly } from "../shared/webmcp/index.js";
 import { APPROVAL_CHOICES, APPROVAL_TIMEOUT_MS, askWithTimeout } from "../shared/approval/ask.js";
+import { OPAQUE_ORIGIN } from "../shared/webmcp/protocol.js";
 
 export { APPROVAL_TIMEOUT_MS, APPROVAL_CHOICES };
 
@@ -45,13 +46,15 @@ export function createGuard({ session, getSettings, refreshFrames, execute, requ
     }
 
     // 4. Mutating tools need approval, unless this origin was allowed earlier in this tab.
-    if (!session.allowedOrigins.has(origin)) {
+    // Every frame with no named origin reports "null", so that string is never remembered: each call asks.
+    const rememberable = origin !== OPAQUE_ORIGIN;
+    if (!(rememberable && session.allowedOrigins.has(origin))) {
       const { choice, timedOut } = await askWithTimeout({ requestApproval, request: { tool, origin, args }, timeoutMs });
       if (choice !== APPROVAL_CHOICES.ONCE && choice !== APPROVAL_CHOICES.ALWAYS) {
         throw new Error(timedOut ? "No approval within 60 seconds. The call was denied." : "The user denied this tool call.");
       }
       if (session.token !== token) throw new Error("The active tab changed while waiting for approval. Aborted.");
-      if (choice === APPROVAL_CHOICES.ALWAYS) session.allowedOrigins.add(origin);
+      if (choice === APPROVAL_CHOICES.ALWAYS && rememberable) session.allowedOrigins.add(origin);
     }
 
     // 5. After approval, check that the target frame is still the one that was approved.

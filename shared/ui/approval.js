@@ -9,6 +9,7 @@
 
 import { docOf, el } from "./dom.js";
 import { APPROVAL_CHOICES } from "../approval/ask.js";
+import { OPAQUE_ORIGIN } from "../webmcp/protocol.js";
 
 function stringify(value) {
   try {
@@ -52,7 +53,9 @@ export function createApprovalBar({ container }) {
 
     const actions = el(doc, "div", "actions");
     const allowOnce = el(doc, "button", "primary", "Allow once");
-    const always = egress ? null : el(doc, "button", "", "Always allow from this origin");
+    // A frame with no named origin shares the origin "null" with every other such frame, so "Always" is not offered.
+    const opaque = !egress && details.origin === OPAQUE_ORIGIN;
+    const always = egress || opaque ? null : el(doc, "button", "", "Always allow from this origin");
     const deny = el(doc, "button", "danger", "Deny");
     for (const b of [allowOnce, always, deny]) if (b) b.type = "button";
     actions.append(...[allowOnce, always, deny].filter(Boolean));
@@ -60,7 +63,9 @@ export function createApprovalBar({ container }) {
     root.append(
       el(doc, "p", "muted", egress
         ? "No answer within 60 seconds counts as Deny."
-        : "Always allow lasts for this tab only. No answer within 60 seconds counts as Deny."),
+        : opaque
+          ? "This frame has no named origin, so every call asks. No answer within 60 seconds counts as Deny."
+          : "Always allow lasts for this tab only. No answer within 60 seconds counts as Deny."),
     );
 
     allowOnce.addEventListener("click", () => item.finish(APPROVAL_CHOICES.ONCE));

@@ -2,24 +2,24 @@
 
 Tests are `node --test` example tests with fakes. No new dependency. Each task ships on its own and keeps `npm test` green. Do them in order of risk; tasks 1 to 4 are the security items. Review numbers (R2 and so on) are in `bugfix.md`.
 
-- [ ] 1. Refuse redirects on model requests (R2)
-  - [ ] 1.1 Write a failing test: Gemini, OpenAI, and custom requests carry `redirect: "error"`, and a caller's `redirect: "follow"` is overridden. _Requirements: 1.1, 2.1_
-  - [ ] 1.2 Force `redirect: "error"` inside `fetchText` (`shared/web/http.js`). _Requirements: 2.1, 3.1_
-  - [ ] 1.3 Add the troubleshooting row for a base URL that redirects. _Requirement: 2.1_
+- [x] 1. Refuse redirects on model requests (R2)
+  - [x] 1.1 Write a failing test: Gemini, OpenAI, and custom requests carry `redirect: "error"`, and a caller's `redirect: "follow"` is overridden. _Requirements: 1.1, 2.1_
+  - [x] 1.2 Force `redirect: "error"` inside `fetchText` (`shared/web/http.js`). _Requirements: 2.1, 3.1_
+  - [x] 1.3 Add the troubleshooting row for a base URL that redirects. _Requirement: 2.1_
 
-- [ ] 2. Budgets for page reads, page tools, and calls per step (R8)
-  - [ ] 2.1 Write failing tests: 17 calls in a step give 16 runs and one error response (Gemini and OpenAI, every call answered); 16 calls all run; the 11th page read and the 21st page-tool call fail; a new turn resets. _Requirements: 1.2, 1.3, 2.2, 2.3, 3.2_
-  - [ ] 2.2 Add `MAX_TOOL_CALLS_PER_STEP = 16` to both loops in `shared/llm/providers.js`. _Requirement: 2.2_
-  - [ ] 2.3 Add `agent/budget.js` and use it in `runRead` and `runPage` (`agent/sidebar.js`). _Requirement: 2.3_
+- [x] 2. Budgets for page reads, page tools, and calls per step (R8)
+  - [x] 2.1 Write failing tests: 17 calls in a step give 16 runs and one error response (Gemini and OpenAI, every call answered); 16 calls all run; the 11th page read and the 21st page-tool call fail; a new turn resets. _Requirements: 1.2, 1.3, 2.2, 2.3, 3.2_
+  - [x] 2.2 Add `MAX_TOOL_CALLS_PER_STEP = 16` to both loops in `shared/llm/providers.js`. _Requirement: 2.2_
+  - [x] 2.3 Add `agent/budget.js` and use it in `runRead` and `runPage` (`agent/sidebar.js`). _Requirement: 2.3_
 
-- [ ] 3. No "Always allow" for the opaque origin (R5)
-  - [ ] 3.1 Write failing tests: no Always button for `"null"`; two `"null"` calls ask twice after an `ALWAYS` answer; a normal origin still remembers it. _Requirements: 1.4, 2.4, 3.3_
-  - [ ] 3.2 Export `OPAQUE_ORIGIN` from `shared/webmcp/protocol.js`; hide the button in `shared/ui/approval.js`; skip remembering it in `agent/guard.js`. _Requirement: 2.4_
+- [x] 3. No "Always allow" for the opaque origin (R5)
+  - [x] 3.1 Write failing tests: no Always button for `"null"`; two `"null"` calls ask twice after an `ALWAYS` answer; a normal origin still remembers it. _Requirements: 1.4, 2.4, 3.3_
+  - [x] 3.2 Export `OPAQUE_ORIGIN` from `shared/webmcp/protocol.js`; hide the button in `shared/ui/approval.js`; skip remembering it in `agent/guard.js`. _Requirement: 2.4_
 
-- [ ] 4. Rescan limit and storage access level (R3)
-  - [ ] 4.1 Write failing tests for `nextRescanDelay` (first call, burst, quiet period, trailing run) and for `restrictStorageAccess` (right level; a failure is ignored). _Requirements: 1.5, 1.6, 2.5, 2.6_
-  - [ ] 4.2 Add `agent/rescan.js` and use it in `agent/background.js` and `agent/sidebar.js`. _Requirements: 2.5, 3.4_
-  - [ ] 4.3 Add `agent/storage-access.js` and call it on each service-worker start. _Requirement: 2.6_
+- [x] 4. Rescan limit and storage access level (R3)
+  - [x] 4.1 Write failing tests for `nextRescanDelay` (first call, burst, quiet period, trailing run) and for `restrictStorageAccess` (right level; a failure is ignored). _Requirements: 1.5, 1.6, 2.5, 2.6_
+  - [x] 4.2 Add `agent/rescan.js` and use it in `agent/background.js` and `agent/sidebar.js`. _Requirements: 2.5, 3.4_
+  - [x] 4.3 Add `agent/storage-access.js` and call it on each service-worker start. _Requirement: 2.6_
 
 - [ ] 5. Vault hardening (R7)
   - [ ] 5.1 Write failing tests: undecryptable value gives `{ ok: false }` and the unreadable list names the key; a value saved by the old code still decrypts; `requirePersistentKey` refuses to encrypt without IndexedDB; two concurrent key creations on a fake IndexedDB end with one key. _Requirements: 1.7, 1.8, 1.9, 2.7, 2.8, 2.9, 3.5_

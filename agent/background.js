@@ -3,10 +3,17 @@
 import { listFrameTools, makeFrameApi } from "./frames.js";
 import { badgeText, PAUSED_BADGE } from "./tools.js";
 import { createPauseStore } from "../shared/ui/pause.js";
+import { nextRescanDelay } from "./rescan.js";
+import { restrictStorageAccess } from "./storage-access.js";
 
 const api = makeFrameApi(chrome);
 
+// Content scripts run in web pages and never read storage, so only extension pages and this worker may.
+// Set on every start, because it is not documented whether the setting survives a restart.
+restrictStorageAccess(chrome);
+
 const timers = new Map();
+const lastLimitedScan = new Map(); // tabId -> time of the last scan started by a message from the page
 // The same paused-tab list the side panel writes. A paused tab is not scanned and shows the pause badge.
 const pauses = createPauseStore({ area: chrome.storage.session, app: "agent", changes: chrome.storage.onChanged });
 const pausesReady = pauses.load().catch(() => {});
@@ -28,12 +35,18 @@ async function updateBadge(tabId) {
   }
 }
 
-function scheduleBadge(tabId, delayMs = 300) {
+/**
+ * Rescans a tab after `delayMs`. A scan started by a message from the page (`limit: true`) also waits until
+ * 1,500 ms have passed since the last such scan, because a page can send those messages as often as it likes.
+ */
+function scheduleBadge(tabId, delayMs = 300, { limit = false } = {}) {
   clearTimeout(timers.get(tabId));
+  const delay = limit ? nextRescanDelay({ now: Date.now(), lastRun: lastLimitedScan.get(tabId), debounceMs: delayMs }) : delayMs;
   timers.set(tabId, setTimeout(() => {
     timers.delete(tabId);
+    if (limit) lastLimitedScan.set(tabId, Date.now());
     updateBadge(tabId);
-  }, delayMs));
+  }, delay));
 }
 
 const INJECTABLE = /^(https?|file):/i;
@@ -71,13 +84,18 @@ chrome.tabs.onActivated.addListener(({ tabId }) => scheduleBadge(tabId, 100));
 
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id != null) {
-    scheduleBadge(sender.tab.id);
+    scheduleBadge(sender.tab.id, 300, { limit: true });
   }
   return false;
 });
 
 // A closed tab never stays paused, and a pause or resume redraws that tab's badge.
 chrome.tabs.onRemoved.addListener((tabId) => pauses.forget(tabId).catch(() => {}));
+chrome.tabs.onRemoved.addListener((tabId) => {
+  clearTimeout(timers.get(tabId));
+  timers.delete(tabId);
+  lastLimitedScan.delete(tabId);
+});
 let lastPaused = new Set();
 pausesReady.then((loaded) => { if (loaded) lastPaused = new Set(loaded); });
 pauses.onChanged((now) => {
