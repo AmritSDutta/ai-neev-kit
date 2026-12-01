@@ -95,6 +95,41 @@
 }
 
 :root {
+  /* The orange "this tab is visible" banner. Dark themes share these; paper overrides them below. */
+  --access-bg: #4a2a0c;
+  --access-edge: #ff8c1a;
+  --access-text: #ffe2c2;
+}
+[data-theme="paper"] {
+  --access-bg: #ffe4c7;
+  --access-edge: #d9700f;
+  --access-text: #5a2d00;
+}
+
+/* Shown at the very top of a side panel while the app can see the current tab. */
+.access-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  background: var(--access-bg);
+  color: var(--access-text);
+  border-bottom: 2px solid var(--access-edge);
+  border-left: 4px solid var(--access-edge);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.access-banner[hidden] {
+  display: none;
+}
+
+.access-banner-title {
+  font-weight: 600;
+}
+
+:root {
   --radius: 8px;
   --gap: 8px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

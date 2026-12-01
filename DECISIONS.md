@@ -378,3 +378,11 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Star.** A quiet ☆/★ button sits at the right end of the same footer line, shown on hover or focus, always shown once on, and always shown on touch screens. In the reader it saves the answer as a note and deletes that note when turned off, replacing the **Save note** button. The agent keeps no notes, so there it highlights the reply for the rest of the conversation only.
 - **Not included.** The requirement listed icons for other providers (Mistral, Requesty, Nebius, Ollama, a subagent). The apps do not support them, so only the three supported providers have entries; anything else gets the fallback.
 - **Spec.** `.kiro/specs/response-attribution-footer/`.
+
+## Orange banner when the app can see the tab
+
+- **Change.** Both side panels show an orange banner at the very top while the app has access to the current tab: `👁 The Reader can see this tab (example.com)` or `👁 The Agent can see this tab (example.com)`, with one line on what that means. It is hidden otherwise.
+- **When.** Reader: while the last page read succeeded, which is when `activeTab` is in effect for that tab. Agent: when at least one frame answered the scan. The agent's `<all_urls>` permission covers every site, so the banner tracks the tab it is actually connected to, not the permission.
+- **In the panel, not on the page.** The reader promises never to change a page, and the agent changes pages only through the page's tools with approval, so neither draws on the page.
+- **Colors.** `--access-bg`, `--access-edge`, and `--access-text` in `theme.css`: one dark orange set for the five dark themes, a light orange set for `paper`.
+- **Spec.** `.kiro/specs/tab-access-banner/`.
