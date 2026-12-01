@@ -2,7 +2,7 @@
 
 The Reader is a Chrome side panel that answers questions about the page you are reading. It reads the page's text, sends it to an AI model you choose, and shows an answer that points to the parts of the page it used. It can also search the web, and it can save answers as notes.
 
-The Reader only reads. It never changes, clicks, or types into a page.
+The Reader only reads. It never changes, clicks, or types into a page. The one thing it adds is a small notice bar at the top of the page while it can see it.
 
 ---
 
@@ -87,7 +87,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 - When you switch to another tab, the panel follows, but it cannot read the new page yet. It says `Click the extension icon to grant page access.` Click the icon again on that tab.
 - Permission lasts until you leave or close that page.
-- **The orange banner at the top of the panel tells you when the Reader can see the tab.** If there is no banner, the Reader cannot read the page and sends none of its text.
+- **A notice bar at the top of the web page tells you when the Reader can see it**, for example `👁 The Reader can see this tab (example.com). …`. If there is no bar, the Reader cannot read the page and sends none of its text.
 - Before every answer, the Reader reads the page again, so it sees the page as it is now.
 
 ---
@@ -96,7 +96,6 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 | Part | What it is |
 | --- | --- |
-| **Orange banner** | One line at the very top, in your theme's warning color. Shown only while the Reader can see this tab, for example `👁 The Reader can see this tab (example.com). …`. Hover over it if the line is cut. No banner means the Reader cannot read the page. |
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
 | **Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
 | **Settings** | Opens the settings page, or switches to it if it is already open. |
@@ -337,9 +336,16 @@ For each question you ask:
 
 ---
 
+### The notice bar on the page
+
+- It is one line across the top of the page, in your theme's colors with an orange-toned edge.
+- Clicks go through it to the page, but it does cover a thin strip at the top.
+- It disappears a few seconds after access ends or you close the side panel.
+- Only one bar per app. If both apps can see the tab, you see two bars, one above the other.
+
 ## 16. Privacy and safety
 
-- **The Reader never changes a page.** It has no way to click, type, or submit anything.
+- **The Reader never changes a page's content.** It has no way to click, type, or submit anything. Its only addition is the notice bar at the top, which sits over the page and goes away on its own.
 - It reads a tab **only after you click its icon** on that tab.
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
 - **What is sent to your AI provider:** the page text, your selection (if included), your question, the conversation so far, and any search results.

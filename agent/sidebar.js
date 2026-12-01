@@ -12,7 +12,8 @@ import { createGuard } from "./guard.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
-import { updateAccessBanner } from "../shared/ui/access-banner.js";
+import { accessBannerText } from "../shared/ui/access-banner.js";
+import { createPageBanner } from "../shared/ui/page-banner.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
 import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
@@ -24,6 +25,13 @@ const api = makeFrameApi(chrome);
 
 const $ = (id) => document.getElementById(id);
 
+/** The panel's current theme colors, for the banner drawn on the page. */
+function themeColors() {
+  const css = getComputedStyle(document.body);
+  const v = (name) => css.getPropertyValue(name).trim();
+  return { bg: v("--surface-2"), text: v("--text"), edge: v("--warn") };
+}
+
 async function main() {
   const store = createAgentStore();
   const session = createTabSession();
@@ -31,7 +39,7 @@ async function main() {
   applyTheme(document, settings.theme);
 
   const statusLine = $("status");
-  const accessBanner = $("access-banner");
+  const pageBanner = createPageBanner({ ext: chrome, app: "agent", getColors: themeColors, textFor: (url) => accessBannerText({ app: "agent", url }) });
   const toolsSummary = $("tools-summary");
   const toolsHost = $("tools");
   const approval = createApprovalBar({ container: $("approval") });
@@ -92,7 +100,7 @@ async function main() {
         const tabId = session.tabId;
         const token = session.token;
         if (tabId == null) {
-          updateAccessBanner(accessBanner, null);
+          pageBanner.hide();
           showTools({ tools: [], hidden: 0, notice: "No active tab." });
           setStatus("No active tab.");
           continue;
@@ -102,7 +110,8 @@ async function main() {
         if (session.token !== token) continue; // the tab changed while we waited
         const top = topOrigin(frames);
         // The agent can see the tab when the page answered its scan: it knows the origin and can use the page's tools.
-        updateAccessBanner(accessBanner, frames.length ? { app: "agent", url: top } : null);
+        if (frames.length) pageBanner.show(tabId, top);
+        else pageBanner.hide();
         session.setTopHost(hostOfUrl(top)); // fetches of this host need no approval
         const all = collectPageTools(frames);
         const { visible, hidden } = visiblePageTools(all, { top, includeCrossOrigin: settings.includeCrossOriginTools === true });
@@ -117,7 +126,7 @@ async function main() {
         setStatus(top ? `Tab origin: ${top}` : "Tab origin unknown.");
       } while (refreshAgain);
     } catch (err) {
-      updateAccessBanner(accessBanner, null);
+      pageBanner.hide();
       setStatus(`Could not list tools: ${err?.message || err}`);
     } finally {
       refreshing = false;
@@ -210,7 +219,7 @@ async function main() {
 
   function setTab(tabId) {
     if (!session.activate(tabId)) return;
-    updateAccessBanner(accessBanner, null); // until the new tab answers the scan
+    pageBanner.hide(); // off the old tab; the new tab gets it once it answers the scan
     gate.cancel(); // stop the running turn before anything else changes
     approval.cancelAll(); // an approval for the old tab must not stay on screen
     chat.clear();

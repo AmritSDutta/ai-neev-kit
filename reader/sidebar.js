@@ -8,7 +8,8 @@ import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
-import { updateAccessBanner } from "../shared/ui/access-banner.js";
+import { accessBannerText } from "../shared/ui/access-banner.js";
+import { createPageBanner } from "../shared/ui/page-banner.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
@@ -26,10 +27,18 @@ const MAX_HISTORY_ENTRIES = 30;
 
 const $ = (id) => document.getElementById(id);
 
+/** The panel's current theme colors, for the banner drawn on the page. */
+function themeColors() {
+  const css = getComputedStyle(document.body);
+  const v = (name) => css.getPropertyValue(name).trim();
+  return { bg: v("--surface-2"), text: v("--text"), edge: v("--warn") };
+}
+
 async function main() {
   const store = createReaderStore();
   const notes = createNotes({ storage: chrome.storage.local });
   const optionsTabs = createOptionsTabs({ ext: chrome });
+  const pageBanner = createPageBanner({ ext: chrome, app: "reader", getColors: themeColors, textFor: (url) => accessBannerText({ app: "reader", url }) });
   let settings = await store.loadSettings();
   applyTheme(document, settings.theme);
 
@@ -40,7 +49,6 @@ async function main() {
   let history = [];
 
   const statusLine = $("status");
-  const accessBanner = $("access-banner");
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
   const notesButton = $("open-notes");
@@ -79,8 +87,9 @@ async function main() {
   /* ---------- page snapshot ---------- */
 
   function showContext() {
-    // The reader can see the tab exactly when the last page read worked.
-    updateAccessBanner(accessBanner, snapshot ? { app: "reader", url: snapshot.url } : null);
+    // The reader can see the tab exactly when the last page read worked. The banner is drawn on that page.
+    if (snapshot) pageBanner.show(tabId, snapshot.url);
+    else pageBanner.hide();
     statusLine.textContent = originLine(snapshot);
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
@@ -260,6 +269,7 @@ async function main() {
     settings = next;
     themeSelector.sync(next.theme);
     showContext();
+    pageBanner.refresh(); // new theme colors
   });
   // Notes saved here or deleted on the settings page: keep the count current.
   chrome.storage.onChanged.addListener((changes, area) => {
