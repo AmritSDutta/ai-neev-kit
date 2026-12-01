@@ -13,8 +13,8 @@ What "access" means differs:
 
 ## Requirements
 
-1. WHEN the app has access to the current tab THEN the side panel SHALL show a banner across the top, above the header, with an orange background and a darker orange edge, readable in all six themes.
-2. The banner SHALL name the app and the site, for example `The Reader can see this tab (example.com)`, followed by one short line on what that means.
+1. WHEN the app has access to the current tab THEN the side panel SHALL show a one-line banner across the top, above the header. Its background and text colors SHALL come from the active theme (its warning color and its background color), so each theme decides the shade. A line too long for the panel SHALL be cut with `…`, with the full line as its tooltip.
+2. The banner SHALL name the app and the site, then say what that means, on the same line, for example `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.`
    - Reader: `Its text is sent to your AI provider each time you ask.`
    - Agent: `It can list this page's tools and, with your approval, use them to change the page.`
    - A local file is shown as `a local file`. An unknown origin as `this page`.

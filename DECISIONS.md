@@ -381,8 +381,8 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 
 ## Orange banner when the app can see the tab
 
-- **Change.** Both side panels show an orange banner at the very top while the app has access to the current tab: `👁 The Reader can see this tab (example.com)` or `👁 The Agent can see this tab (example.com)`, with one line on what that means. It is hidden otherwise.
+- **Change.** Both side panels show a one-line banner at the very top while the app has access to the current tab, for example `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.` It is cut with `…` in a narrow panel, with the full line as its tooltip, and hidden when there is no access.
 - **When.** Reader: while the last page read succeeded, which is when `activeTab` is in effect for that tab. Agent: when at least one frame answered the scan. The agent's `<all_urls>` permission covers every site, so the banner tracks the tab it is actually connected to, not the permission.
 - **In the panel, not on the page.** The reader promises never to change a page, and the agent changes pages only through the page's tools with approval, so neither draws on the page.
-- **Colors.** `--access-bg`, `--access-edge`, and `--access-text` in `theme.css`: one dark orange set for the five dark themes, a light orange set for `paper`.
+- **Colors.** The theme decides: background `var(--warn)` (each theme's amber or orange) and text `var(--bg)`. No banner-only colors.
 - **Spec.** `.kiro/specs/tab-access-banner/`.

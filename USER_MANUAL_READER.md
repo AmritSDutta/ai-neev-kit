@@ -96,7 +96,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 | Part | What it is |
 | --- | --- |
-| **Orange banner** | At the very top. Shown only while the Reader can see this tab, for example `👁 The Reader can see this tab (example.com)`. No banner means the Reader cannot read the page. |
+| **Orange banner** | One line at the very top, in your theme's warning color. Shown only while the Reader can see this tab, for example `👁 The Reader can see this tab (example.com). …`. Hover over it if the line is cut. No banner means the Reader cannot read the page. |
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
 | **Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
 | **Settings** | Opens the settings page, or switches to it if it is already open. |

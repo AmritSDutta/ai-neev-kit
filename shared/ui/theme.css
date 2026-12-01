@@ -94,39 +94,22 @@
   color-scheme: light;
 }
 
-:root {
-  /* The orange "this tab is visible" banner. Dark themes share these; paper overrides them below. */
-  --access-bg: #4a2a0c;
-  --access-edge: #ff8c1a;
-  --access-text: #ffe2c2;
-}
-[data-theme="paper"] {
-  --access-bg: #ffe4c7;
-  --access-edge: #d9700f;
-  --access-text: #5a2d00;
-}
-
-/* Shown at the very top of a side panel while the app can see the current tab. */
+/* Shown at the very top of a side panel while the app can see the current tab. One line; the colors come
+   from the theme's own warning color, so each theme decides its shade. The full text is in the tooltip. */
 .access-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 12px;
-  background: var(--access-bg);
-  color: var(--access-text);
-  border-bottom: 2px solid var(--access-edge);
-  border-left: 4px solid var(--access-edge);
+  padding: 4px 12px;
+  background: var(--warn);
+  color: var(--bg);
   font-size: 12px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .access-banner[hidden] {
   display: none;
-}
-
-.access-banner-title {
-  font-weight: 600;
 }
 
 :root {

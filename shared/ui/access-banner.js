@@ -1,4 +1,4 @@
-// The orange banner at the top of a side panel that says the app can see the current tab. DOM only, text via textContent.
+// The one-line banner at the top of a side panel that says the app can see the current tab. DOM only, text via textContent.
 
 const APPS = {
   reader: {
@@ -23,10 +23,10 @@ export function siteLabel(url) {
   return "this page";
 }
 
-/** `{ title, detail }` for the banner. `app` is "reader" or "agent". */
+/** The banner's one line. `app` is "reader" or "agent". */
 export function accessBannerText({ app, url }) {
   const entry = APPS[app] ?? APPS.reader;
-  return { title: `👁 ${entry.name} can see this tab (${siteLabel(url)})`, detail: entry.detail };
+  return `👁 ${entry.name} can see this tab (${siteLabel(url)}). ${entry.detail}`;
 }
 
 /** Shows the banner with `info` (`{ app, url }`), or hides and empties it when `info` is null. */
@@ -34,17 +34,12 @@ export function updateAccessBanner(node, info) {
   if (!node) return;
   if (!info) {
     node.hidden = true;
-    node.replaceChildren();
+    node.textContent = "";
+    node.removeAttribute?.("title");
     return;
   }
-  const doc = node.ownerDocument || globalThis.document;
-  const { title, detail } = accessBannerText(info);
-  const strong = doc.createElement("strong");
-  strong.className = "access-banner-title";
-  strong.textContent = title;
-  const span = doc.createElement("span");
-  span.className = "access-banner-detail";
-  span.textContent = detail;
-  node.replaceChildren(strong, span);
+  const line = accessBannerText(info);
+  node.textContent = line;
+  node.setAttribute("title", line); // the line is cut with "…" in a narrow panel
   node.hidden = false;
 }

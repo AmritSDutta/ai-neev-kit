@@ -84,7 +84,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 | Part | What it is |
 | --- | --- |
-| **Orange banner** | At the very top. Shown only while the Agent can see this tab, for example `👁 The Agent can see this tab (example.com)`. No banner means the Agent has no access to the page. |
+| **Orange banner** | One line at the very top, in your theme's warning color. Shown only while the Agent can see this tab, for example `👁 The Agent can see this tab (example.com). …`. Hover over it if the line is cut. No banner means the Agent has no access to the page. |
 | **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what the Agent is doing. |
 | **Refresh tools** | Looks for the page's tools again. |
 | **Settings** | Opens the settings page, or switches to it if it is already open. |
