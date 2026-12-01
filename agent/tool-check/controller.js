@@ -37,10 +37,12 @@ function signatureOf(tools) {
  * @param {(settings: object) => boolean} options.isReady whether a language model is set up
  * @param {(request: object) => Promise<string>} options.requestApproval shows the approval bar
  * @param {() => boolean} [options.isBusy] true while a chat reply is being written. The review shares the web budget with chat, so it waits
+ * @param {{ save(record: object): Promise<boolean> }} [options.store] saves a successful review for the settings page. A failing or missing store never stops the short card from showing its own result
+ * @param {() => void} [options.onOpenFull] opens the settings page at the full result. Omitting it shows the review in full, with no link (used when the card is not in the side panel)
  * @param {{ runToolCheck?: Function }} [options.deps]
  * @returns {{ update(state: { tools: object[], paused: boolean }): void }}
  */
-export function mountToolCheck({ button, host, getSettings, isReady, requestApproval, isBusy = () => false, deps = {} }) {
+export function mountToolCheck({ button, host, getSettings, isReady, requestApproval, isBusy = () => false, store, onOpenFull, deps = {} }) {
   const doc = docOf(button);
   const run = deps.runToolCheck ?? runToolCheck;
   let tools = [];
@@ -68,7 +70,7 @@ export function mountToolCheck({ button, host, getSettings, isReady, requestAppr
   }
 
   function show(state, { focus = false } = {}) {
-    const { card, heading } = renderCheckCard(doc, state, { onClose: () => { abort(); clear(); setButton(); } });
+    const { card, heading } = renderCheckCard(doc, state, { onClose: () => { abort(); clear(); setButton(); }, onOpenFull });
     host.replaceChildren(card);
     host.hidden = false;
     if (focus) heading.focus?.();
@@ -100,9 +102,14 @@ export function mountToolCheck({ button, host, getSettings, isReady, requestAppr
       setButton();
       const origins = [...new Set(snapshot.map((t) => t.origin).filter(Boolean))];
       const shown = origins.length > MAX_ORIGINS_SHOWN ? [...origins.slice(0, MAX_ORIGINS_SHOWN), "…"] : origins;
+      const checked = Math.min(snapshot.length, MAX_REVIEWED_TOOLS);
+      if (out.review) {
+        // The stored record keeps the full origin list; only the side panel's own display truncates it.
+        store?.save({ review: out.review, checked, origins, hostsRead: out.hostsRead, webToolCount: out.webToolCount }).catch(() => {});
+      }
       show(
         out.review
-          ? { kind: "review", review: out.review, checked: Math.min(snapshot.length, MAX_REVIEWED_TOOLS), origins: shown, hostsRead: out.hostsRead, webToolCount: out.webToolCount }
+          ? { kind: "review", review: out.review, checked, origins: shown, hostsRead: out.hostsRead, webToolCount: out.webToolCount }
           : { kind: "unreadable", raw: out.raw },
         { focus: true },
       );

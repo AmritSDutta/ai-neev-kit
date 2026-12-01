@@ -126,20 +126,23 @@ A site decides how its tools are described, and WebMCP Explorer trusts that. **�
 
 1. Wait for **Page tools (N)** to list the tools.
 2. Click **🩺** (top right, next to **↻**). It needs a language model set up in Settings.
-3. A card appears under the tool list. Click **Close** to dismiss it.
+3. A short card appears under the tool list. Click **Close** to dismiss it.
 
 The card shows one of two things:
 
-- **A score from 0 to 100 and a label** (Good, Fair, Weak, or Poor), with up to five short suggestions for the site's developers.
-- **Dangerous**, with up to five reasons, each naming the tool and quoting the text that triggered it. This means the model saw signs of risk to you. Do not let the assistant use these tools unless you trust the site, and read each approval closely.
+- **A score from 0 to 100 and a label** (Good, Fair, Weak, or Poor), with up to two short suggestions for the site's developers, out of as many as five.
+- **Dangerous**, with up to two reasons, out of as many as five, each naming the tool and quoting the text that triggered it. This means the model saw signs of risk to you. Do not let the assistant use these tools unless you trust the site, and read each approval closely.
 
 The card also says whether the model read the current WebMCP standard. It can only do that when web search is turned on in Settings. Without it, the model judges from what it already knew.
+
+Because the panel is narrow, the card shows only the first two suggestions or reasons, and ends with a link: **Open the full analysis** when there is more to see, or a plainer link when there is not. Either one opens or switches to the settings page, in a **Tool check** section at the bottom, which shows every suggestion or reason, the page, the tool count, and when the check ran. **Clear** there deletes it, after you confirm.
 
 Things to know:
 
 - It is an AI review. It can be wrong, it does not run the tools, and it cannot prove a site is safe.
 - It sends the list of tools to your AI provider, as chatting does.
-- It is not part of the conversation, and **Clear chat** does not remove it. Switching tabs, a new tool list, or pausing removes it.
+- It is not part of the conversation, and **Clear chat** does not remove it. Switching tabs, a new tool list, or pausing removes the short card from the side panel, but the settings page still shows the last check until you run a new one or click **Clear** there.
+- Only the most recent check is kept. Running a new one replaces it everywhere, the side panel and the settings page.
 
 ### When the list is empty
 
@@ -336,6 +339,7 @@ For each message you send:
 | Page reads | 10 |
 | Page tool calls | 20 |
 | Tools reviewed by **Check tools** | 100 |
+| Suggestions or reasons shown in the short card | 2 (of up to 5; see the full list on the settings page) |
 | Tool calls the model asks for at once | 16. The rest are answered with an error and not run |
 | Time to answer an approval | 60 seconds |
 | Conversation memory | Last 15 exchanges on this tab |

@@ -4,6 +4,8 @@ import { mountSettings } from "../shared/ui/settings.js";
 import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
 import { applyTheme } from "../shared/ui/theme.js";
 import { createAgentStore } from "./store.js";
+import { createToolCheckStore, TOOL_CHECK_KEY, TOOL_CHECK_HASH } from "./tool-check/store.js";
+import { mountToolCheckSection } from "./tool-check/settings-section.js";
 
 const store = createAgentStore();
 
@@ -23,4 +25,17 @@ mountSettings({
   const p = document.createElement("p");
   p.textContent = `Could not load settings: ${err?.message || err}`;
   document.body.append(p);
+});
+
+// The last tool check result, below the settings. The side panel links here with options.html#tool-check.
+const toolCheckSection = mountToolCheckSection({
+  container: document.getElementById("tool-check"),
+  store: createToolCheckStore({ storage: chrome.storage.local }),
+  confirm: (message) => window.confirm(message),
+});
+toolCheckSection.refresh().then(() => {
+  if (location.hash === TOOL_CHECK_HASH) document.getElementById("tool-check")?.scrollIntoView?.();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && TOOL_CHECK_KEY in changes) toolCheckSection.refresh();
 });
