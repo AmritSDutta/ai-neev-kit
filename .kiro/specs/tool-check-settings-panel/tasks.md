@@ -1,10 +1,10 @@
 # Tasks
 
-- [ ] 1. `agent/tool-check/store.js`: `createToolCheckStore({ storage })` with `load`/`save`/`clear`, modeled on `reader/notes.js`. `tests/tool-check-store.test.mjs` with a fake storage area.
-- [ ] 2. `agent/tool-check/view.js`: add `maxItems` to `reviewBody`, and `onOpenFull` to `renderCheckCard` (link text and wiring per design). Extend `tests/tool-check-ui.test.mjs`.
-- [ ] 3. `agent/tool-check/controller.js`: accept `store` and `onOpenFull`; save a successful review after computing it, swallow save failures; forward `onOpenFull`. Extend `tests/tool-check-ui.test.mjs` to cover save-on-success-only.
-- [ ] 4. `agent/tool-check/settings-section.js`: `mountToolCheckSection({ container, store, confirm })`, modeled on `reader/notes-section.js`, reusing `reviewBody` with no cap. New `tests/tool-check-settings-section.test.mjs`.
-- [ ] 5. Wire `agent/sidebar.js` (`store`, `onOpenFull` via `optionsTabs.open(TOOL_CHECK_HASH)`), `agent/options.html` (`#tool-check` section), `agent/options.js` (mount + `chrome.storage.onChanged` refresh, same four-line shape as `reader/options.js`). Extend `tests/agent.test.mjs`.
-- [ ] 6. CSS additions in `agent/tool-check/tool-check.css` for `.tool-check-section` and the link button, using existing theme variables only.
-- [ ] 7. Docs: `docs/agent/tool-check.mdx`, `docs/agent/settings.mdx`, `USER_MANUAL_AGENT.md`, `docs/DECISIONS.md`, `docs/limits.mdx` (new "2" cap) and its drift-test entry.
-- [ ] 8. Run the full suite (`npm test`), confirm no existing `agent/tool-check/*` or `agent.test.mjs` assertion about "5 shown" in the side panel needs to change to "2" per requirement 6.3, and open the PR.
+- [x] 1. `agent/tool-check/store.js`: `createToolCheckStore({ storage })` with `load`/`save`/`clear`, modeled on `reader/notes.js`. `tests/tool-check-store.test.mjs` with a fake storage area.
+- [x] 2. `agent/tool-check/view.js`: add `maxItems` to `reviewBody`, and `onOpenFull` to `renderCheckCard` (link text and wiring per design). Also made `onClose` (and the Close button) optional, since the settings-page section has no use for it. Extend `tests/tool-check-ui.test.mjs`.
+- [x] 3. `agent/tool-check/controller.js`: accept `store` and `onOpenFull`; save a successful review after computing it (with the full, untruncated origin list), swallow save failures; forward `onOpenFull`. Extend `tests/tool-check-ui.test.mjs` to cover save-on-success-only.
+- [x] 4. `agent/tool-check/settings-section.js`: `mountToolCheckSection({ container, store, confirm })`, modeled on `reader/notes-section.js`, reusing `reviewBody` with no cap. New `tests/tool-check-settings-section.test.mjs`.
+- [x] 5. Wire `agent/sidebar.js` (`store`, `onOpenFull` via `optionsTabs.open(TOOL_CHECK_HASH)`; moved `createOptionsTabs` earlier in `main()` so the callback can reference it), `agent/options.html` (`#tool-check` section plus the `tool-check.css` link), `agent/options.js` (mount + `chrome.storage.onChanged` refresh, same four-line shape as `reader/options.js`). Extend `tests/agent.test.mjs`.
+- [x] 6. CSS additions in `agent/tool-check/tool-check.css` for `.tool-check-section` and `.tool-check-link`, using existing theme variables only.
+- [x] 7. Docs: `docs/agent/tool-check.mdx`, `docs/agent/settings.mdx`, `USER_MANUAL_AGENT.md`, `docs/DECISIONS.md`, `docs/limits.mdx` (new `SHORT_CARD_MAX_ITEMS` = 2 cap, distinct from the existing 5-item `MAX_SUGGESTIONS`/`MAX_REASONS`) and its drift-test entry.
+- [x] 8. Ran the full suite (`npm test`, 716/718, the 2 failures are the pre-existing sandbox-only `esbuild`/`dist/` ones). Confirmed the two existing "5 shown" tests exercise the uncapped path (no `onOpenFull`) and needed no change, since the 2-item cap only applies when `onOpenFull` is given. Opening the PR next.
