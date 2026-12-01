@@ -426,3 +426,14 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Permissions.** Reader: new host `https://api.dictionaryapi.dev/*`; Chrome may ask the user to approve it on update. Agent: none (`<all_urls>`).
 - **Budget.** With page read, dictionary, a two-tool web provider, and the decision tool, the agent's built-ins are 5 tools and about 3,500 characters, within the 5-tool, 8,000-character reserve.
 - **Spec.** `.kiro/specs/dictionary-tool/`.
+
+## Math tool: builtin_calculate
+
+- **Change.** A shared tool, `shared/math/index.js`, evaluates math with the math.js web service: one `POST https://api.mathjs.org/v4/` with `{ expr: [...], precision? }`, answer `{ result, error }`. Both apps offer it on every turn, read-only, no key or setting. Expressions run in order in one scope, so variables carry over.
+- **Result.** `{ results: [{ expression, result }], precision? }`, each result capped at 2,000 characters.
+- **Errors for the model.** A 400 or an `error` in the answer: math.js's message plus a syntax hint and "try again with a corrected expression". An unreachable or failing service: "work it out step by step yourself and tell the user it was not checked by the calculator". Both prompts tell the model to use the calculator instead of computing in its head, and not to put personal data in expressions.
+- **Limits.** 1 to 10 expressions of up to 500 characters, precision 1 to 64, 10 calls per message, 15 s timeout (the service stops at 10 s; 10,000 requests a day).
+- **HTTPS.** The service's docs show `http://`. The tool uses `https://api.mathjs.org/v4/`. This has not been tried against the live service from the build sandbox.
+- **Agent reserve.** Built-ins are now up to 6 (page read, dictionary, math, two web tools, decision), so the split changed from 15 page + 5 built-in to 14 + 6, keeping 20 tools and 40,000 characters overall.
+- **Permissions.** Reader: new host `https://api.mathjs.org/*`. Agent: none.
+- **Spec.** `.kiro/specs/math-tool/`.

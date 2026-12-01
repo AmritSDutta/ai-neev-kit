@@ -5,23 +5,25 @@ import { capTools } from "../shared/llm/schema.js";
 import { getWebTools, isWebTool, executeWebTool } from "../shared/web/registry.js";
 import { getDecisionTools, isDecisionTool, executeDecisionTool, decisionReady, decide as realDecide } from "../shared/decision/index.js";
 import { getDictionaryTools, isDictionaryTool, executeDictionaryTool } from "../shared/dictionary/index.js";
+import { getMathTools, isMathTool, executeMathTool } from "../shared/math/index.js";
 
-/** The dictionary, the active web provider's tools, and the optional decision tool, capped. No page tools. */
+/** The dictionary, math, the active web provider's tools, and the optional decision tool, capped. No page tools. */
 export function buildReaderTools(settings) {
-  return capTools([...getDictionaryTools(), ...getWebTools(settings), ...getDecisionTools(settings)]);
+  return capTools([...getDictionaryTools(), ...getMathTools(), ...getWebTools(settings), ...getDecisionTools(settings)]);
 }
 
 /**
- * Runs a web, decision, or dictionary tool. Web tools go through `egress` when it is given: a fetch or scrape of an address the
+ * Runs a web, decision, dictionary, or math tool. Web tools go through `egress` when it is given: a fetch or scrape of an address the
  * user did not choose asks for approval first. Page tools do not exist here, so any other name is refused.
  */
-export async function executeReaderTool({ tool, args, settings, runWeb = executeWebTool, runDecision = executeDecisionTool, runDictionary = executeDictionaryTool, egress }) {
+export async function executeReaderTool({ tool, args, settings, runWeb = executeWebTool, runDecision = executeDecisionTool, runDictionary = executeDictionaryTool, runMath = executeMathTool, egress }) {
   if (isWebTool(tool?.name)) {
     const run = () => runWeb(tool.name, args, settings);
     return egress ? egress.run(tool.name, args, run) : run();
   }
   if (isDecisionTool(tool?.name)) return runDecision(tool.name, args, settings);
   if (isDictionaryTool(tool?.name)) return runDictionary(tool.name, args, settings);
+  if (isMathTool(tool?.name)) return runMath(tool.name, args, settings);
   throw new Error(`Unknown tool: ${tool?.name}`);
 }
 
