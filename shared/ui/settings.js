@@ -9,6 +9,7 @@ import { applyTheme } from "./theme.js";
 import { docOf, el, uniqueId } from "./dom.js";
 
 const WEB_NONE = { id: "none", label: "None" };
+const JEV_KEY_HINT = "Paste the full key. A masked key shown on the dashboard will be rejected.";
 const KEYLESS_HINT = "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).";
 const DECISION_CHOICES = [
   { id: "none", label: "None" },
@@ -264,7 +265,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   const decPanels = {};
   {
     const jev = panel("Jev");
-    jev.append(field("Model", selectInput("jevDecisionModel", JEV_MODELS.map((m) => ({ id: m, label: m })))), secretField("jevApiKey", "API key"));
+    jev.append(field("Model", selectInput("jevDecisionModel", JEV_MODELS.map((m) => ({ id: m, label: m })))), secretField("jevApiKey", "API key", JEV_KEY_HINT));
     const gemini = panel("Gemini");
     gemini.append(field("Model", selectInput("decisionGeminiModel", GEMINI_MODELS.map((m) => ({ id: m, label: m })))));
     const geminiStatus = el(doc, "span", "badge");

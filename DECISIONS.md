@@ -307,3 +307,9 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Rate limits.** Keyless is rate-limited. After the existing single retry, a 429 is thrown as `Tavily 429 <statusText>: <first 300 chars>`, so Tavily's text reaches the model unchanged.
 - **Settings.** The Tavily key field has the hint "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).", the badge reads `keyless` for an empty key, and Test connection works without a key.
 - **Not verified live.** Keyless mode has not been tried against the live Tavily API. Tests use a mocked `fetch`.
+
+## Jev key is sent as entered
+
+- **Change.** `decideWithJev` trims the Jev key and sends it as `Authorization: Bearer <key>`. There is no client-side format, prefix, or length rule, because Jev key formats change (`sk-glm5-`, `sk-jev-`, later ones). The Jev server decides validity.
+- **Hint.** The Jev key field says: "Paste the full key. A masked key shown on the dashboard will be rejected."
+- **Tests.** `tests/jev-key.test.mjs` checks keys of several formats reach Jev unchanged, the 401 error keeps its format and redacts the key, an empty key sends nothing, and Test connection sends one real request.
