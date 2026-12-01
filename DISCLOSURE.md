@@ -26,7 +26,7 @@ The software calls these only when you enter a key and select the service. No ca
 | Google Gemini API | Language model and decision model |
 | OpenAI API, or any OpenAI-compatible endpoint you choose | Language model and decision model |
 | Tavily, Firecrawl, TinyFish | Web search, page scrape and fetch |
-| Jev (`jev-ai.org`) | Decision model |
+| Jev, by TypeSafe (`api.typesafe.ai`) | Decision model |
 
 Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. Read their terms before you use them with private data. The extensions have no server of their own, no accounts, no telemetry, and no cloud sync.
 

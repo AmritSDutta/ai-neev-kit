@@ -85,7 +85,7 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 - Firecrawl: `POST https://api.firecrawl.dev/v2/search` and `POST https://api.firecrawl.dev/v2/scrape`, Bearer header.
 - TinyFish search: `GET https://api.search.tinyfish.ai?query=...&domain_type=...`, `X-API-Key` header.
 - TinyFish fetch: `POST https://api.fetch.tinyfish.ai`, `X-API-Key` header.
-- Jev: `POST https://jev-ai.org/api/v1/systemone/` (trailing slash required), Bearer header.
+- Jev: `POST https://api.typesafe.ai/v1/systemone` (TypeSafe's official System One API), Bearer header with a key from console.typesafe.ai. Not jev-ai.org, which is an unofficial third-party host with its own keys.
 - Keys travel only in the documented header. Never put a key in a URL, error, log, or committed file.
 
 ## Caps, timeouts, and errors

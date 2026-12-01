@@ -152,3 +152,13 @@ test("sensitive key plain text from legacy storage still loads", async () => {
   const store = createSettingsStore({ encryption: vault(), storage: fakeStorage({ geminiApiKey: "legacy" }) });
   assert.equal((await store.loadSettings()).geminiApiKey, "legacy");
 });
+
+test("a stored Gemini decision model outside GEMINI_DECISION_MODELS reads as gemini-decision-1 and cannot be saved", async () => {
+  const storage = fakeStorage();
+  await storage.set({ decisionGeminiModel: "gemini-3.8-flash" });
+  const store = createSettingsStore({ encryption: vault(), storage });
+  assert.equal((await store.loadSettings()).decisionGeminiModel, "gemini-decision-1");
+  const saved = await store.saveSettings({ decisionGeminiModel: "gemini-3.7-flash", geminiModel: "gemini-3.7-flash" });
+  assert.equal(saved.decisionGeminiModel, "gemini-decision-1");
+  assert.equal(saved.geminiModel, "gemini-3.7-flash", "the chat model list is unaffected");
+});

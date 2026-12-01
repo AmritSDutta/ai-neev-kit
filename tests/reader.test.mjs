@@ -33,7 +33,7 @@ test("manifest has the plan's permissions, no content scripts, no webNavigation,
   assert.ok(!all.includes("<all_urls>"));
   for (const host of [
     "https://generativelanguage.googleapis.com/*", "https://api.openai.com/*", "https://api.tavily.com/*",
-    "https://api.firecrawl.dev/*", "https://api.search.tinyfish.ai/*", "https://api.fetch.tinyfish.ai/*", "https://jev-ai.org/*",
+    "https://api.firecrawl.dev/*", "https://api.search.tinyfish.ai/*", "https://api.fetch.tinyfish.ai/*", "https://api.typesafe.ai/*",
   ]) assert.ok(m.host_permissions.includes(host), host);
   assert.equal(m.host_permissions.length, 7);
   assert.ok(m.host_permissions.every((h) => h.startsWith("https://") && !h.startsWith("https://*")));

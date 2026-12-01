@@ -311,7 +311,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 ## Jev key is sent as entered
 
 - **Change.** `decideWithJev` trims the Jev key and sends it as `Authorization: Bearer <key>`. There is no client-side format, prefix, or length rule, because Jev key formats change (`sk-glm5-`, `sk-jev-`, later ones). The Jev server decides validity.
-- **Hint.** The Jev key field says: "Paste the full key. A masked key shown on the dashboard will be rejected."
+- **Hint.** Superseded below by the TypeSafe hint.
 - **Tests.** `tests/jev-key.test.mjs` checks keys of several formats reach Jev unchanged, the 401 error keeps its format and redacts the key, an empty key sends nothing, and Test connection sends one real request.
 
 ## Test connection is per tab, and Save needs a pass
@@ -324,7 +324,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 ## Gemini decision model is `gemini-decision-1`
 
 - **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
-- **Saved values.** A `decisionGeminiModel` saved earlier is kept and still shown in the select, so nobody's setting is rewritten.
+- **Saved values.** Superseded below: a stored value outside the list now reads as the default.
 - **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
 
 ## OpenAI decision model uses the Decisions API
@@ -338,3 +338,18 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 ## Decision Test connection question
 
 - **Change.** Test connection sends the same yes/no question to Jev, Gemini, and OpenAI: "Does a clear sky appear blue to human eyes mostly?", with the state "A clear daytime sky, seen by human eyes." The old state, "The sky is blue.", gave away the answer. The question text is the exported `DECISION_TEST_QUESTION` in `shared/ui/settings.js`.
+
+## Jev goes to TypeSafe's official API, not jev-ai.org
+
+- **Bug.** A valid key still got `Jev 401` from `https://jev-ai.org/api/v1/systemone/`. jev-ai.org is an independent third-party Jev host, not TypeSafe, and it issues its own `sk-jev-` keys. TypeSafe's own API is `POST https://api.typesafe.ai/v1/systemone`, with keys from console.typesafe.ai. A TypeSafe key sent to jev-ai.org is rejected. The trim fix earlier in this PR was correct, but it did not touch this cause.
+- **Fix.** `JEV_URL` is `https://api.typesafe.ai/v1/systemone`. The body (`{ model, state, questions }`) and the answer (`answers.<name>`) are the same System One shape. The reader manifest's host permission changes from `https://jev-ai.org/*` to `https://api.typesafe.ai/*`. The agent already has `<all_urls>`.
+- **Hint.** The Jev key field says: "A TypeSafe API key from console.typesafe.ai. Paste the full key, not the masked one."
+- **Sources.** TypeSafe's JavaScript SDK on GitHub (see below). docs.typesafe.ai was not reachable from the build sandbox.
+- **Confirmed by TypeSafe's SDK.** `typesafe-ai/typesafe-sdk-js` v0.7.0 has `DEFAULT_BASE_URL = "https://api.typesafe.ai"`, posts to `/v1/systemone`, and sends `Authorization: Bearer <key>`. Its default model is `jev-latest`. The SDK does not list `jev-1.13` or `jev-1.14`, so those IDs remain unconfirmed.
+- **Score fix.** The SDK types say score criteria are "indexed by score from zero", and the legend and probabilities are keyed by that 0-based score. The adapter passed the Jev score through as a 1-based tier, so every Jev score was one tier too low. It now returns `score + 1`, rejects a score outside 0 to (tiers − 1), and builds `legend` from the tiers.
+- **Not verified live.** No real TypeSafe key was used.
+
+## Gemini decision model list is enforced on load
+
+- **Bug.** The select still listed `gemini-3.8-flash`. The store kept any saved string, and the select appends a saved value it does not know, so a chat model saved before the change stayed visible and in use.
+- **Fix.** The store limits `decisionGeminiModel` to `GEMINI_DECISION_MODELS`. A stored value outside the list reads as `gemini-decision-1`, and saving one is ignored. Chat models are unaffected.

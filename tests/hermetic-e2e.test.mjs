@@ -127,7 +127,7 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemi
 const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-1:generateContent"; // the default decision model
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_DECISIONS_URL = "https://api.openai.com/v1/decisions";
-const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
+const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 const TAVILY_URL = "https://api.tavily.com/search";
 const FIRECRAWL_SEARCH_URL = "https://api.firecrawl.dev/v2/search";
 
@@ -238,7 +238,7 @@ test("E2E-3 decision models: one normalized shape from all three adapters, and s
   };
   const scenario = { type: "yes_no" };
   const answers = {
-    jev: { yes_no: { noul: 0.9 }, choice: { choice: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { score: 2.25, legend: { 1: "low", 2: "mid", 3: "high" }, confidence: 0.6 } },
+    jev: { yes_no: { noul: 0.9 }, choice: { choice: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { score: 1.25, legend: { 0: "low", 1: "mid", 2: "high" }, confidence: 0.6 } },
     llm: { yes_no: { value: true, confidence: 0.9 }, choice: { value: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } }, score: { value: 2.25, confidence: 0.6 } },
   };
   route("POST", JEV_URL, () => ({ body: { answers: { decision: answers.jev[scenario.type] } } }));

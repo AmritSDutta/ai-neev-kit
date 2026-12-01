@@ -52,7 +52,7 @@ test("only the selected provider is called, and switching stops calls to the old
   mock.queue.push(jev({ noul: 0.9 }));
   await decide({ settings: { ...base, decisionProvider: "jev" }, state: "s", question: yesNo });
   assert.deepEqual(mock.calls.map((c) => new URL(c.url).host), [
-    "jev-ai.org", "generativelanguage.googleapis.com", "api.openai.com", "jev-ai.org",
+    "api.typesafe.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.typesafe.ai",
   ]);
 });
 
@@ -89,7 +89,7 @@ test("choice normalization", async () => {
 });
 
 test("score normalization keeps decimals and includes a legend", async () => {
-  mock.queue.push(jev({ score: 1.75, legend: { 1: "low", 2: "mid", 3: "high" }, confidence: 0.8 }));
+  mock.queue.push(jev({ score: 0.75, legend: { 0: "low", 1: "mid", 2: "high" }, confidence: 0.8 }));
   mock.queue.push(gemini({ value: 1.75, confidence: 0.8 }));
   mock.queue.push(openaiDecision({ type: "score", score: 0.75, confidence: 0.8, probabilities: [] }));
   for (const provider of ["jev", "gemini", "openai"]) {

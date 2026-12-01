@@ -68,6 +68,9 @@ export const SHARED_DEFAULTS = Object.freeze({
   maxWebResults: 5,
 });
 
+/** Settings limited to a fixed list. A stored value outside the list (for example a chat model saved as the Gemini decision model) reads as the default. */
+const ALLOWED = { decisionGeminiModel: GEMINI_DECISION_MODELS };
+
 function defaultStorageArea() {
   return globalThis["chrome"]?.storage?.local ?? null;
 }
@@ -100,7 +103,8 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
     for (const key of knownKeys) {
       const fallback = allDefaults[key];
       const value = input?.[key];
-      out[key] = value !== undefined && value !== null && typeof value === typeof fallback ? value : fallback;
+      const ok = value !== undefined && value !== null && typeof value === typeof fallback && (!ALLOWED[key] || ALLOWED[key].includes(value));
+      out[key] = ok ? value : fallback;
     }
     return out;
   }
@@ -122,6 +126,7 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
       const fallback = allDefaults[key];
       const value = partial[key];
       if (typeof value !== typeof fallback) continue;
+      if (ALLOWED[key] && !ALLOWED[key].includes(value)) continue;
       toWrite[key] = sensitive.has(key) ? await encryption.encryptString(value) : value;
     }
     if (Object.keys(toWrite).length) await area().set(toWrite);

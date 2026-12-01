@@ -44,7 +44,7 @@ test("Jev yes_no: request mapping to noul, trailing slash, header, model", async
   mock.queue.push(reply({ answers: { decision: { noul: 0.83 } } }));
   const out = await decideWithJev({ settings, state: "facts", question: yesNo });
   const [c] = mock.calls;
-  assert.equal(c.url, "https://jev-ai.org/api/v1/systemone/");
+  assert.equal(c.url, "https://api.typesafe.ai/v1/systemone");
   assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers.Authorization, "Bearer JEV-KEY");
   assert.equal(c.init.headers["Content-Type"], "application/json");
@@ -66,13 +66,20 @@ test("Jev choice: criteria map and parsed choice, confidence, probabilities", as
   assert.deepEqual(out, { model: "jev-1.14", value: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } });
 });
 
-test("Jev score: criteria are the tiers, and the score is not rounded", async () => {
-  mock.queue.push(reply({ answers: { decision: { score: 2.4999, legend: { 1: "low", 2: "medium", 3: "high" }, confidence: 0.9 } } }));
+test("Jev score: criteria are the tiers, the 0-based score becomes a 1-based tier, and it is not rounded", async () => {
+  mock.queue.push(reply({ answers: { decision: { score: 1.25, legend: { 0: "low", 1: "medium", 2: "high" }, confidence: 0.9 } } }));
   const out = await decideWithJev({ settings, state: "s", question: score });
   assert.deepEqual(mock.calls[0].body.questions.decision, { type: "score", instructions: "How risky?", criteria: ["low", "medium", "high"] });
-  assert.equal(out.value, 2.4999);
+  assert.equal(out.value, 2.25);
   assert.deepEqual(out.legend, { 1: "low", 2: "medium", 3: "high" });
   assert.equal(out.confidence, 0.9);
+});
+
+test("Jev score outside 0 to N-1 is an error", async () => {
+  for (const bad of [-0.5, 2.01]) {
+    mock.queue.push(reply({ answers: { decision: { score: bad, confidence: 1 } } }));
+    await assert.rejects(decideWithJev({ settings, state: "s", question: score }), /"score" must be a number from 0 to 2/);
+  }
 });
 
 test("Jev omits instructions when none are given", async () => {
