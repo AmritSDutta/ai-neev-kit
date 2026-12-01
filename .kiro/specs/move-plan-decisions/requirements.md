@@ -25,8 +25,8 @@ The two files are mentioned in 52 files (docs pages, specs, steering, scripts, t
 2.6 A search for `PLAN.md` and `DECISIONS.md` SHALL turn up no reference that points to the repository root.
 
 ### 3. The documentation site
-3.1 `docs/` is the root of the Mintlify site (`docs/docs.json`). The two moved files contain text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser may reject, and they are not meant to be published as pages.
-3.2 Therefore `docs/.mintignore` SHALL list `PLAN.md` and `DECISIONS.md`, so they are neither processed nor published.
+3.1 `docs/` is the root of the Docs7 site (`docs/docs.json`, previewed with `docs7 dev docs`). The two moved files contain text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser may reject, and they are not meant to be published as pages.
+3.2 Therefore `docs/.docs7ignore` SHALL list `PLAN.md` and `DECISIONS.md`, so they are neither processed nor published.
 3.3 `docs/docs.json` SHALL NOT be changed. The two files are not added to the navigation.
 
 ### 4. Nothing else breaks
@@ -37,4 +37,4 @@ The two files are mentioned in 52 files (docs pages, specs, steering, scripts, t
 ### 5. Out of scope
 5.1 `DISCLOSURE.md`, `KIRO_USAGE.md`, and `SUBMISSION.md` do not move.
 5.2 No rewrite or trimming of the content of the two files.
-5.3 No change to how the Mintlify site is hosted or deployed.
+5.3 No change to how the Docs7 site is hosted or deployed.

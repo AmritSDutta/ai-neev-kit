@@ -469,5 +469,5 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 
 - **Change.** `PLAN.md` and `DECISIONS.md` moved from the repository root to `docs/`, so the root keeps `README.md`, `LICENSE`, and the submission documents (`DISCLOSURE.md`, `KIRO_USAGE.md`, `SUBMISSION.md`). Spec: `.kiro/specs/move-plan-decisions/`.
 - **References.** Every mention elsewhere in the repository (README, specs, steering, docs pages, and the three `see docs/DECISIONS.md` messages in `scripts/`) now says `docs/PLAN.md` or `docs/DECISIONS.md`. Earlier entries in this file that say `PLAN.md` mean this same file, now in the same folder.
-- **Not published.** `docs/` is the root of the documentation site, so `docs/.mintignore` lists both files. `PLAN.md` holds text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser could reject.
+- **Not published.** `docs/` is the root of the documentation site, so `docs/.docs7ignore` lists both files. The Docs7 CLI reference documents this file (and `.mintignore`) for uploads; it does not say whether a GitHub-connected deployment reads it, so check the next deploy. `PLAN.md` holds text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser could reject.
 - **Old links.** A link to either file at the repository root now returns 404. GitHub keeps no redirect.
