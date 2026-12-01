@@ -10,6 +10,8 @@ One shared AI library and two Chrome extensions built on it.
 
 Both extensions import the same `shared/` code. They differ in permissions, features, and layout. Full requirements are in [`PLAN.md`](PLAN.md). Every choice the plan left open is recorded in [`DECISIONS.md`](DECISIONS.md). The documentation site source is in [`docs/`](docs/).
 
+End-user manuals, with no implementation detail: [`USER_MANUAL_AGENT.md`](USER_MANUAL_AGENT.md) and [`USER_MANUAL_READER.md`](USER_MANUAL_READER.md).
+
 ## Before you start
 
 - Google Chrome 116 or later.

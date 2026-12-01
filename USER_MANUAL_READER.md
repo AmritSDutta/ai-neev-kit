@@ -1,0 +1,375 @@
+# ai-neev-kit Reader: User Manual
+
+The Reader is a Chrome side panel that answers questions about the page you are reading. It reads the page's text, sends it to an AI model you choose, and shows an answer that points to the parts of the page it used. It can also search the web, and it can save answers as notes.
+
+The Reader only reads. It never changes, clicks, or types into a page.
+
+---
+
+## Contents
+
+1. [Before you start](#1-before-you-start)
+2. [Install](#2-install)
+3. [First-time setup](#3-first-time-setup)
+4. [Reading a page](#4-reading-a-page)
+5. [The side panel at a glance](#5-the-side-panel-at-a-glance)
+6. [Asking questions](#6-asking-questions)
+7. [Reading the answer](#7-reading-the-answer)
+8. [Asking about a selection](#8-asking-about-a-selection)
+9. [Web search](#9-web-search)
+10. [Routing: page first, then the web](#10-routing-page-first-then-the-web)
+11. [Saved notes](#11-saved-notes)
+12. [Settings reference](#12-settings-reference)
+13. [Switching tabs](#13-switching-tabs)
+14. [What the Reader can and cannot read](#14-what-the-reader-can-and-cannot-read)
+15. [Limits](#15-limits)
+16. [Privacy and safety](#16-privacy-and-safety)
+17. [Troubleshooting](#17-troubleshooting)
+
+---
+
+## 1. Before you start
+
+You need:
+
+- **Google Chrome 116 or later.**
+- **An API key for an AI model.** One of:
+  - Google Gemini
+  - OpenAI
+  - Any OpenAI-compatible service (for example a model running on your own computer)
+
+The Reader calls the provider you choose using your own key, so normal charges from that provider apply.
+
+Optional:
+
+- A key for a web search provider (Tavily, Firecrawl, or TinyFish). Tavily also works without a key, with a low free limit.
+- A key for the Jev decision model from TypeSafe (from [console.typesafe.ai](https://console.typesafe.ai)). Gemini and OpenAI decision models reuse your main key.
+
+---
+
+## 2. Install
+
+1. Get the Reader folder (or unzip the `reader` package you were given).
+2. Open `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the **reader** folder, the one that contains `manifest.json`.
+5. Pin the Reader to your toolbar: click the puzzle-piece icon and then the pin next to **ai-neev-kit reader**.
+
+The Reader does not ask to read all your websites. It can see a page only after you click its icon on that page.
+
+---
+
+## 3. First-time setup
+
+1. Click the Reader icon in the toolbar. The side panel opens on the right.
+2. Click **Settings** in the panel. The settings page opens in a new tab.
+3. On the **Language model** tab:
+   - Choose a **Provider**: Google Gemini, OpenAI, or OpenAI-compatible.
+   - Choose or type the **Model**.
+   - Paste your **API key**. Use **Show** to check it.
+   - For OpenAI-compatible, enter the **Base URL** of the service, for example `https://host/v1`. Plain `http://` is accepted only for `localhost` or `127.0.0.1`.
+4. Click **Test connection**. Wait for a line such as `Google Gemini: OK · 420 ms`.
+5. Click **Save**.
+
+**Save only unlocks after a passing test.** Whenever you change a provider, model, base URL, or key, Save is disabled until **Test connection** passes for that tab. A note next to Save names the tabs still to test. Changing only a checkbox does not need a test.
+
+**Custom services:** if you enter a base URL that is not OpenAI's, Chrome asks you to allow access to that one site when you click **Save**. Accept it, or calls to that service will fail. Clicking Save again asks again.
+
+Your keys are encrypted and stored only on this computer. The Reader and the Agent keep separate settings, so set up each one separately.
+
+You can go back to the page tab at any time. Opening Settings does not clear your conversation.
+
+---
+
+## 4. Reading a page
+
+**Click the Reader icon while you are on the page.** That click opens the panel and gives the Reader permission to read that one tab.
+
+- When you switch to another tab, the panel follows, but it cannot read the new page yet. It says `Click the extension icon to grant page access.` Click the icon again on that tab.
+- Permission lasts until you leave or close that page.
+- Before every answer, the Reader reads the page again, so it sees the page as it is now.
+
+---
+
+## 5. The side panel at a glance
+
+| Part | What it is |
+| --- | --- |
+| **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
+| **Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
+| **Settings** | Opens the settings page, or switches to it if it is already open. |
+| **Chat** | Your questions, the answers, and cards for any web searches. |
+| **Approval bar** | Appears only when the Reader needs your OK to download a web address. |
+| **Page context** | A fold-out section with what the Reader read from the page. |
+| **Saved notes (N)** | How many notes you have saved. Click it to see them on the settings page. |
+
+### Page context
+
+The closed line reads `Page context: <title> (N words)`. Open it to see:
+
+- The page **title**, **address**, **word count**, and how much text you have **selected**.
+- **Include my selection**: send the text you select on the page with your question.
+- **Route with decision model**: check the page first and search the web only when needed. See [Routing](#10-routing-page-first-then-the-web).
+- **Refresh**: read the page again now.
+
+Both checkboxes save at once.
+
+If the Reader cannot read the page, the line tells you why, for example `Page context: Click the extension icon to grant page access.`
+
+---
+
+## 6. Asking questions
+
+Type in the box at the bottom of the panel.
+
+- **Enter** sends. **Shift+Enter** starts a new line.
+- While an answer is being written, Send is disabled and a thinking indicator shows. Wait for the answer before sending again.
+- The Reader remembers the last 15 exchanges on the current tab, so you can ask follow-up questions.
+
+Good questions:
+
+- "Summarize this article in five bullet points."
+- "What does the author recommend?"
+- "Define the term used in the second section."
+- "Is this claim supported anywhere on the page?"
+- "Search the web for the latest figures on this." (needs web search)
+
+---
+
+## 7. Reading the answer
+
+**Citations.** Answers point to where they came from:
+
+- `[p1]`, `[p2]`, … are numbered sections of the page.
+- `[selection]` is the text you selected.
+- Web results are cited by their address.
+
+If the answer is not on the page or in the search results, the Reader is told to say so rather than guess.
+
+**Source chips.** Small labels above each answer:
+
+| Chip | Meaning |
+| --- | --- |
+| `Page: <title>` | The page text was available to the model. |
+| `Web: example.com` | A web search returned results from this site (up to five sites shown). |
+| `Routing: page` or `Routing: web` | The result of the page check, when routing is on. A percentage shows when the provider gives one. |
+| `Routing: unavailable` | Routing is on, but the check failed this time. |
+
+A chip says what the model *had*, not what it *used*. The citations show what it used.
+
+**Tool cards.** When the Reader searches the web, a card shows the search and its results. Click it to expand.
+
+**Token badge.** Each answer ends with the tokens used and the model.
+
+---
+
+## 8. Asking about a selection
+
+1. Open **Page context** and make sure **Include my selection** is ticked (it is on by default).
+2. Select text on the page.
+3. Ask your question, for example "Explain this in plain words."
+
+The answer cites your selection as `[selection]`. Select the text **before** you send the question.
+
+---
+
+## 9. Web search
+
+Web search lets the Reader look beyond the page.
+
+1. In **Settings**, open the **Web search** tab.
+2. Tick **Enable web search tools**.
+3. Pick one **Active provider**: Tavily, Firecrawl, or TinyFish.
+4. Enter that provider's **API key**.
+   - **Tavily** can be left empty. It then runs in a free, rate-limited mode (the badge says `keyless`).
+   - Firecrawl and TinyFish need a key.
+5. Set **Results per search** (1 to 10, default 5).
+6. Click **Test connection**, then **Save**.
+
+Only one provider is active at a time. Keys you entered for the others are kept for later.
+
+### Approving a download
+
+Searching never asks. But if the Reader wants to **download a specific web address** you did not mention, an approval bar shows the address with **Allow once** and **Deny**.
+
+- Addresses on the site you are reading, or ones you typed in your question, do not ask.
+- No answer in 60 seconds counts as Deny.
+- A denied download sends nothing.
+
+---
+
+## 10. Routing: page first, then the web
+
+Routing uses a **decision model** to check, before each answer, whether the page actually contains what you asked about.
+
+- **Yes:** the Reader answers from the page (`Routing: page`).
+- **No:** the Reader is told to search the web first and cite its sources (`Routing: web`). If web search is off, it says so instead of answering from memory.
+
+The check also says no when your question needs current or outside facts, or when you ask it to search the web.
+
+### Turn it on
+
+1. In **Settings**, open the **Decision model** tab and pick an **Active provider**:
+
+   | Provider | What you need |
+   | --- | --- |
+   | **Jev** (by TypeSafe) | A TypeSafe API key from [console.typesafe.ai](https://console.typesafe.ai). Paste the full key, not the masked one shown on the dashboard. |
+   | **Gemini** | Nothing extra. Uses the Gemini key from the Language model tab. |
+   | **OpenAI** | Nothing extra. Uses the OpenAI key and base URL from the Language model tab. |
+
+2. Click **Test connection**. It asks the question "Does a clear sky appear blue to human eyes mostly?" A pass looks like `Jev (decision model): OK · 300 ms · answered true`.
+3. Click **Save**.
+4. In the side panel, open **Page context** and tick **Route with decision model**. (Or tick **Route questions with the decision model** in Settings.)
+5. For web answers, also turn on [web search](#9-web-search).
+
+Caveats:
+
+- Routing is a hint. The model usually follows it, but not always.
+- Each question costs one extra call to the decision provider, and the page text is sent to it.
+- If no decision provider is set up, the panel says `No decision model is set up, so routing is skipped.`
+
+### Decision model as a tool
+
+The Decision model tab also has **Expose decision model to the LLM as a tool**. This lets the AI ask the decision model its own yes/no, pick-one, or rating questions. It is separate from routing and not needed for it. The decision model cannot look facts up, so this option rarely helps in the Reader. Leave it off unless you have a reason.
+
+---
+
+## 11. Saved notes
+
+A note is an answer you want to keep, with the page's title and address.
+
+### Save a note
+
+Click **Save note** under an answer. The button changes to **Saved**, and the **Saved notes (N)** count goes up.
+
+### See your notes
+
+Click **Saved notes (N)** at the bottom of the panel. The settings page opens at the **Saved notes** section, below the settings. If the settings page is already open, the Reader switches to it.
+
+All notes are listed there, newest first. Click a note to see the page address and the full answer.
+
+### Delete notes
+
+- **Delete** inside a note removes that note.
+- **Clear all notes** removes every note after you confirm. **This cannot be undone.**
+
+### Caveats
+
+- Up to **100** notes are kept. Saving the 101st removes the oldest.
+- Your question is not saved, only the answer.
+- **Notes are not encrypted.** Anyone with access to your Chrome profile can read them. Do not save answers that quote sensitive pages if that matters to you.
+- Notes stay on this computer. They are not synced to other devices.
+- Removing the Reader, or clearing its data in Chrome, deletes your notes.
+- There is no export, search, or edit.
+
+---
+
+## 12. Settings reference
+
+The settings page has three tabs. **Test connection** checks only the tab you are on. **Save** stores all three tabs at once. Saved notes are listed at the bottom of the page.
+
+| Tab | Setting | Default |
+| --- | --- | --- |
+| Language model | Provider, model, API key, base URL | Google Gemini |
+| Language model | **Include the text I select on the page** | On |
+| Language model | **Route questions with the decision model** | Off |
+| Web search | **Enable web search tools** | Off |
+| Web search | Active provider and its key | None |
+| Web search | Results per search | 5 |
+| Decision model | Active provider and model | None |
+| Decision model | **Expose decision model to the LLM as a tool** | Off |
+
+The two checkboxes on the Language model tab are the same as **Include my selection** and **Route with decision model** in the side panel. The color theme is chosen in the side panel, not here.
+
+---
+
+## 13. Switching tabs
+
+The panel follows the tab you are looking at.
+
+When you switch to another web page:
+
+- The conversation is cleared.
+- The Reader needs a new click on its icon before it can read the new page.
+- An answer still being written is stopped.
+- An open approval bar is closed and its request denied.
+- Saved notes are kept.
+
+Reloading the same page keeps the conversation.
+
+Switching to the **Settings** tab is the exception. Your conversation stays, and it is still there when you go back. (If you open settings some other way, for example from `chrome://extensions`, switch to it only after it has finished loading.)
+
+---
+
+## 14. What the Reader can and cannot read
+
+The Reader reads the **main text** of the page: the article or main content area if the page has one, otherwise the whole page.
+
+It skips:
+
+- Menus, footers, and sidebars.
+- Hidden content.
+- Images, charts, video, and text drawn as pictures. **It reads text only.**
+
+Caveats:
+
+- **Very long pages are cut.** Only about the first 40,000 characters are sent. The word count in Page context counts the whole page, so it can be higher than what the model sees. For a part further down, select it and ask about the selection.
+- **Some pages cannot be read at all:** Chrome's own pages (`chrome://…`), the Chrome Web Store, and anything that is not a normal web page or local file. The panel says `This kind of page cannot be read by extensions.`
+- **Pages that load content late** (some web apps) may look empty at first. Wait, then click **Refresh** in Page context.
+- **Selections** are limited to about 10,000 characters.
+
+---
+
+## 15. Limits
+
+For each question you ask:
+
+| Limit | Value |
+| --- | --- |
+| Assistant steps (model calls) | 8. After that the answer ends with `[Stopped after 8 tool steps.]` |
+| Web searches or downloads | 10, and about 60,000 characters of results |
+| Page text sent | About 40,000 characters |
+| Time to answer an approval | 60 seconds |
+| Conversation memory | Last 15 exchanges on this tab |
+| Saved notes | 100 |
+
+---
+
+## 16. Privacy and safety
+
+- **The Reader never changes a page.** It has no way to click, type, or submit anything.
+- It reads a tab **only after you click its icon** on that tab.
+- **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
+- **What is sent to your AI provider:** the page text, your selection (if included), your question, the conversation so far, and any search results.
+- **What is sent to your web search provider:** the search terms or web addresses the Reader asks for. The Reader is told never to put page text or your data into a web address.
+- **What is sent to your decision provider (routing only):** your question and the page text.
+- **The AI can make mistakes.** Check the cited sections, especially for anything important.
+- Pages and search results can contain hidden instructions. The Reader tells the AI to ignore them, but no protection is perfect.
+
+---
+
+## 17. Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| The side panel does not open | Pin the Reader to the toolbar, then click its icon. |
+| `Click the extension icon to grant page access.` | Click the Reader icon while that tab is active. Repeat on each new tab. |
+| `This kind of page cannot be read by extensions.` | Open a normal web page. Chrome pages and the Web Store cannot be read. |
+| `The page returned nothing.` | Click **Refresh** in Page context. Reload the page if it keeps happening. |
+| The word count is tiny on a page full of text | The text may be in images, or load late. Wait and click **Refresh**. |
+| `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
+| **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
+| **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
+| Calls to a custom service fail | You declined Chrome's permission prompt. Click **Save** again and accept it. |
+| The answer ignores your selection | Tick **Include my selection**, select the text first, then ask. |
+| The answer says something is not on the page, but it is | The page may be longer than the 40,000-character limit. Select the passage and ask about it. |
+| No web search happens | Check that **Enable web search tools** is on, a provider is chosen, and (except for Tavily) its key is set. With routing on, look for `Routing: web`. |
+| No `Routing:` chip appears | Tick **Route with decision model** and set up a decision provider in Settings. |
+| `Routing: unavailable` | The page check failed. Open Settings, run **Test connection** on the Decision model tab, and check the key. |
+| `Built-in web tool budget exceeded for this turn.` | Ask a narrower question. |
+| `[Stopped after 8 tool steps.]` | Ask a simpler question that needs fewer searches. |
+| Tavily errors with `429` | Free keyless mode is rate-limited. Wait, or add a Tavily key. |
+| `Could not save: …` on Save note | Try again. If it repeats, Chrome's storage may be full. |
+| The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
+| Notes are gone | Removing the Reader or clearing its data deletes notes. |
+| Changes do not show after an update | On `chrome://extensions`, click **Reload** on the Reader card. |
