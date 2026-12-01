@@ -23,6 +23,22 @@ Start with the module table to find the folder you need. The key functions below
 | `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `dom.js`, `approval.js`, `turn.js`, `theme.css`, `chat.css`, `settings.css`, `approval.css` | Chat window, settings panel, themes, a small DOM helper, the approval bar, the turn gate, and shared styles. |
 | `shared/approval/` | `ask.js` | `askWithTimeout` and the 60-second approval time limit. |
 
+## Built-in tools
+
+Every tool the shared library declares to the model, by the name the model sees. All are read-only (`readOnlyHint: true`), so none needs approval, except that `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first when an address is not on the page you are on and was not in your message (`shared/web/egress-guard.js`). Counts are per message.
+
+| Tool | Defined in | Available when | Budget |
+| --- | --- | --- | --- |
+| `builtin_tavily_search` | `shared/web/tavily.js` | Web search is on and Tavily is the active provider. The key is optional (keyless mode) | 10 web calls, 60,000 characters |
+| `builtin_firecrawl_search`, `builtin_firecrawl_scrape` | `shared/web/firecrawl.js` | Web search is on, Firecrawl is active, and its key is set | Same web budget |
+| `builtin_tinyfish_search`, `builtin_tinyfish_fetch` | `shared/web/tinyfish.js` | Web search is on, TinyFish is active, and its key is set | Same web budget |
+| `builtin_decide` | `shared/decision/tool.js` | A decision provider is ready and `decisionAsTool` is on | 10 calls |
+| `builtin_define_word` | `shared/dictionary/index.js` | Always, in both apps | 10 lookups |
+| `builtin_calculate` | `shared/math/index.js` | Always, in both apps | 10 calls |
+| `builtin_read_page` | `agent/page-read.js` | Agent only, when the tab answered the tool scan and is not paused (`canReadPage` in `agent/tools.js`) | 10 reads |
+
+Only one web provider's tools are declared at a time. Together the built-ins have their own budget of 8 tools and 12,000 characters, separate from page tools. See [Limits](/limits).
+
 ## Key functions
 
 - `sendChat({ settings, message, history, tools, executeTool, log, systemInstruction, nameOf, signal })` returns `{ text, usage }`. It is the only entry point to the LLM.

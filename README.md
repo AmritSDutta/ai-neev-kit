@@ -75,6 +75,22 @@ A decision model returns a typed answer (yes or no, a choice, or a score), never
 - **Expose decision model to the LLM as a tool** lets the chat model call `builtin_decide`.
 - In the reader, **Route questions with the decision model** first decides whether the answer is on the page, on the web, or both, and passes that as a hint.
 
+## What the model can use
+
+Besides the tools a page registers (agent only), the model can call these built-in tools. All of them are read-only for the page and run without asking, except a scrape or fetch of an address you did not choose, which asks first.
+
+| Tool | Apps | When it is available | Sends to |
+| --- | --- | --- | --- |
+| `builtin_tavily_search` | Both | Web search on, Tavily selected (the key is optional) | Tavily |
+| `builtin_firecrawl_search`, `builtin_firecrawl_scrape` | Both | Web search on, Firecrawl selected, key set | Firecrawl |
+| `builtin_tinyfish_search`, `builtin_tinyfish_fetch` | Both | Web search on, TinyFish selected, key set | TinyFish |
+| `builtin_decide` | Both | A decision model is ready and **Expose decision model to the LLM as a tool** is on | Your decision provider |
+| `builtin_define_word` | Both | Always. No key and no setting | `api.dictionaryapi.dev` (only the word) |
+| `builtin_calculate` | Both | Always. No key and no setting | `api.mathjs.org` (only the expressions) |
+| `builtin_read_page` | Agent | When the tab answered the tool scan and is not paused. The reader reads the page itself before every answer | Nothing. It reads the page in your browser |
+
+Each message allows 8 model steps, and at most 10 calls for each of web, decision, dictionary, math, and (agent) page reads. The agent also limits page tool calls to 20 a message. See [`docs/limits.mdx`](docs/limits.mdx).
+
 ## Try the agent
 
 1. With `npm start` running, open `http://127.0.0.1:8000/agent-demo.html`.

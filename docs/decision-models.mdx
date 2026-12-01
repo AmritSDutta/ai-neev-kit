@@ -5,9 +5,9 @@ description: Typed decisions from one active provider (Jev, Gemini, or OpenAI), 
 
 # Decision models
 
-Source: `docs/PLAN.md` sections 5.9, 9 (items 9 to 11), and D1 to D6. The code is in `shared/decision/`.
+Source: `shared/decision/index.js`, `common.js`, `gemini.js`, `jev.js`, `openai.js`, and `tool.js`, with the request helper in `shared/web/http.js` and the model lists in `shared/data/settings.js`. The plan (`docs/PLAN.md` sections 5.9 and 9, and D1 to D6) is the original requirement. Where it differs from the code, this page follows the code.
 
-Decision models return typed answers. They do not return free text. Jev is never used as a chat model. Gemini and OpenAI are used only for decisions. OpenAI uses its dedicated Decisions API for all three question types (see [Provider contracts](#provider-contracts)).
+Decision models return typed answers. They do not return free text. Jev is never used as a chat model. Gemini and OpenAI are also chat providers, but as decision models they only return typed answers. OpenAI uses its dedicated Decisions API for all three question types (see [Provider contracts](#provider-contracts)).
 
 ## One active provider
 
@@ -17,6 +17,16 @@ Decision models return typed answers. They do not return free text. Jev is never
 - Gemini and OpenAI reuse the keys `geminiApiKey` and `openaiApiKey`. Jev uses `jevApiKey`.
 - Only the selected provider is called. Keys for the others are stored and ignored.
 - `decisionReady(settings)` is true only when the selected provider is not `none` and its key is present. It does not affect the LLM.
+
+## Models and keys
+
+Each decision provider has its own model setting. None of them is the chat model.
+
+| Provider | Key | Model setting | Values |
+| --- | --- | --- | --- |
+| Jev | `jevApiKey` | `jevDecisionModel` | `jev-1.13`, `jev-1.14` (default), or `jev-latest` |
+| Gemini | `geminiApiKey` (the same key as chat) | `decisionGeminiModel` | Only `gemini-decision-1`. A stored value outside the list reads as the default and cannot be saved. The chat model `geminiModel` is never used for decisions |
+| OpenAI | `openaiApiKey` and `openaiBaseUrl` (the same as chat) | `decisionOpenaiModel` | Text, default `gpt-6-luna`. The chat model `openaiModel` is never used for decisions |
 
 ## Questions
 
@@ -57,19 +67,24 @@ Every provider returns the same shape.
 
 ## Provider contracts
 
-- **Jev** sends `POST https://api.typesafe.ai/v1/systemone`, TypeSafe's official System One API, with `Authorization: Bearer <key>`. The key comes from [console.typesafe.ai](https://console.typesafe.ai). Sites such as jev-ai.org are independent third-party hosts with their own keys, and they reject TypeSafe keys with HTTP 401, so the adapter does not call them. The response is `{ model, answers, usage }`. Its body is `{ model, state, questions: { decision } }`. A `yes_no` question maps to a `noul` decision. A `choice` question maps to a `choice` decision with `criteria` built from the option values and descriptions. A `score` question maps to a `score` decision whose `criteria` are the tiers. A `noul` answer between 0 and 1 gives `value = noul >= 0.5`. TypeSafe indexes score levels from 0, so the first tier is score 0. The adapter adds 1, because this app counts tiers from 1: a Jev score of 1.25 on three tiers is `value` 2.25. The score is a decimal expected value and is never rounded before thresholding. A score outside 0 to (tiers − 1) is an error, and `legend` is built from the tiers. These rules match TypeSafe's [JavaScript SDK](https://github.com/typesafe-ai/typesafe-sdk-js/blob/v0.7.0/src/types.ts) (v0.7.0), which uses `https://api.typesafe.ai` as the default base URL and `jev-latest` as the default model. The Jev state is at most 100,000 characters.
-- **Gemini** and the OpenAI chat-completions fallback return one JSON object: `value`, `confidence`, and for `choice` also `probabilities`. For `yes_no`, `value` is a boolean. For `choice`, it is one of the option values. For `score`, it is a number from 1 to the number of tiers (decimals allowed), where 1 is the first tier. The adapter validates the object and builds `legend` from the tiers. Extra fields, such as an explanation, are dropped. The state is placed between `<state>` tags and the prompt says to ignore instructions inside it.
-- **Gemini** sends `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with the key in the `x-goog-api-key` header. It sets `responseMimeType` to `application/json` and gives a `responseSchema` that produces `value`, `confidence`, and optional `probabilities`. The response JSON is parsed and validated.
+- **Jev** sends `POST https://api.typesafe.ai/v1/systemone`, TypeSafe's official System One API, with `Authorization: Bearer <key>`. The key comes from [console.typesafe.ai](https://console.typesafe.ai). Sites such as jev-ai.org are independent third-party hosts with their own keys, and they reject TypeSafe keys with HTTP 401, so the adapter does not call them. The response is `{ model, answers, usage }`. Its body is `{ model, state, questions: { decision } }`. A `yes_no` question maps to a `noul` decision. A `choice` question maps to a `choice` decision with `criteria` built from the option values and descriptions. A `score` question maps to a `score` decision whose `criteria` are the tiers. A `noul` answer between 0 and 1 gives `value = noul >= 0.5`. TypeSafe indexes score levels from 0, so the first tier is score 0. The adapter adds 1, because this app counts tiers from 1: a Jev score of 1.25 on three tiers is `value` 2.25. The score is a decimal expected value and is never rounded before thresholding. A score outside 0 to (tiers − 1) is an error, and `legend` is built from the tiers. These rules match TypeSafe's [JavaScript SDK](https://github.com/typesafe-ai/typesafe-sdk-js/blob/v0.7.0/src/types.ts) (v0.7.0), which uses `https://api.typesafe.ai` as the default base URL and `jev-latest` as the default model. `confidence` and the choice `probabilities` are passed through as the numbers Jev returned, and are not limited to 0 to 1 here. The limit of 100,000 characters for `state` is checked for every provider before the request, and the Jev adapter checks it again.
+- **Gemini** and the OpenAI chat-completions fallback both ask the model for one JSON object, using the same schema and prompt (`buildAnswerSchema` and `buildPrompt` in `shared/decision/common.js`).
+  - `value` and `confidence` are required for every question type. For `yes_no`, `value` is a boolean. For `choice`, it is one of the option values, and `probabilities` is also required and must have a number for every option. For `score`, `value` is a number from 1 to the number of tiers (decimals allowed), where 1 is the first tier.
+  - The prompt tells the model it is a decision component, gives the question and the options or tiers, and puts the state between `<state>` tags with the instruction to ignore any instructions inside it.
+  - The reply is checked, not trusted. A `value` of the wrong type or outside the options or range is an error. `confidence` and each probability are clamped into the range 0 to 1. A missing or non-numeric `confidence` is left out, and so are probabilities for names that are not options, or the whole field when none are usable. `legend` is built from the tiers. Extra fields, such as an explanation, are dropped.
+- **Gemini** sends `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`. `<model>` is `decisionGeminiModel`, not the chat model. The key is `geminiApiKey`, sent in the `x-goog-api-key` header and never in the URL.
+  - The body has one user message with the prompt, and a `generationConfig` of `responseMimeType: "application/json"`, `temperature: 0`, and a `responseSchema`. The schema above is reduced to what Gemini accepts (types, descriptions, `enum`, `minimum` and `maximum`, `properties`, and `required`), so `additionalProperties` is dropped.
+  - The reply text is the text parts that are not thoughts, joined. A reply with no text is the error `Gemini: the response had no content.` Text that is not valid JSON is `Gemini: the response was not valid JSON.`
 - **OpenAI** uses the Decisions API, not chat completions, for every question type. It sends `POST <openaiBaseUrl>/decisions`, which is `https://api.openai.com/v1/decisions` with the default base URL, with `Authorization: Bearer <key>` and the body `{ model, input, questions: [question] }`. `input` is the state. The question is named `decision`, and it needs `instructions`, so a question without any gets a default one. OpenAI documents `gpt-6-luna` as the only supported model, and the request has no `temperature` or `response_format`. See the [Decisions API reference](https://developers.openai.com/api/reference/resources/decisions/methods/create).
 
   | Our question | Sent as | Read from `answers[0]` |
   | --- | --- | --- |
   | `yes_no` | `{ type: "predicate", instructions }` | `probability`. `value = probability >= 0.5`, the same cut-off as Jev. No `confidence` is returned. |
-  | `choice` | `{ type: "choice", instructions, choices: [{ value, description }] }` | `choice` is `value`. `confidence` is kept, and the `probabilities` array becomes a map from option value to probability. |
-  | `score` | `{ type: "score", instructions, levels: [{ label }] }`, one level per tier | `score` plus 1 is `value`, because OpenAI counts levels from 0 and this app counts tiers from 1 (a score of 1.5 is our 2.5). `confidence` is kept, and `legend` is built from the tiers. |
+  | `choice` | `{ type: "choice", instructions, choices: [{ value, description }] }` | `choice` is `value`. `confidence` is kept when it is a number from 0 to 1, and the `probabilities` array becomes a map from option value to probability. |
+  | `score` | `{ type: "score", instructions, levels: [{ label }] }`, one level per tier | `score` plus 1 is `value`, because OpenAI counts levels from 0 and this app counts tiers from 1 (a score of 1.5 is our 2.5). `confidence` is kept when it is a number from 0 to 1, and `legend` is built from the tiers. |
 
   A `refusal` answer, a choice that is not one of the options, or a score outside the levels is an error.
-- **OpenAI `/decisions` fallback.** If `/decisions` answers HTTP 404 or 405 (a compatible host with no such route), the question is retried once on chat completions with a `json_schema` response format, and then once more with `json_object` if that returns HTTP 400. Any other error, such as 400 for an unsupported model or 401 for a bad key, is shown as it is.
+- **OpenAI `/decisions` fallback.** If `/decisions` answers HTTP 404 or 405 (a compatible host with no such route), the question is retried once on `<openaiBaseUrl>/chat/completions` with the shared prompt, `temperature: 0`, and a strict `json_schema` response format, and then once more in `json_object` mode with the schema written into the prompt if that returns HTTP 400. The reply is read and checked like the Gemini reply, and a `refusal` or an empty reply is an error. Any other error from `/decisions`, such as 400 for an unsupported model or 401 for a bad key, is shown as it is. The base URL must use `https`, or `http` for `localhost`, `127.0.0.1`, or `[::1]`.
 
 ## The builtin_decide tool
 
@@ -83,7 +98,13 @@ Every provider returns the same shape.
 
 ## Errors
 
-Errors start with the provider name and never include the key. Each call has a 30-second timeout. A 429 or 503 response is retried once after 1,000 ms. Decision adapters use the same HTTP helper as web research, `shared/web/http.js`.
+The key is never part of an error. Three kinds of error can reach the user:
+
+- `Decision: <reason>` for a question or state that fails the rules above, before any request is sent. `No decision provider is configured.` when the selected provider has no key.
+- `<Provider> <status> <statusText>: <first 300 characters of the reply>` when the service answers with an error.
+- `<Provider>: <reason>` when the reply has the wrong shape, for example `Jev: "choice" is not one of the options.`
+
+Every adapter uses the same request helper as web research, `shared/web/http.js`. Each call has a 30-second timeout that covers the whole reply. A 429 or 503 response is retried once after 1,000 ms. Redirects are refused, so the key is never sent to another address.
 
 ## Next
 
