@@ -37,11 +37,27 @@ Manifest comparison (`agent/manifest.json` vs `reader/manifest.json`):
 2.1 WHEN Test connection is run for the Jev decision model from either app, with a valid key THEN the request SHALL reach `https://api.typesafe.ai/v1/systemone` and return the server's real answer (success or a server-reported error), not a browser-level fetch failure.
 2.2 The agent and the reader SHALL behave identically for the Jev decision model, since the underlying code path is shared and has no app-specific branch.
 
-### What this spec needs before a fix can be written
+### What this spec needed before a fix could be written
 
 3.1 The browser's own console error for the failed `fetch()` call, read from the agent's side panel DevTools (right-click the panel → Inspect → Console) at the moment Test connection is clicked. Chrome prints a specific reason above the generic `TypeError: Failed to fetch` — for example a CSP violation line, a "blocked by client" / `net::ERR_*` code, or a CORS message — and that line, not the symptom, determines the real cause and the right fix. This project's own troubleshooting pages (`docs/troubleshooting.mdx`, `docs/agent/troubleshooting.mdx`) already tell users to do exactly this for an unexplained provider error.
 3.2 Confirmation of whether the agent extension has actually been reloaded (`chrome://extensions` → Reload) since any manifest change in this repository's recent history landed, since Chrome does not re-apply a changed `host_permissions` list to an already-running extension until it is reloaded or the browser restarts.
 3.3 Confirmation of the exact Chrome version in use, since `host_permissions` and CSP enforcement details have changed across Chrome releases, and this repository's own `minimum_chrome_version` is 116 while development and other recent specs in this repository reference much newer builds (146–150) for unrelated, still-experimental APIs.
+
+### Console evidence received (3.1)
+
+The owner reported the exact console output from the agent's `options.html`:
+
+```
+options.html:1 Access to fetch at 'https://api.typesafe.ai/v1/systemone' from origin
+'chrome-extension://dkjlpaiikmjclalckacmjkapdcnjlfee' has been blocked by CORS policy:
+Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin'
+header is present on the requested resource.
+options.js:185  POST https://api.typesafe.ai/v1/systemone net::ERR_FAILED
+```
+
+This is a genuine browser-enforced CORS preflight failure, not a generic `TypeError` with no further detail. Per Chrome's own documented behavior, an extension page such as `options.html` is supposed to bypass CORS entirely for a host its `host_permissions` already covers (see `design.md`'s "Update: console evidence received" section for the full reasoning and citation). A CORS failure happening here at all, for a host `<all_urls>` already covers on paper, points to Chrome enforcing a stale or unapplied permission grant for this specific installed/running copy of the agent extension — i.e. Candidate A in `design.md` (extension not reloaded since a manifest-affecting change) — rather than a genuine gap in `agent/manifest.json` as written.
+
+**Still needed (3.2):** direct confirmation that reloading the agent extension in `chrome://extensions` and retrying Test connection changes the outcome. This is the one remaining piece of evidence needed to close this spec either as "confirmed environment issue, no code change" (Candidate A) or escalate to Candidate B (a real, still-unexplained permission gap) if the reload does not fix it.
 
 ### Unchanged Behavior (Regression Prevention)
 

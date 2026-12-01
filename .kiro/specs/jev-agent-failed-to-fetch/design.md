@@ -9,13 +9,33 @@ This is an investigation-first design: the bug is confirmed to exist and to be e
 - **Bug_Condition (C)**: A Jev Test connection request from the agent's settings page fails with a browser-level fetch error (`TypeError: Failed to fetch` or similar), while the identical request from the reader's settings page succeeds.
 - **Candidate cause**: One specific, falsifiable explanation for C, each with its own confirming evidence and its own fix.
 
+## Update: console evidence received
+
+The owner reported the actual console output:
+
+```
+options.html:1 Access to fetch at 'https://api.typesafe.ai/v1/systemone' from origin
+'chrome-extension://dkjlpaiikmjclalckacmjkapdcnjlfee' has been blocked by CORS policy:
+Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin'
+header is present on the requested resource.
+options.js:185  POST https://api.typesafe.ai/v1/systemone net::ERR_FAILED
+```
+
+Three things this confirms:
+
+1. **A real CORS preflight ran and failed**, from `options.html` (the agent's options page, not the side panel). This matters: per Chrome's own documented behavior, an extension page (a popup, side panel, or options page, as distinct from a content script) is **not** subject to CORS at all for a host its extension has declared in `host_permissions` — the browser is supposed to skip the preflight and the origin check entirely for that case, the same way it already does for the reader's identical request to the same host. ([Chromium's own cross-origin-request documentation](https://www.chromium.org/Home/chromium-security/extension-content-script-fetches/) states extension pages "continue to be allowed to bypass CORS for cross-origin requests," conditioned on the declared host permission.)
+2. **This is not a server-side CORS problem to fix on TypeSafe's end.** The server not sending `Access-Control-Allow-Origin` is normal and expected — that is exactly the situation `host_permissions` exists to make irrelevant for an extension page. The reader's identical request to the same server succeeds for the same reason: its manifest's declared host permission is being honored, so Chrome never sends a preflight or enforces CORS for that call at all.
+3. **The request body, headers, and code path are confirmed identical** to the reader's (same `requestJson` call, same `Content-Type: application/json`, same adapter). So the only variable left is whether Chrome is currently applying the agent's `<all_urls>` host permission grant to this installed copy of the extension.
+
+This converges the investigation onto **Candidate A**: Chrome is not honoring the agent's `host_permissions` for this request, in this browser, right now — most plausibly because the running, installed agent extension has not been reloaded since its last `host_permissions`-affecting change (or load), so it is enforcing CORS the normal, un-privileged way, exactly as it would for an ordinary web page. The reader likely has been reloaded more recently, or was loaded fresh after its own last manifest edit, which is why it works.
+
 ## Candidate causes, ranked by how well they fit the evidence gathered so far
 
 ### A. The agent extension has not been reloaded since a manifest change (most likely)
 
 **Evidence for:** Chrome does not re-apply a `manifest.json` change to a running, already-loaded extension. If `host_permissions`, the CSP string, or any other manifest field changed in a recent merge (this repository has had several manifest-touching PRs merged in quick succession this session) and the user's loaded agent extension was not reloaded afterward, the *installed* extension could be running under a stale permission set that predates the current file — even though the file on disk looks correct. The bug report gives no indication either way; this needs direct confirmation.
 
-**Confirming evidence:** In `chrome://extensions`, the agent card's "Inspect views" / version matches expectations, and clicking **Reload** on the agent's card, then retrying Test connection, changes the outcome.
+**Confirming evidence:** In `chrome://extensions`, the agent card's "Inspect views" / version matches expectations, and clicking **Reload** on the agent's card, then retrying Test connection, changes the outcome. **This reload test is now the single decisive piece of evidence left** — the console output already received (above) is consistent with Candidate A, but only the reload test can confirm it over Candidate B.
 
 **Fix, if confirmed:** No code change. Document the need to reload after a manifest change more prominently (it's already implicit in `docs/troubleshooting.mdx`'s "An edit has no effect" row for source changes, but that row talks about `dist/`, not the manifest specifically — consider adding a manifest-specific row).
 
