@@ -103,7 +103,7 @@ A finding is a place where the code itself looks wrong or where a statement need
 
 | Document | Status | Changes | Task |
 | --- | --- | --- | --- |
-| `README.md` | Partly | Added the built-in tools table | 10 |
+| `README.md` | Partly | Added the built-in tools table, a section for AI coding agents pointing at `.kiro/`, a contents line, a build and data-flow overview, a developer guide (edit loop, debugging, tests, conventions, recipes, pull requests), a fuller layout, and a Learn more table. The per-extension feature list and Known limits are still pending | 10 |
 | `USER_MANUAL_AGENT.md` | Pending | | 12.1 |
 | `USER_MANUAL_READER.md` | Pending | | 12.1 |
 | `DISCLOSURE.md` | Partly | Names the dictionary and math services (code review fixes). Testing statements need the maintainer | 11, 12.2 |
