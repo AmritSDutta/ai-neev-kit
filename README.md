@@ -56,7 +56,7 @@ Use **Test connection** to check the selected model. It sends one short message.
 
 ### Web search (optional)
 
-Turn on **Enable web search tools**, then choose exactly one provider: Tavily, Firecrawl, or TinyFish. Enter that provider's key. Keys for the other providers can stay stored, but only the selected provider's tools are ever offered to the model. The model can then search the web or fetch a page, and each result appears as a tool card.
+Turn on **Enable web search tools**, then choose exactly one provider: Tavily, Firecrawl, or TinyFish. Enter that provider's key. Tavily's key is optional: with no key it runs in keyless mode (free, rate-limited). Keys for the other providers can stay stored, but only the selected provider's tools are ever offered to the model. The model can then search the web or fetch a page, and each result appears as a tool card.
 
 | Provider | Tools the model gets |
 | --- | --- |

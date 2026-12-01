@@ -12,8 +12,10 @@ Source: `PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `s
 Web search works like the LLM provider choice. You can store keys for all three providers. The `webSearchProvider` setting selects exactly one provider, or `none`.
 
 - `webSearchEnabled` is the master switch. When it is `false`, no web tools exist.
-- `activeWebIntegration(settings)` returns a provider only when `webSearchEnabled` is `true`, the provider is not `none`, and that provider's key is not empty.
+- `activeWebIntegration(settings)` returns a provider only when `webSearchEnabled` is `true`, the provider is not `none`, and that provider's key is not empty. Tavily is the exception: its key is optional, and with an empty key it runs in keyless mode (free, rate-limited).
 - Keys for the other providers are kept, but they never declare or run a tool.
+- Keyless Tavily follows the same switch. With **Enable web search tools** off, Tavily declares no tool and `executeWebTool` refuses its tool before any request, even with an empty key. Keyless mode starts only when the box is on and Tavily is selected.
+- The settings page's **Test connection** button is the one exception. It tests the selected provider as if web search were on, so you can check a provider before you enable it. With Tavily selected and no key, clicking it sends one keyless search even when the box is off. The model never gets the tool from this.
 - Switching providers is atomic. The old tools disappear and the new tools appear in the same save. Tools from two providers are never declared together.
 
 ## Which tools the model sees
@@ -22,7 +24,7 @@ Web search works like the LLM provider choice. You can store keys for all three 
 | --- | --- | --- | --- |
 | false | any | any | none |
 | true | none | any | none |
-| true | tavily | empty | none |
+| true | tavily | empty | Tavily tools only (keyless) |
 | true | tavily | present | Tavily tools only |
 | true | firecrawl | present | Firecrawl tools only |
 | true | tinyfish | present | TinyFish tools only |
@@ -58,13 +60,13 @@ Search tools run without a prompt. `builtin_firecrawl_scrape` and `builtin_tinyf
 
 | Provider | Request | Auth |
 | --- | --- | --- |
-| Tavily | `POST https://api.tavily.com/search` | `Authorization: Bearer` header |
+| Tavily | `POST https://api.tavily.com/search` | `Authorization: Bearer` header with a key. With no key, the `X-Tavily-Access-Mode: keyless` header and no `Authorization`. Never both. |
 | Firecrawl search | `POST https://api.firecrawl.dev/v2/search` | `Authorization: Bearer` header |
 | Firecrawl scrape | `POST https://api.firecrawl.dev/v2/scrape` | `Authorization: Bearer` header |
 | TinyFish search | `GET https://api.search.tinyfish.ai` with `query` and `domain_type` in the query string | `X-API-Key` header |
 | TinyFish fetch | `POST https://api.fetch.tinyfish.ai` | `X-API-Key` header |
 
-Every module has the same shape: `{ id, label, isConfigured, listTools, execute, testConnection }`. `testConnection` runs one small search and returns `{ ok, latencyMs, detail }`. It returns `ok: false` with the error text on failure, and `ok: false` with "API key is missing." when no key is stored.
+Every module has the same shape: `{ id, label, isConfigured, listTools, execute, testConnection }`. `testConnection` runs one small search and returns `{ ok, latencyMs, detail }`. It returns `ok: false` with the error text on failure, and `ok: false` with "API key is missing." when no key is stored (Firecrawl and TinyFish). Tavily needs no key, so its test with an empty key sends one keyless search. In keyless mode Tavily's rate-limit text reaches the model in the `Tavily 429 ...` error. An invalid key is not retried keyless. See [Tavily keyless mode](https://docs.tavily.com/documentation/keyless).
 
 Keys go only in the header. A key never goes in the URL. If the live Firecrawl API differs from this page, follow the live API and record the change in `DECISIONS.md` and in the README.
 

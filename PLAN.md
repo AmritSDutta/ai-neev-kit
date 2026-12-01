@@ -332,7 +332,9 @@ Rules:
 - **Exactly one active provider at a time.** `activeWebIntegration(settings)` returns the
   integration named by `settings.webSearchProvider` only when
   `webSearchEnabled === true`, the provider is not `"none"`, and that provider's API key is
-  non-empty. Otherwise it returns `null`.
+  non-empty. Otherwise it returns `null`. The exception is Tavily: with an empty key it is
+  still active and runs keyless (`X-Tavily-Access-Mode: keyless`, no `Authorization`). With a
+  key it sends `Authorization: Bearer <key>`. A request never carries both headers.
 - `getWebTools` returns the active provider's tools only. Credentials stored for other
   providers never contribute declarations, even when present and valid.
 - `executeWebTool` resolves the tool name to its owning provider and rejects the call if

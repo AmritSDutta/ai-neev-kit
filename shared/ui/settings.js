@@ -9,6 +9,7 @@ import { applyTheme } from "./theme.js";
 import { docOf, el, uniqueId } from "./dom.js";
 
 const WEB_NONE = { id: "none", label: "None" };
+const KEYLESS_HINT = "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).";
 const DECISION_CHOICES = [
   { id: "none", label: "None" },
   { id: "jev", label: "Jev" },
@@ -138,7 +139,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   }
 
   /** Password input with a Show/Hide button. */
-  function secretField(key, labelText) {
+  function secretField(key, labelText, hint) {
     const input = textInput(key, { type: "password" });
     const toggle = el(doc, "button", "", "Show");
     toggle.type = "button";
@@ -157,6 +158,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     const label = el(doc, "label", "", labelText);
     label.htmlFor = id;
     wrap.append(label, row);
+    if (hint) wrap.append(el(doc, "span", "muted", hint));
     return wrap;
   }
 
@@ -242,7 +244,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   const webPanels = new Map();
   for (const integration of webIntegrations) {
     const p = panel(integration.label);
-    p.append(secretField(integration.apiKeyKey, "API key"));
+    p.append(secretField(integration.apiKeyKey, "API key", integration.keyOptional ? KEYLESS_HINT : undefined));
     const status = el(doc, "span", "badge");
     status.hidden = true;
     p.append(status);
@@ -353,13 +355,14 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     status.className = `status-line ${isError ? "status-error" : "status-ok"}`;
   }
 
-  function configuredText(isSet) {
-    return isSet ? "configured" : "not configured";
+  function configuredText(isSet, optional = false) {
+    if (isSet) return "configured";
+    return optional ? "keyless" : "not configured";
   }
 
-  function setBadge(node, isSet) {
-    node.textContent = configuredText(isSet);
-    node.className = `badge ${isSet ? "ok" : "warn"}`;
+  function setBadge(node, isSet, optional = false) {
+    node.textContent = configuredText(isSet, optional);
+    node.className = `badge ${isSet || optional ? "ok" : "warn"}`;
   }
 
   function refreshVisibility() {
@@ -370,7 +373,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       const selected = id === form.webSearchProvider;
       entry.panel.hidden = !selected; // like the language model: one key box, for the provider chosen above
       entry.status.hidden = !selected;
-      if (selected) setBadge(entry.status, Boolean(String(form[entry.integration.apiKeyKey] || "").trim()));
+      if (selected) setBadge(entry.status, Boolean(String(form[entry.integration.apiKeyKey] || "").trim()), entry.integration.keyOptional === true);
     }
     webTest.disabled = !activeWebIntegration({ ...form, webSearchEnabled: true });
 

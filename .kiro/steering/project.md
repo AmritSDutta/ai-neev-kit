@@ -38,7 +38,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 
 ## Web provider rules (`shared/web/registry.js`)
 - `webSearchEnabled` is the master flag. `webSearchProvider` is exactly one of `none`, `tavily`, `firecrawl`, `tinyfish`.
-- `activeWebIntegration` returns a provider only when `webSearchEnabled === true`, the provider is not `none`, and its key is non-empty.
+- `activeWebIntegration` returns a provider only when `webSearchEnabled === true`, the provider is not `none`, and its key is non-empty. Tavily is the exception: with an empty key it still runs, in keyless mode.
 - Keys for other providers are retained but never declared or executed.
 - Switching providers is atomic. Never expose tools from two web providers.
 - `executeWebTool` rejects a non-active provider's tool with `"<Provider> is not the active web search provider."`
@@ -80,7 +80,7 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 ## Endpoints
 - Gemini: `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, key in the `x-goog-api-key` header only.
 - OpenAI-compatible: `POST <baseUrl>/chat/completions`, `Authorization: Bearer <key>`.
-- Tavily: `POST https://api.tavily.com/search`, Bearer header.
+- Tavily: `POST https://api.tavily.com/search`, Bearer header when a key is set. With an empty key, the header `X-Tavily-Access-Mode: keyless` instead and no `Authorization`. Never both.
 - Firecrawl: `POST https://api.firecrawl.dev/v2/search` and `POST https://api.firecrawl.dev/v2/scrape`, Bearer header.
 - TinyFish search: `GET https://api.search.tinyfish.ai?query=...&domain_type=...`, `X-API-Key` header.
 - TinyFish fetch: `POST https://api.fetch.tinyfish.ai`, `X-API-Key` header.

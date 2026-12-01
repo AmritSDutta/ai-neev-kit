@@ -6,7 +6,7 @@ import { module as tinyfish } from "./tinyfish.js";
 import { limitResult } from "./result.js";
 
 export const WEB_INTEGRATIONS = [
-  { id: "tavily", label: "Tavily", apiKeyKey: "tavilyApiKey", module: tavily },
+  { id: "tavily", label: "Tavily", apiKeyKey: "tavilyApiKey", keyOptional: true, module: tavily },
   { id: "firecrawl", label: "Firecrawl", apiKeyKey: "firecrawlApiKey", module: firecrawl },
   { id: "tinyfish", label: "TinyFish", apiKeyKey: "tinyfishApiKey", module: tinyfish },
 ];
@@ -19,11 +19,12 @@ for (const integration of WEB_INTEGRATIONS) {
   for (const tool of integration.module.listTools({})) OWNERS.set(tool.name, integration);
 }
 
-/** The one selected provider, or `null` unless search is enabled, a provider is chosen, and its key is set. */
+/** The one selected provider, or `null` unless search is enabled, a provider is chosen, and its key is set (Tavily needs no key). */
 export function activeWebIntegration(settings) {
   if (settings?.webSearchEnabled !== true) return null;
   const integration = WEB_INTEGRATIONS.find((i) => i.id === settings.webSearchProvider);
   if (!integration) return null;
+  if (integration.keyOptional) return integration;
   return String(settings[integration.apiKeyKey] || "").trim() ? integration : null;
 }
 

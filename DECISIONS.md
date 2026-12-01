@@ -298,3 +298,12 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Upgrade note.** The old automatic setting is stored by Chrome. It is reset to `false` when the extension is installed, updated, or reloaded, so reload the reader on `chrome://extensions` after building.
 - **The agent is unaffected.** It reads pages through `<all_urls>` and content scripts, not `activeTab`, so it keeps the automatic open-on-click setting.
 - **Tests.** `tests/reader.test.mjs` runs `reader/background.js` against a fake `chrome` and checks the click opens the panel, sends the message, and the automatic setting is off. Whether Chrome grants `activeTab` this way is Chrome's documented behavior and still needs a check in a real browser.
+
+## Tavily keyless mode
+
+- **Change.** With web search enabled and Tavily selected, an empty Tavily key no longer disables search. The request goes to the same `POST https://api.tavily.com/search` with the header `X-Tavily-Access-Mode: keyless` and no `Authorization` header. See https://docs.tavily.com/documentation/keyless. Firecrawl and TinyFish still need a key.
+- **One auth header.** A request carries either `Authorization: Bearer <key>` or the keyless header, never both and never an empty Bearer.
+- **No fallback from an invalid key.** A non-empty key that Tavily rejects with 401 reports `Tavily 401 ...`. It is not retried keyless, so a typo stays visible.
+- **Rate limits.** Keyless is rate-limited. After the existing single retry, a 429 is thrown as `Tavily 429 <statusText>: <first 300 chars>`, so Tavily's text reaches the model unchanged.
+- **Settings.** The Tavily key field has the hint "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).", the badge reads `keyless` for an empty key, and Test connection works without a key.
+- **Not verified live.** Keyless mode has not been tried against the live Tavily API. Tests use a mocked `fetch`.

@@ -30,12 +30,22 @@ test("truth table: disabled or defaults declare nothing", () => {
   assert.deepEqual(names(undefined), []);
 });
 
-test("truth table: enabled with provider none, or an empty selected key, declares nothing even with other keys", () => {
+test("truth table: enabled with provider none, or an empty Firecrawl/TinyFish key, declares nothing even with other keys", () => {
   assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "none", ...keys }), []);
-  assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "tavily", ...keys, tavilyApiKey: "" }), []);
   assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "firecrawl", ...keys, firecrawlApiKey: "  " }), []);
   assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "tinyfish", ...keys, tinyfishApiKey: "" }), []);
   assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "bogus", ...keys }), []);
+});
+
+test("Tavily with an empty key runs keyless: declared and active; disabled still declares nothing", () => {
+  for (const tavilyApiKey of ["", "   ", undefined]) {
+    const s = { webSearchEnabled: true, webSearchProvider: "tavily", ...keys, tavilyApiKey };
+    assert.deepEqual(names(s), TAVILY);
+    assert.equal(activeWebIntegration(s).id, "tavily");
+  }
+  assert.deepEqual(names({ webSearchEnabled: true, webSearchProvider: "tavily" }), TAVILY);
+  assert.deepEqual(names({ webSearchEnabled: false, webSearchProvider: "tavily", ...keys, tavilyApiKey: "" }), []);
+  assert.equal(activeWebIntegration({ webSearchEnabled: false, webSearchProvider: "tavily", tavilyApiKey: "" }), null);
 });
 
 test("truth table: a selected provider with its key declares exactly its tools", () => {
@@ -96,7 +106,6 @@ test("executeWebTool rejects a tool whose provider is not active, before any req
   await assert.rejects(executeWebTool("builtin_tinyfish_fetch", { urls: ["https://a.com"] }, s), /^Error: TinyFish is not the active web search provider\.$/);
   await assert.rejects(executeWebTool("builtin_tavily_search", { query: "q" }, { ...s, webSearchProvider: "firecrawl" }), /^Error: Tavily is not the active web search provider\.$/);
   await assert.rejects(executeWebTool("builtin_tavily_search", { query: "q" }, { ...s, webSearchEnabled: false }), /Tavily is not the active/);
-  await assert.rejects(executeWebTool("builtin_tavily_search", { query: "q" }, { ...s, tavilyApiKey: "" }), /Tavily is not the active/);
   await assert.rejects(executeWebTool("get_page_info", {}, s), /Unknown web tool/);
   assert.equal(mock.calls.length, 0);
 });

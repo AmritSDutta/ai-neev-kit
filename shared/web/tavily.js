@@ -31,8 +31,15 @@ const TOOLS = [
 
 const fail = (message) => new Error(`${LABEL}: ${message}`);
 
+const KEYLESS_HEADERS = { "X-Tavily-Access-Mode": "keyless" };
+
+function authHeaders(settings) {
+  const key = String(settings?.tavilyApiKey || "").trim();
+  return key ? { Authorization: `Bearer ${key}` } : { ...KEYLESS_HEADERS };
+}
+
 async function search(args, settings) {
-  const key = settings.tavilyApiKey;
+  const key = String(settings?.tavilyApiKey || "").trim();
   let query, maxResults, depth;
   try {
     requireObject(args);
@@ -46,7 +53,7 @@ async function search(args, settings) {
     provider: LABEL,
     url: SEARCH_URL,
     method: "POST",
-    headers: { Authorization: `Bearer ${key}` },
+    headers: authHeaders(settings),
     body: { query: datedQuery(query), max_results: maxResults, search_depth: depth },
     secrets: [key],
   });
@@ -59,15 +66,13 @@ async function search(args, settings) {
 export const module = {
   id: "tavily",
   label: LABEL,
-  isConfigured: (settings) => Boolean(String(settings?.tavilyApiKey || "").trim()),
+  isConfigured: () => true,
   listTools: () => TOOLS.map((t) => ({ ...t, annotations: { ...READ_ONLY_ANNOTATIONS } })),
   async execute(name, args, settings) {
     if (name !== "builtin_tavily_search") throw fail(`unknown tool ${name}.`);
-    if (!module.isConfigured(settings)) throw fail("API key is not configured.");
     return search(args, settings);
   },
   async testConnection(settings) {
-    if (!module.isConfigured(settings)) return { ok: false, latencyMs: 0, detail: "API key is missing." };
     return timed(async () => {
       const result = await search({ query: "test", max_results: 1 }, settings);
       return `${result.results.length} result(s)`;

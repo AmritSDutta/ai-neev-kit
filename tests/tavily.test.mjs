@@ -65,7 +65,6 @@ test("validates arguments before any request", async () => {
   for (const args of [{}, { query: "" }, { query: 5 }, { query: "q", max_results: 11 }, { query: "q", max_results: 1.5 }, { query: "q", search_depth: "deep" }, null]) {
     await assert.rejects(tavily.execute("builtin_tavily_search", args, settings), /^Error: Tavily: /, JSON.stringify(args));
   }
-  await assert.rejects(tavily.execute("builtin_tavily_search", { query: "q" }, { tavilyApiKey: "" }), /Tavily: API key is not configured/);
   await assert.rejects(tavily.execute("builtin_other", { query: "q" }, settings), /unknown tool/);
   assert.equal(mock.calls.length, 0);
 });
@@ -99,9 +98,8 @@ test("retries once on 429 and aborts on timeout", async () => {
 });
 
 test("isConfigured and testConnection", async () => {
-  assert.equal(tavily.isConfigured({ tavilyApiKey: " " }), false);
+  assert.equal(tavily.isConfigured({ tavilyApiKey: " " }), true);
   assert.equal(tavily.isConfigured(settings), true);
-  assert.deepEqual(await tavily.testConnection({ tavilyApiKey: "" }), { ok: false, latencyMs: 0, detail: "API key is missing." });
   mock.queue.push(reply(apiResults(1)));
   const ok = await tavily.testConnection(settings);
   assert.equal(ok.ok, true);

@@ -783,13 +783,19 @@ test("the web Test button tests only the selected provider and is disabled for N
   const testButton = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test selected provider")[0];
   assert.equal(testButton.disabled, true);
   select("Active provider", "tavily", 0);
-  assert.equal(testButton.disabled, true); // no key yet
+  assert.equal(testButton.disabled, false); // Tavily runs keyless with no key
+  const badge = byClass(findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === "Tavily")[0], "badge")[0];
+  assert.equal(badge.textContent, "keyless");
+  assert.equal(badge.className, "badge ok");
+  assert.ok(findAll(container, (n) => n.textContent === "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).").length > 0);
   type("API key", "TV", 3);
-  assert.equal(testButton.disabled, false);
+  assert.equal(badge.textContent, "configured");
   click("Test selected provider");
   await flush();
   assert.deepEqual(calls, [["web", "tavily"]]);
   assert.deepEqual(results(), ["Tavily (web search): OK · 120 ms · 1 result(s)"]);
+  select("Active provider", "firecrawl", 0);
+  assert.equal(testButton.disabled, true); // Firecrawl still needs a key
 });
 
 test("decision model: one provider select, a model field per provider, and kept keys", async () => {
