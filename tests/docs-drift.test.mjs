@@ -130,17 +130,13 @@ test("docs/limits.mdx lists every limit constant with its current value", () => 
 
 /* ---------- 2. tools ---------- */
 
-test("every built-in tool name in the code is in the README and in docs/shared-library.mdx", () => {
+test("every built-in tool name in the code is in docs/shared-library.mdx, the one page that lists them", () => {
   const names = [...new Set(allCode.match(/\bbuiltin_[a-z_]+\b/g))].sort();
   assert.ok(names.length >= 8, "found the built-in tool names");
-  const readme = read("README.md");
   const library = read("docs/shared-library.mdx");
-  const problems = [];
-  for (const name of names) {
-    if (!readme.includes(name)) problems.push(`README.md does not name ${name}`);
-    if (!library.includes(name)) problems.push(`docs/shared-library.mdx does not name ${name}`);
-  }
-  assert.deepEqual(problems, []);
+  assert.deepEqual(names.filter((name) => !library.includes(name)).map((name) => `docs/shared-library.mdx does not name ${name}`), []);
+  // The README points there instead of repeating the table.
+  assert.ok(read("README.md").includes("docs/shared-library.mdx"), "the README links to docs/shared-library.mdx");
 });
 
 /* ---------- 3. settings ---------- */

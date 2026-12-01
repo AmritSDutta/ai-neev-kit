@@ -54,9 +54,28 @@ Reads the repository's own files with Node and fails on mechanical drift. Each c
 
 It cannot check meaning. The page-by-page audit does that. The test only keeps names, numbers, and paths from drifting again, and runs in CI with the other tests.
 
+## One home per fact
+
+The first version of the README rewrite copied the folder layout, the tool table, and the debugging and test notes, all of which the docs already own. That would mean updating two places for every change. The rule is one home per fact, and every other document links to it:
+
+| Fact | Home | The README does |
+| --- | --- | --- |
+| Folder layout | `docs/architecture.mdx` (Layout) | Keeps the short block it always had, and links |
+| Built-in tools and when they are available | `docs/shared-library.mdx` (Built-in tools) | One paragraph and a link. The drift test checks the tool names on that page |
+| Limits | `docs/limits.mdx` | Links |
+| Debugging, stuck builds | `docs/troubleshooting.mdx` | Links |
+| Tests and fakes | `docs/testing.mdx` | One command for a single file, and a link |
+| Commands and CI | `docs/build-and-test.mdx` | The command table it always had |
+| How to add a tool, a setting, or a page | `docs/contributing.mdx` (new) | Links |
+| Project rules | `.kiro/steering/project.md` | Points an agent at it |
+
+The recipes had no home, so `docs/contributing.mdx` is new. It is in the navigation, names code files as its source, and every path and command in it is covered by the drift test.
+
 ## README
 
-Keep it as one page a person reads in five minutes. Sections: what it is; setup; keys; what each extension does (with the features listed in requirement 4.7); a tool table with every built-in; commands including CI; layout (with `docs/PLAN.md` and `docs/DECISIONS.md`); the docs site and manuals; how it stays safe; known limits. Detail lives in `docs/` and the manuals, and the README links to it.
+Keep it as one page a person reads in five minutes. Sections: what it is; a section for AI coding agents that points at `.kiro/`; setup; keys; what the model can use (a paragraph and a link); try the demos; commands including CI; how it stays safe; the layout block and a link; known limits; a Learn more table. It does not repeat any table or tree owned by a page above. The two sections a test reads (`How it stays safe`, then `Repository layout`) keep their order and the tested sentence.
+
+Content that was in the README before this spec (the per-provider web tools table, the commands table, the demo walk-throughs) stays for now. Task 10 decides, section by section, whether it should link instead.
 
 ## Manuals
 

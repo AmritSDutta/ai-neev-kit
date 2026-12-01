@@ -12,7 +12,7 @@ A finding is a place where the code itself looks wrong or where a statement need
 | D2 | `docs/limits.mdx` | Claimed to list every limit and missed about 40 | Fixed (task 3). The drift test keeps it in step |
 | D3 | `docs/acceptance.mdx` row 2, `README.md` Known limits | Say the extensions were never tried in Chrome | Needs the maintainer's report (task 11) |
 | D4 | `docs/DECISIONS.md` | Referred to `docs/reader.mdx`, which no longer exists | Fixed: pointer to `docs/reader/` |
-| D5 | `README.md` | Tool table listed only web tools | Fixed: new "What the model can use" table. The rest of the README is task 10 |
+| D5 | `README.md` | Tool table listed only web tools | Fixed: the full table is in `docs/shared-library.mdx` (the one home), and the README links to it. The rest of the README is task 10 |
 | D6 | Five docs pages | Source line named only `docs/PLAN.md` | Fixed for `acceptance`, `architecture`, `installation`, `kiro-workflow`, `security`. `index` has no Source line by design |
 | D7 | `.kiro/steering/project.md` | "Docs sync" names `validate-mermaid.mjs` and `check-pages.mjs`, which are not in `scripts/` | Pending (task 12) |
 | F1 | `shared/decision/jev.js` | `confidence` and `probabilities` from Jev are passed through without being limited to 0 to 1, unlike Gemini and the OpenAI fallback, which clamp them | Open. Documented as it is. A possible small bugfix |
@@ -95,6 +95,7 @@ A finding is a place where the code itself looks wrong or where a statement need
 
 | Page | Status | Changes | Code checked |
 | --- | --- | --- | --- |
+| `docs/contributing.mdx` | Done | New page: the recipes for adding a built-in tool, a setting, and a docs page, and what a pull request needs. Each step traced through the code (found that the reader labels an unlisted tool card "decision") | `shared/dictionary/index.js`, `agent/tools.js`, `reader/tools.js`, `agent/sidebar.js`, `reader/sidebar.js`, `shared/data/settings.js`, `shared/ui/settings.js` |
 | `docs/testing.mdx` | Pending |  |  |
 | `docs/acceptance.mdx` | Partly | Source line now names the tests. Row 2 still needs the maintainer's report (task 11) | `tests/hermetic-e2e.test.mjs` |
 | `docs/kiro-workflow.mdx` | Partly | Source line now names `.kiro/` files. Body not yet audited (task 9) | `.kiro/steering/project.md`, `.kiro/specs/`, `.kiro/hooks/` |
@@ -103,7 +104,7 @@ A finding is a place where the code itself looks wrong or where a statement need
 
 | Document | Status | Changes | Task |
 | --- | --- | --- | --- |
-| `README.md` | Partly | Added the built-in tools table, a section for AI coding agents pointing at `.kiro/`, a contents line, a build and data-flow overview, a developer guide (edit loop, debugging, tests, conventions, recipes, pull requests), a fuller layout, and a Learn more table. The per-extension feature list and Known limits are still pending | 10 |
+| `README.md` | Partly | Added a section for AI coding agents pointing at `.kiro/`, a contents line, Developing pointers, a one-paragraph tools summary that links to `docs/shared-library.mdx`, the original short layout block with a link to `docs/architecture.mdx`, and a Learn more table. Nothing is copied from a page that owns it. The per-extension feature list and Known limits are still pending | 10 |
 | `USER_MANUAL_AGENT.md` | Pending | | 12.1 |
 | `USER_MANUAL_READER.md` | Pending | | 12.1 |
 | `DISCLOSURE.md` | Partly | Names the dictionary and math services (code review fixes). Testing statements need the maintainer | 11, 12.2 |

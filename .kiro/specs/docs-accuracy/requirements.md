@@ -18,6 +18,10 @@ This spec changes documents and one test. It does not change behavior. If a page
 
 ## Requirements
 
+### 0. One home for each fact
+0.1 Each fact SHALL be maintained in exactly one place, and every other document SHALL link to it. The homes are: folder layout, `docs/architecture.mdx`; every built-in tool and its availability, `docs/shared-library.mdx`; every limit, `docs/limits.mdx`; debugging and stuck builds, `docs/troubleshooting.mdx`; tests, `docs/testing.mdx`; commands and CI, `docs/build-and-test.mdx`; how to change the code, `docs/contributing.mdx`; project rules, `.kiro/steering/project.md`.
+0.2 A document SHALL NOT copy a table or tree from its home. A short summary with a link is allowed.
+
 ### 1. The code is the source of truth
 1.1 Every statement of behavior, number, name, address, permission, default, setting, button label, or message in a covered document SHALL match the code.
 1.2 WHEN a document and the code disagree THEN the document SHALL change, unless the code looks wrong. In that case the difference SHALL be written down in `audit.md` as a finding, the document SHALL describe the code as it is today, and no code SHALL change in this spec.
@@ -50,7 +54,7 @@ Every page in the groups below SHALL be checked claim by claim against the code,
 4.8 Mermaid diagrams and tables SHALL be checked against the code they describe, not only for syntax.
 
 ### 5. README
-5.1 `README.md` SHALL describe the project as it is: what it is, setup, adding keys, what each extension does, every built-in tool the model can use (web search tools, `builtin_decide`, `builtin_define_word`, `builtin_calculate`, and the agent's `builtin_read_page`), the commands including CI, the repository layout, the documentation site, how it stays safe, and known limits.
+5.1 `README.md` SHALL describe the project as it is: what it is, a section for AI coding agents that points at `.kiro/`, setup, adding keys, what each extension does, the commands including CI, how it stays safe, and known limits. For everything the docs site already owns (the folder layout, every built-in tool, every limit, how to debug, how to run tests, how to make a change) it SHALL link to that page and SHALL NOT repeat it.
 5.2 The "Known limits" section SHALL say only what is still true. The statements that the extensions were never tried in Chrome and that model IDs are unchecked SHALL be updated from the maintainer's report (see task 11).
 5.3 The README SHALL stay short and link to the docs site and manuals for detail. The sentence that a test checks SHALL be unchanged.
 
@@ -64,7 +68,7 @@ Every page in the groups below SHALL be checked claim by claim against the code,
 
 ### 8. Keeping it correct
 8.1 The "Docs sync" section of `.kiro/steering/project.md` SHALL say that the code is the source of truth, that each page names code files as its source, and that a change to code which a page describes SHALL update that page in the same change. It SHALL refer only to checks that exist in the repository: `validate-mermaid.mjs` and `check-pages.mjs` are named there but are not in `scripts/`, so they SHALL be added or the sentence reworded.
-8.2 A test SHALL fail when the documents and the code drift in these mechanical ways: a limit constant whose value is missing from `docs/limits.mdx`; a `builtin_*` tool name in the code that is missing from the README or `docs/shared-library.mdx`; a setting key missing from `docs/settings.mdx`; a path, npm script, or `docs/` page named in a document that does not exist; a manifest permission or host missing from the matching permissions page; a docs page missing from `docs/docs.json`.
+8.2 A test SHALL fail when the documents and the code drift in these mechanical ways: a limit constant whose value is missing from `docs/limits.mdx`; a `builtin_*` tool name in the code that is missing from `docs/shared-library.mdx`; a setting key missing from `docs/settings.mdx`; a path, npm script, or `docs/` page named in a document that does not exist; a manifest permission or host missing from the matching permissions page; a docs page missing from `docs/docs.json`.
 8.3 The test SHALL use only the repository's own files and Node, with no network and no new dependency.
 
 ### 9. Nothing else changes

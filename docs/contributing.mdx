@@ -1,0 +1,58 @@
+---
+title: Contributing
+description: How to change the code in this repository: the edit loop, the three common changes, and what a pull request needs.
+---
+
+# Contributing
+
+Source: `shared/dictionary/index.js` (the model for a built-in tool), `agent/tools.js`, `reader/tools.js`, `agent/sidebar.js`, `reader/sidebar.js`, `shared/data/settings.js`, `shared/ui/settings.js`, `docs/docs.json`, and `.github/workflows/ci.yml`. The project rules are in `.kiro/steering/project.md`.
+
+This page covers what the other pages do not: how to make a change. It points to the page that already owns each topic instead of repeating it.
+
+## Before you change anything
+
+- Read the rules in `.kiro/steering/project.md`: constraints C1 to C13, the folder layout, and the rules for web providers, decision models, and the WebMCP boundary. [Security](/security) explains the constraints that protect users.
+- Find the spec for the area in `.kiro/specs/`. Its `design.md` says why the code is shaped as it is, and its `tasks.md` shows what is done. For larger work, write or update a spec there. [Kiro workflow](/kiro-workflow) explains the files.
+- Where the plan (`docs/PLAN.md`), a spec, and the code disagree, the code is right. `docs/DECISIONS.md` records why the code differs from the plan.
+
+## The edit loop
+
+The extensions load from `dist/`, so rebuild after every change, then reload the extension on `chrome://extensions`. The commands are in [Build and test](/build-and-test). If a change has no effect, see [Troubleshooting](/troubleshooting). How the tests work, and how to run a single file, is in [Testing](/testing).
+
+## Add a built-in tool
+
+Use `shared/dictionary/` as the model.
+
+1. Create `shared/<name>/index.js`. Export the tool definition (`get…Tools`), a name check (`is…Tool`), an executor (`execute…Tool`), and a budget reset (`reset…ToolBudget`). Mark the tool read-only with `READ_ONLY_ANNOTATIONS` from `shared/web/result.js`.
+2. Declare and route it in both apps: `agent/tools.js` (the list in `buildToolsWithReport`, and the routing and executor functions) and `reader/tools.js` (`buildReaderTools` and `executeReaderTool`).
+3. Call the budget reset where each turn starts, in `agent/sidebar.js` and `reader/sidebar.js`. The agent labels every built-in tool card "built-in" (`toolBadges` in `agent/tools.js`). In the reader, add the tool to the badge expression in `reader/sidebar.js`, or its card is labeled "decision".
+4. Tell the model when to use it in the system prompt: `agent/tools.js` and `reader/prompt.js`.
+5. Keep within the built-in budget of 8 tools and 12,000 characters (`TOOL_BUDGETS` in `shared/llm/schema.js`). Check the count before adding one.
+6. Write the tests first, using a mocked `fetch`.
+7. Document it. Add the tool to the table in [Shared library](/shared-library) and its limits to [Limits and timeouts](/limits), and add each new constant to the `LIMITS` list in `tests/docs-drift.test.mjs`. That test fails until the tool is documented, and until every limit has a row.
+
+## Add a setting
+
+1. Add the default to `SHARED_DEFAULTS` in `shared/data/settings.js`, or to the app's defaults in `agent/store.js` or `reader/store.js`. A stored value is accepted only when it has the same type as its default. If the value can only be one of a list, add the list to `ALLOWED`.
+2. If it is a secret, add its key to `SENSITIVE_KEYS`, so it is encrypted before it is stored.
+3. Add the control in `shared/ui/settings.js`. A simple on/off setting for one app can instead be a toggle in that app's `options.js`.
+4. Describe it in [Settings](/settings). The drift test fails until every key is there.
+
+## Add a docs page
+
+1. Create the `.mdx` file under `docs/`.
+2. Add it to `docs/docs.json`, in a group of `navigation.groups`.
+3. Begin the body with a `Source:` line that names the code files the page describes. Write the page from the code, not from the README.
+4. Wrap placeholders such as `<Provider>` and any braces in backticks, because MDX reads them as JSX. Use `<Tree>` for folder layouts.
+
+`tests/docs-drift.test.mjs` checks that the page is in the navigation, that it has a code file in its `Source:` line, and that every path and `npm run` command it names exists.
+
+## Open a pull request
+
+Branch from `main` and open a pull request against it. CI runs `npm ci`, `npm run build`, `npm run check`, and `npm test` (`.github/workflows/ci.yml`). Run the same four commands first. Include tests with the change, update the pages it affects, and say what you could not check, for example behavior that needs a real Chrome.
+
+## Next
+
+- [Build and test](/build-and-test) has the commands and CI.
+- [Testing](/testing) explains the fakes and the end-to-end test.
+- [Shared library](/shared-library) lists every module and tool.

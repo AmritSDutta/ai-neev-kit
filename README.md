@@ -25,19 +25,17 @@ If you are an AI coding agent (Kiro, Claude Code, Copilot, Cursor, or similar), 
 | [`.kiro/hooks/`](.kiro/hooks/) | `build.json` runs `npm run build` when you save a file in `shared/`. `test.json` runs `npm test` when an agent finishes. |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Every place the code differs from the original plan, and why. [`docs/PLAN.md`](docs/PLAN.md) is that plan and is history. |
 
-Working rules that follow from those files:
+The steering file has the rules. In addition:
 
-- **The code is the source of truth.** Where the plan, a spec, and the code disagree, trust the code and check `docs/DECISIONS.md`.
-- **Before you finish**, make `npm run build`, `npm run check`, and `npm test` pass. CI runs the same three commands (after `npm ci`).
-- **Do not edit or commit** `agent/dist/`, `reader/dist/`, or `node_modules/`. They are generated or installed.
-- **Tests never use the network, a browser, or a real key.** They use fakes for `fetch`, `chrome.*`, and the DOM (`tests/dom-fake.mjs`).
-- **Keep the docs in step.** A change to code that a page under `docs/` describes updates that page in the same change. `tests/docs-drift.test.mjs` catches changed limits, tool names, setting keys, paths, and permissions.
-- **Do not add a dependency** without the maintainer's agreement (rule C3). Today the only dev dependency is `esbuild` and the only runtime dependency is `markdown-it`.
-- **For larger work, write or update a spec** in `.kiro/specs/<short-name>/`, following the layout of an existing one, and keep its `tasks.md` current.
+- The code is the source of truth. Where the plan, a spec, and the code disagree, trust the code, and check `docs/DECISIONS.md`.
+- Before you finish, make `npm run build`, `npm run check`, and `npm test` pass. CI runs the same three after `npm ci`.
+- Do not edit or commit `agent/dist/`, `reader/dist/`, or `node_modules/`.
+- Update the docs page that describes the code you change, in the same change. `tests/docs-drift.test.mjs` catches changed limits, tool names, setting keys, paths, and permissions.
+- For larger work, write or update a spec in `.kiro/specs/<short-name>/`. [`docs/contributing.mdx`](docs/contributing.mdx) has the recipes for the common changes.
 
 ## Contents
 
-[For AI coding agents](#for-ai-coding-agents) · [Before you start](#before-you-start) · [Set up](#set-up-in-about-five-minutes) · [How it fits together](#how-it-fits-together) · [Developing](#developing) · [Add your keys](#add-your-keys) · [What the model can use](#what-the-model-can-use) · [Try the agent](#try-the-agent) · [Try the reader](#try-the-reader) · [Commands](#commands) · [How it stays safe](#how-it-stays-safe) · [Repository layout](#repository-layout) · [Known limits](#known-limits) · [Learn more](#learn-more)
+[For AI coding agents](#for-ai-coding-agents) · [Before you start](#before-you-start) · [Set up](#set-up-in-about-five-minutes) · [Developing](#developing) · [Add your keys](#add-your-keys) · [What the model can use](#what-the-model-can-use) · [Try the agent](#try-the-agent) · [Try the reader](#try-the-reader) · [Commands](#commands) · [How it stays safe](#how-it-stays-safe) · [Repository layout](#repository-layout) · [Known limits](#known-limits) · [Learn more](#learn-more)
 
 ## Before you start
 
@@ -67,73 +65,14 @@ Then load both extensions:
 2. Choose **Load unpacked** and select the `agent` folder.
 3. Choose **Load unpacked** again and select the `reader` folder.
 
-## How it fits together
-
-```mermaid
-flowchart LR
-  A["agent/ source"] --> B["npm run build (esbuild)"]
-  R["reader/ source"] --> B
-  S["shared/ library"] --> B
-  B --> D["agent/dist and reader/dist"]
-  D --> C["Chrome loads the unpacked agent and reader folders"]
-```
-
-- `shared/` is plain ES modules and never calls `chrome.*`. `npm run check` enforces it. Each app supplies the Chrome parts (storage, messaging, scripting) and imports `shared/` by relative path.
-- Each extension has a few entry points, listed in `scripts/build.mjs`. The agent has `background`, `content`, `injected`, `sidebar`, and `options`. The reader has `background`, `sidebar`, and `options`. esbuild bundles each one, with the shared code inside it, into the app's `dist/` folder, and the manifest points at those files.
-- A chat turn runs in the side panel. The panel calls `sendChat` (`shared/llm/providers.js`), which sends the conversation and the tool list to the model. When the model asks for a tool, the app's `executeTool` routes the call to a page tool (through the approval guard), a web tool, the decision tool, the dictionary, or the calculator. The result goes back to the model. A turn ends after at most 8 model calls.
-- For the full walk-through, read [`docs/how-it-works.mdx`](docs/how-it-works.mdx) and [`docs/architecture.mdx`](docs/architecture.mdx).
-
 ## Developing
 
-### The edit loop
+The extensions run the bundled copy in `dist/`, so run `npm run build` after a change and reload the extension on `chrome://extensions`. Run one test file with `node --test tests/<name>.test.mjs`.
 
-1. Edit the source.
-2. Run `npm run build`. The extensions load from `dist/`, so a change does nothing until you rebuild.
-3. In `chrome://extensions`, choose **Reload** on the extension's card. Then reopen the side panel, and reload the web page if you changed a content script.
-4. Run `npm test`.
-
-If you use Kiro, `.kiro/hooks/build.json` does step 2 for you when you save a file in `shared/`.
-
-### Debugging in Chrome
-
-- **Side panel:** right-click inside it and choose **Inspect**.
-- **Background service worker:** on `chrome://extensions`, choose the **service worker** link on the extension's card.
-- **Settings page:** it is a normal tab. Press F12.
-- **Content and injected scripts (agent):** they run in the web page. Use that page's DevTools console.
-- **Demo pages:** `npm start`, then open `http://127.0.0.1:8000/`. They give you a page with known tools and an article with known text.
-
-### Tests
-
-- `npm test` runs every file in `tests/` with Node's built-in runner. To run one file: `node --test tests/hardening.test.mjs`.
-- Tests use fakes, never the network or a real key: a mocked `fetch`, a fake DOM (`tests/dom-fake.mjs`), and fake `chrome.*` objects. `tests/hermetic-e2e.test.mjs` runs whole flows with them.
-- Two tests need more than the source: the build-output check in `hermetic-e2e.test.mjs` needs `dist/`, so run `npm run build` once on a fresh clone, and `tests/scripts.test.mjs` needs `esbuild`, so run `npm install` first.
-- `tests/docs-drift.test.mjs` fails when the docs and the code drift apart in numbers, names, or paths.
-
-### Conventions
-
-- Plain JavaScript ES modules. No TypeScript, framework, or CSS framework.
-- Show every value from a page, a model, or a web API with `textContent`. Never use `innerHTML`. A test scans the UI code for it.
-- `shared/` has no `chrome.*` calls.
-- Every network call has a timeout and goes through `shared/web/http.js`: `requestJson` for web, decision, dictionary, and math calls, and `fetchText` for model requests. They also redact keys from errors and refuse redirects.
-- Put a size or time limit in a named constant, and add it to [`docs/limits.mdx`](docs/limits.mdx). The drift test checks that table.
-- Extension pages may not use inline script or style, or load anything from another site.
-
-### Common changes
-
-**Add a built-in tool.** Use `shared/dictionary/` as the model.
-1. Put the tool in `shared/<name>/index.js`. Export the tool definition (`get…Tools`), a name check (`is…Tool`), an executor (`execute…Tool`), and a budget reset (`reset…ToolBudget`). Mark it read-only with `READ_ONLY_ANNOTATIONS`.
-2. Declare it and route it in `agent/tools.js` and in `reader/tools.js`. Call the budget reset at the start of a turn in `agent/sidebar.js` and `reader/sidebar.js`.
-3. Tell the model when to use it in the app's system prompt (`agent/tools.js` and `reader/prompt.js`).
-4. Remember the built-in budget: at most 8 tools and 12,000 characters (`TOOL_BUDGETS` in `shared/llm/schema.js`).
-5. Add tests, then add the tool to the tables in this README and in [`docs/shared-library.mdx`](docs/shared-library.mdx), and its limits to `docs/limits.mdx`. The drift test fails until you do.
-
-**Add a setting.** Add its default to `SHARED_DEFAULTS` (or an app's defaults) in `shared/data/settings.js`. A stored value is accepted only if it has the same type as the default. If it is a secret, add it to `SENSITIVE_KEYS` so it is encrypted. Add the control in `shared/ui/settings.js`, and describe it in [`docs/settings.mdx`](docs/settings.mdx).
-
-**Add a docs page.** Create the `.mdx` file under `docs/`, add it to `docs/docs.json`, and start it with a `Source:` line that names the code files it describes.
-
-### Pull requests
-
-Open a pull request against `main` from a branch. CI must pass (`npm ci`, `npm run build`, `npm run check`, `npm test`). Include tests with the change, update the docs it affects, and describe anything you could not check, for example behavior that needs a real Chrome.
+- [`docs/contributing.mdx`](docs/contributing.mdx): how to add a built-in tool, a setting, or a docs page, and what a pull request needs.
+- [`docs/architecture.mdx`](docs/architecture.mdx) and [`docs/how-it-works.mdx`](docs/how-it-works.mdx): how the pieces fit, the folder layout, and how a message reaches a tool and back.
+- [`docs/testing.mdx`](docs/testing.mdx) and [`docs/build-and-test.mdx`](docs/build-and-test.mdx): the tests, the fakes they use, the commands, and CI.
+- [`docs/troubleshooting.mdx`](docs/troubleshooting.mdx): where to open DevTools, and what to do when a change has no effect.
 
 ## Add your keys
 
@@ -172,19 +111,7 @@ A decision model returns a typed answer (yes or no, a choice, or a score), never
 
 ## What the model can use
 
-Besides the tools a page registers (agent only), the model can call these built-in tools. All of them are read-only for the page and run without asking, except a scrape or fetch of an address you did not choose, which asks first.
-
-| Tool | Apps | When it is available | Sends to |
-| --- | --- | --- | --- |
-| `builtin_tavily_search` | Both | Web search on, Tavily selected (the key is optional) | Tavily |
-| `builtin_firecrawl_search`, `builtin_firecrawl_scrape` | Both | Web search on, Firecrawl selected, key set | Firecrawl |
-| `builtin_tinyfish_search`, `builtin_tinyfish_fetch` | Both | Web search on, TinyFish selected, key set | TinyFish |
-| `builtin_decide` | Both | A decision model is ready and **Expose decision model to the LLM as a tool** is on | Your decision provider |
-| `builtin_define_word` | Both | Always. No key and no setting | `api.dictionaryapi.dev` (only the word) |
-| `builtin_calculate` | Both | Always. No key and no setting | `api.mathjs.org` (only the expressions) |
-| `builtin_read_page` | Agent | When the tab answered the tool scan and is not paused. The reader reads the page itself before every answer | Nothing. It reads the page in your browser |
-
-Each message allows 8 model steps, and at most 10 calls for each of web, decision, dictionary, math, and (agent) page reads. The agent also limits page tool calls to 20 a message. See [`docs/limits.mdx`](docs/limits.mdx).
+Besides the tools a page registers (agent only), the model can search the web, ask a decision model, look up a word, do a calculation, and (agent only) read the page. The dictionary and calculator need no key and have no setting: a word you ask about goes to `api.dictionaryapi.dev`, and a calculation goes to `api.mathjs.org`. Every tool, when it is available, and its budget are listed in [`docs/shared-library.mdx`](docs/shared-library.mdx). Each message allows 8 model steps. See [`docs/limits.mdx`](docs/limits.mdx) for every limit.
 
 ## Try the agent
 
@@ -231,26 +158,16 @@ GitHub Actions runs `npm ci`, `npm run build`, `npm run check`, and `npm test` o
 ## Repository layout
 
 ```text
-agent/       Chrome extension: WebMCP Explorer. manifest.json, background, content, injected, sidebar, options,
-             guard.js (approval), tools.js (what the model may call), frames.js, budget.js, rescan.js
-reader/      Chrome extension: the page reader. manifest.json, background, sidebar, options,
-             prompt.js, tools.js, context-panel.js, notes*.js
-shared/      The library both use (plain ES modules, no chrome.*)
-  llm/         providers.js (chat and the tool loop), schema.js (tool declarations and caps), prompt.js
-  web/         Tavily, Firecrawl, TinyFish, http.js (timeouts, retries, redaction), egress and URL guards
-  decision/    Jev, Gemini, and OpenAI decision models, and builtin_decide
-  dictionary/  builtin_define_word          math/  builtin_calculate
-  webmcp/      page tool discovery and execution
-  page/        page text extraction          approval/  the approval time limit
-  data/        settings store and the key vault (crypto.js)
-  ui/          chat, settings, themes, approval bar, Markdown formatting
-public/      Demo pages (no build step) and server.js, the demo server
-scripts/     build.mjs  check.mjs  package.mjs
-tests/       node --test suites and their fakes
-docs/        Documentation site source, plus PLAN.md and DECISIONS.md
-.kiro/       Steering, specs, and hooks (see "For AI coding agents")
-.github/     CI workflow
+shared/   llm/  web/  decision/  webmcp/  data/  ui/  and more
+agent/    manifest, background, content, injected, sidebar, options, guard and tool logic
+reader/   manifest, background, sidebar, options, prompts, notes
+public/   demo pages (no build step)    server.js   demo server
+scripts/  build.mjs  check.mjs  package.mjs
+tests/    node --test suites, including hermetic-e2e.test.mjs
+docs/     documentation site source      .kiro/   steering, specs, hooks
 ```
+
+The full folder layout is maintained in one place, [`docs/architecture.mdx`](docs/architecture.mdx) (the Layout section).
 
 ## Known limits
 
@@ -263,6 +180,7 @@ docs/        Documentation site source, plus PLAN.md and DECISIONS.md
 
 | You want | Read |
 | --- | --- |
+| To change the code | [`docs/contributing.mdx`](docs/contributing.mdx) |
 | To use an extension, step by step | [`USER_MANUAL_AGENT.md`](USER_MANUAL_AGENT.md) and [`USER_MANUAL_READER.md`](USER_MANUAL_READER.md) |
 | How a message moves through the code | [`docs/how-it-works.mdx`](docs/how-it-works.mdx), [`docs/architecture.mdx`](docs/architecture.mdx) |
 | Every module and tool in `shared/` | [`docs/shared-library.mdx`](docs/shared-library.mdx) |
