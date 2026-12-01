@@ -26,6 +26,12 @@ const MANIFEST = {
   action: { default_icon: { 16: "icons/icon-16.png", 24: "icons/icon-24.png" } },
 };
 
+/** Creates the icon files MANIFEST points at, so only the files a test leaves out are reported missing. */
+function writeIcons(appDir) {
+  mkdirSync(join(appDir, "icons"), { recursive: true });
+  for (const size of [16, 24, 128]) writeFileSync(join(appDir, "icons", `icon-${size}.png`), "");
+}
+
 test("manifestRefs lists every referenced path", () => {
   assert.deepEqual(manifestRefs(MANIFEST).sort(), ["dist/background.js", "dist/content.js", "icons/icon-128.png", "icons/icon-16.png", "icons/icon-24.png", "sidebar.html"]);
 });
@@ -34,6 +40,7 @@ test("missingRefs reports dist files that do not exist, including HTML script ta
   const root = tempRepo();
   mkdirSync(join(root, "agent", "dist"), { recursive: true });
   writeFileSync(join(root, "agent", "manifest.json"), JSON.stringify(MANIFEST));
+  writeIcons(join(root, "agent"));
   writeFileSync(join(root, "agent", "sidebar.html"), '<script src="dist/sidebar.js"></script>');
   writeFileSync(join(root, "agent", "dist", "background.js"), "");
   const missing = missingRefs(join(root, "agent")).sort();
@@ -55,6 +62,7 @@ test("build succeeds and bundles entries when every reference exists", async () 
   mkdirSync(join(root, "reader"));
   const manifest = { ...MANIFEST, content_scripts: [] };
   writeFileSync(join(root, "reader", "manifest.json"), JSON.stringify(manifest));
+  writeIcons(join(root, "reader"));
   writeFileSync(join(root, "reader", "background.js"), "export const x = 1; console.log(x);");
   writeFileSync(join(root, "reader", "sidebar.html"), "<html></html>");
   const ok = await build({ root, log: () => {} });
