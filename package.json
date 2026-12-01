@@ -2,6 +2,9 @@
   "name": "ai-neev-kit",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=21"
+  },
   "license": "MIT",
   "type": "module",
   "description": "One shared AI library and two Chrome MV3 extensions: agent and reader.",

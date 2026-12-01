@@ -124,6 +124,7 @@ A tool you run yourself does not ask for approval, because you chose it.
 | Message | What it means |
 | --- | --- |
 | `This page has not registered any tools.` | The page offers no tools. This is the case for most websites. |
+| `WebMCP is not available on this page: no modelContext was found. …` | Either the page does not use WebMCP, or your Chrome does not offer it. WebMCP is a preview that needs Chrome 146 or later with the `#enable-webmcp-testing` flag turned on at `chrome://flags`. Without it, WebMCP Explorer can still read the page, search the web, look up words, and calculate. |
 | `This tab does not allow extensions, or the page has not finished loading.` | Chrome pages (`chrome://…`), the Chrome Web Store, and some others block extensions. Otherwise wait for the page to load and click **↻** (Refresh tools). |
 | `N tools from cross-origin frames are hidden. Turn them on in Settings.` | Something embedded in the page, from another site, offers tools. See [Cross-origin tools](#cross-origin-tools). |
 

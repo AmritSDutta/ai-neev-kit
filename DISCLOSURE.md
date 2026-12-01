@@ -20,7 +20,7 @@ The shared library and the demo pages have no runtime dependencies. The extensio
 
 ## Third-party services and APIs
 
-The software calls these only when you enter a key and select the service. No call is made by default, and none is made by the tests.
+The services in the first four rows are called only when you enter a key and select the service. The last two need no key and have no setting: the model can use them in both apps whenever you ask about a word or a calculation. The tests make no call to any of them.
 
 | Service | Used for |
 | --- | --- |
@@ -28,6 +28,8 @@ The software calls these only when you enter a key and select the service. No ca
 | OpenAI API, or any OpenAI-compatible endpoint you choose | Language model and decision model |
 | Tavily, Firecrawl, TinyFish | Web search, page scrape and fetch |
 | Jev, by TypeSafe (`api.typesafe.ai`) | Decision model |
+| Free Dictionary API (`api.dictionaryapi.dev`) | English word meanings. Only the word is sent. No key |
+| math.js web service (`api.mathjs.org`) | Calculations and unit conversions. Only the expressions are sent, up to 10 of 500 characters each, written by the model. No key |
 
 Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. Read their terms before you use them with private data. The extensions have no server of their own, no accounts, no telemetry, and no cloud sync.
 

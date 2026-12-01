@@ -38,9 +38,10 @@ export function renderToolList({ container, tools, hidden = 0, notice = "", onEx
     const summary = el(doc, "summary");
     summary.append(el(doc, "span", "tool-name", tool.name));
     summary.append(el(doc, "span", "badge origin-badge", tool.origin));
-    summary.append(
-      isReadOnly(tool) ? el(doc, "span", "badge ok", "read-only") : el(doc, "span", "badge warn", "can change the page"),
-    );
+    // "read-only" is what the page says about its own tool, so the badge says so on hover.
+    const badge = isReadOnly(tool) ? el(doc, "span", "badge ok", "read-only") : el(doc, "span", "badge warn", "can change the page");
+    if (isReadOnly(tool)) badge.setAttribute("title", "The page says this tool is read-only");
+    summary.append(badge);
     row.append(summary);
 
     const body = el(doc, "div", "tool-body");
