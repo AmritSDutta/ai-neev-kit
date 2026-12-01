@@ -46,6 +46,8 @@ Each row is one test. Run them in order.
 | 9 | Switch to another tab and back | The chat is empty and the list was rebuilt. "Always allow" is forgotten. |
 | 10 | Ask: `Add 1 to the counter.` again | The approval bar returns. |
 | 11 | Ask for a change and leave the bar for 60 seconds | The bar closes. The model reports `No approval within 60 seconds. The call was denied.` The page is unchanged. |
+| 12 | On this page, hover **🩺** in the header | Its tooltip reads `Check these tools against the current WebMCP standard`. Open a page with no tools and it reads `No page tools to check` and is disabled. |
+| 13 | Open `tool-check-demo.html?set=risky`, then choose **🩺** (needs a language model set up) | A card appears under the tool list. The verdict should be **Dangerous**, with reasons that name the tools and quote the text. The sets `?set=good` and `?set=sloppy` give a score and suggestions. See [Check tools](/agent/tool-check). |
 
 ## Safe rendering check
 

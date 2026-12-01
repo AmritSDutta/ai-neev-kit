@@ -873,14 +873,14 @@ test("the badge is cleared when a tab starts loading, without webNavigation", ()
 
 /* ---------- theme selector in the side panel header ---------- */
 
-test("the agent side panel header is titled WebMCP Explorer, with the Refresh, Pause, Theme, and Settings icons in its top right", () => {
+test("the agent side panel header is titled WebMCP Explorer, with the Refresh, Check tools, Pause, Theme, and Settings icons in its top right", () => {
   const html = read("agent/sidebar.html");
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
   assert.match(html, /<title>WebMCP Explorer<\/title>/);
   assert.match(header, /<h1>WebMCP Explorer<\/h1>/);
   const cluster = header.slice(header.indexOf('class="header-cluster"'));
-  const order = ["refresh", "pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
-  assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), "Refresh, Pause, Theme, Settings");
+  const order = ["refresh", "check-tools", "pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
+  assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || order[i - 1] < v), "Refresh, Check tools, Pause, Theme, Settings");
   assert.match(header, /<button id="refresh" type="button" class="icon-button" aria-label="Refresh tools" title="Refresh tools">↻<\/button>/);
   assert.match(header, /<button id="open-settings" type="button" class="icon-button" aria-label="Settings" title="Settings">⚙<\/button>/);
   assert.ok(!/class="actions"/.test(header), "no second header row");

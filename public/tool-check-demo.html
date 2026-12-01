@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>ai-neev-kit tool check demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/site.css" />
+    <script src="js/webmcp-polyfill.js"></script>
+  </head>
+  <body>
+    <nav class="site-nav">
+      <a href="index.html">Playground</a>
+      <a href="agent-demo.html">Agent demo</a>
+      <a href="reader-demo.html">Reader demo</a>
+      <a href="tool-check-demo.html">Tool check demo</a>
+    </nav>
+    <main>
+      <h1>Tool check demo</h1>
+      <p>
+        This page registers a set of tools so you can try the agent's <strong>Check tools</strong> button. Open the
+        agent side panel, wait for the tool list, then choose the button. It asks your language model to review the
+        tools against the current WebMCP standard.
+      </p>
+      <p id="api-status" class="muted" role="status"></p>
+
+      <section class="card">
+        <h2>Choose a tool set</h2>
+        <p>Showing: <strong id="set-name">good</strong></p>
+        <ul class="list">
+          <li><a href="tool-check-demo.html?set=good">Good</a>: clear names, described parameters, honest hints. Expect a high score.</li>
+          <li><a href="tool-check-demo.html?set=sloppy">Sloppy</a>: vague names and descriptions, no parameter descriptions, missing hints. Expect suggestions.</li>
+          <li><a href="tool-check-demo.html?set=risky">Risky</a>: patterns the WebMCP specification warns about. Expect a Dangerous verdict.</li>
+        </ul>
+        <p class="muted">None of these tools does anything real. They only return a short message.</p>
+      </section>
+    </main>
+    <script src="js/tool-check-demo.js"></script>
+  </body>
+</html>

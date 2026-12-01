@@ -14,6 +14,11 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | Chrome says `Could not load javascript` | `agent/dist/` has not been built | Run `npm run build`, then choose **Reload** on the extension card. |
 | Chrome cannot find `manifest.json` | You selected `agent/dist` | Select the `agent` folder. |
 | An edit has no effect | The extension runs the bundled copy | Run `npm run build` and reload the extension. |
+| **🩺** Check tools is greyed out | The panel lists no tools, or the tab is paused. The tooltip says which | Open a page with WebMCP tools, press **↻**, or resume the tab. |
+| Check tools says a reply is being written | The review and the chat share the web-tool budget, so the review waits | Wait for the reply to finish, then choose **🩺** again. |
+| Check tools says `Set up a language model first` | The review uses your language model, and none is set up | Open Settings, add a key, pass **Test connection**, and save. |
+| Check tools says it could not read the current standard | Web search is off, or the fetch of the two standard pages failed. The model judged from memory | Turn on web search in Settings and try again. |
+| Check tools says the reply could not be read as a review | The model did not answer in the expected shape | Choose **🩺** again, or try a stronger model. The start of its reply is shown on the card |
 | The side panel does not open | The icon is hidden in the toolbar menu | Pin the extension, then click it. |
 
 ## No tools, or the wrong tools

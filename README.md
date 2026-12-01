@@ -122,6 +122,7 @@ Besides the tools a page registers (agent only), the model can search the web, a
 3. Ask: "Search the catalog for tents." A read-only tool runs straight away.
 4. Ask: "Add a note saying hello." You see an approval bar with the tool, the origin, and the arguments. Choose **Deny** and check that the page did not change. Ask again and choose **Allow once**.
 5. **Always allow from this origin** skips the prompt for that origin in the current tab only. Switching tabs forgets it.
+6. Open `http://127.0.0.1:8000/tool-check-demo.html?set=risky` and choose **🩺** in the panel header. Your language model reviews the page's tools against the current WebMCP standard and marks them Dangerous. Try `?set=good` and `?set=sloppy` for a score and suggestions. See [`docs/agent/tool-check.mdx`](docs/agent/tool-check.mdx).
 
 Tools from other origins (such as a cross-origin frame) are hidden unless you turn on **Include tools from cross-origin frames** in Settings.
 

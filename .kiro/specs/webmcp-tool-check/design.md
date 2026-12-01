@@ -14,7 +14,7 @@ The review is a model call. The extension supplies the question and the evidence
 | `agent/tool-check/parse.js` | `parseReview(text)`: finds the JSON object in the reply, validates and limits it, and returns a normalized result or `null` |
 | `agent/tool-check/run.js` | `runToolCheck({ settings, tools, requestApproval, signal, deps })`: makes the one `sendChat` call and returns `{ review, standardRead, error }` |
 | `agent/tool-check/view.js` | `renderCheckCard(doc, state)`: builds the card with `el()` and `textContent` |
-| `agent/tool-check/controller.js` | `mountToolCheck({ button, host, getSettings, requestApproval, deps })` returns `{ update({ tools, paused }), cancel() }` |
+| `agent/tool-check/controller.js` | `mountToolCheck({ button, host, getSettings, isReady, requestApproval, isBusy, deps })` returns `{ update({ tools, paused }) }`. `update` also cancels a running review when the list changes, the tab pauses, or there are no tools, so no separate `cancel()` or tab-change code is needed |
 | `agent/tool-check/tool-check.css` | Styles, using theme variables |
 | `tests/tool-check.test.mjs`, `tests/tool-check-ui.test.mjs` | Prompt, parser, run, card, controller, and wiring tests |
 | `docs/agent/tool-check.mdx` | The page |
@@ -86,7 +86,7 @@ The card does not believe `readStandard`. In the `log` callback, a `tool_result`
 ## The card and the button
 
 - `<button id="check-tools" class="icon-button">`, icon 🩺, `aria-label` "Check tools", with a title that is also the reason it is disabled.
-- `update({ tools, paused })` enables the button only when `tools.length > 0 && !paused`, and removes the card when the tools changed (a signature of origin, name, and description length per tool). `cancel()` aborts a running review.
+- `update({ tools, paused })` enables the button only when `tools.length > 0 && !paused`, and removes the card when the tools changed (a fingerprint of origin, frame, name, description, schema, and the two annotations per tool). It also aborts a running review at that point. While a chat reply is being written (`isBusy`, which the panel wires to `gate.busy`), a click shows "A reply is being written" and starts nothing, because the review and the chat share the web-tool budget.
 - The region has `role="region"`, `aria-label="Tool check"`, and `aria-live="polite"`. Clicking shows "Checking the tools against the current standard…", then the card. Focus moves to the card heading.
 - The card has a heading and a **Close** button; the verdict (a Dangerous banner with the word "Dangerous", or the score and label); the origins and tool count; the reasons or the suggestions; the standard line above; and a footer: "This is an AI review of the tool descriptions and schemas. It can be wrong, it does not run the tools, and it cannot prove they are safe. It sent the tool list to your selected model provider." with the two sources as links (`https`, `target="_blank"`, `rel="noopener noreferrer"`).
 - Dangerous text: "These tools show signs of risk. Do not let the assistant use them unless you trust this site, and read each approval closely."

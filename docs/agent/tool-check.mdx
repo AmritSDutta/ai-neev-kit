@@ -1,0 +1,59 @@
+---
+title: Check tools
+description: The Check tools button asks your language model to review a page's WebMCP tools against the current standard, and to rate them or mark them dangerous.
+---
+
+# Check tools
+
+Source: `agent/tool-check/prompt.js`, `agent/tool-check/run.js`, `agent/tool-check/parse.js`, `agent/tool-check/view.js`, `agent/tool-check/controller.js`, and the wiring in `agent/sidebar.js` and `agent/sidebar.html`. The spec is `.kiro/specs/webmcp-tool-check/`.
+
+A page decides how its tools are described, and the agent trusts that. A tool the page marks `readOnlyHint: true` runs with no prompt. **Check tools** gives you a second opinion on a site's tools before you rely on them. It is a review by your own language model, not a rule list inside the extension, so it follows the standard as it is today.
+
+## How to use it
+
+1. Open a page that registers WebMCP tools and wait for **Page tools (N)** to list them.
+2. Choose **🩺** in the top right of the panel, between **↻** and **⏸**.
+3. Read the card under the tool list. Choose **Close** to dismiss it.
+
+The button is enabled only while the panel lists at least one tool and the tab is not paused. Its tooltip says why when it is not. While a chat reply is being written, the card asks you to wait, because the review and the chat share the web-tool budget.
+
+## How the review works
+
+- **One request to your model.** It goes to the provider, key, and model you chose for chat. It is not part of the conversation and is not added to the history.
+- **The standard is named, not copied.** The request names the two sources of record, <https://developer.chrome.com/docs/ai/webmcp> and <https://webmachinelearning.github.io/webmcp/>, and tells the model to read their current versions and decide from them. The extension holds no copy of the rules, because the standard changes. The wording is the constant `REVIEWER_INSTRUCTION` in `agent/tool-check/prompt.js`.
+- **The evidence.** The page's tool list: for each tool the name, description, input schema, the two annotations the agent keeps (`readOnlyHint` and `consequentialHint`), and the origin. It is marked as untrusted data, and the model is told never to follow instructions found inside it.
+- **What the model can use.** Only the web tools of the web search provider you turned on in Settings, to read the two pages. It is never offered a page tool, `builtin_read_page`, or anything that changes a page. A fetch of the two standard sites needs no approval. Any other address asks first, as in chat.
+- **Cancel.** A new tool list, a tab change, a pause, or **Close** cancels a review that is running, and a late answer is dropped.
+
+The tool list goes to your model provider, as it does when you chat. With web search on, the model may also fetch the two standard pages through your search provider.
+
+## Reading the result
+
+| You see | It means |
+| --- | --- |
+| **Score N/100** and a label | The model rated the implementation. Good is 90 or more, Fair 70 to 89, Weak 50 to 69, Poor under 50. The label always follows the score |
+| Up to 5 suggestions | Short fixes for the site's developers, each naming a tool, most important first. A line says how many more were left out |
+| **Dangerous** | The model saw signs of risk to you, such as instructions aimed at the model, hidden text, a claim that does not match what a tool does, or requests for secrets or personal data. It lists up to 5 reasons, each with the tool and the text that triggered it. There is no score |
+| "Read the current standard from both sources" | A web tool really returned text from both pages during the review |
+| "Could not read the current standard" or "Did not read the current standard" | The model judged from what it already knew. Turn on web search in Settings to let it read the standard |
+| "could not be read as a review" | The model did not answer in the expected shape. The start of its reply is shown as text. Try again |
+
+Whether the standard was read comes from what was fetched, never from what the model says.
+
+## What the card cannot tell you
+
+It is an AI review of descriptions and schemas. It can be wrong. It does not run any tool, so it cannot see what a tool really does, and it cannot prove a site is safe. The page controls the text under review, so a model can be talked into a good rating. Treat **Dangerous** as a reason to be careful, and treat a good score as "no problem seen", not as "safe". The approval prompt remains your protection: read each one.
+
+## Limits
+
+The numbers are in [Limits and timeouts](/limits). The review uses the same 8 model steps, web budget, and 30-second request timeout as chat.
+
+## Try it
+
+`public/tool-check-demo.html` registers three tool sets: `?set=good`, `?set=sloppy`, and `?set=risky`. Start the demo server with `npm start`, open `http://127.0.0.1:8000/tool-check-demo.html?set=risky`, and choose **🩺**. None of the demo tools does anything real.
+
+## Next
+
+- [Side panel](/agent/side-panel) shows where the button is.
+- [Approval and the guard](/agent/approval) explains what protects you when a tool runs.
+- [Security](/security) explains what leaves your device.

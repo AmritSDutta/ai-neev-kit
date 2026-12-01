@@ -29,6 +29,7 @@ The standard keeps changing, so the extension holds no copy of its rules. The re
 2.7 WHEN no language model is ready THEN the card SHALL say to set one up in Settings, as chat does.
 2.8 The tool list sent to the model is page data that the chat already sends. The card and docs SHALL say that the review sends it to the selected provider.
 2.9 The review SHALL use the existing limits: 8 model steps, the web budget, and the 30-second request timeout. It SHALL be cancelled when the tab changes or the tab is paused, and a result that arrives after that SHALL be dropped.
+2.10 WHILE a chat reply is being written, the review SHALL NOT start, and the card SHALL ask the user to wait, because the review and the chat share the web-tool budget.
 
 ### 3. The result
 3.1 The model SHALL be asked to reply with one JSON object: a verdict (`ok` or `dangerous`), a score from 0 to 100 and a label, up to 5 suggestions, up to 5 reasons (each with the tool and a quote) when dangerous, and whether it read the current standard.

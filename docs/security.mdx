@@ -46,6 +46,8 @@ A mutating page tool needs a user choice. The approval prompt shows the tool, it
 
 Page text, your questions, and tool results are sent to the model provider you select. They can also reach the web or decision service you select, when a tool needs them. The extensions have no server of their own.
 
+The **Check tools** button sends the page's tool list (names, descriptions, schemas, and the two annotations the agent keeps) to the model provider you selected, as chat does. With web search on, the model may also fetch the two WebMCP standard pages through your search provider. See [Check tools](/agent/tool-check).
+
 Two free services need no key and are always available to the model in both apps: `builtin_define_word` sends the word to `api.dictionaryapi.dev`, and `builtin_calculate` sends the expressions to `api.mathjs.org` (up to 10 expressions of 500 characters, written by the model). The egress guard that asks before a fetch does not cover them, and they have no setting to turn them off.
 
 ## Keys

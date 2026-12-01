@@ -46,6 +46,7 @@ A finding is a place where the code itself looks wrong or where a statement need
 | `docs/agent/internals.mdx` | Pending |  |  |
 | `docs/agent/side-panel.mdx` | Pending |  |  |
 | `docs/agent/approval.mdx` | Pending |  |  |
+| `docs/agent/tool-check.mdx` | Done | New page for the Check tools button, written from the code: how the review runs, what it sends, how to read the result, limits. Also updated: `docs/agent/side-panel.mdx` (header buttons, a Check tools section), `docs/agent/internals.mdx` (file tree and table), `docs/agent/try-it.mdx` (two steps), `docs/agent/troubleshooting.mdx` (four rows), `docs/security.mdx` (what leaves your device), `docs/limits.mdx` (a section, covered by the drift test), `USER_MANUAL_AGENT.md`, and `README.md` | `agent/tool-check/*.js`, `agent/sidebar.js`, `agent/sidebar.html` |
 | `docs/agent/tools-and-prompt.mdx` | Pending |  |  |
 | `docs/agent/settings.mdx` | Pending |  |  |
 | `docs/agent/try-it.mdx` | Pending |  |  |
