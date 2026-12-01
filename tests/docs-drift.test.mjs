@@ -82,6 +82,7 @@ const LIMITS = [
   ["agent/tool-check/parse.js", "MAX_QUOTE_CHARS", /MAX_QUOTE_CHARS\s*=\s*(\d+)/],
   ["agent/tool-check/parse.js", "MAX_RAW_CHARS", /MAX_RAW_CHARS\s*=\s*(\d+)/],
   ["agent/tool-check/run.js", "MIN_READ_CHARS", /MIN_READ_CHARS\s*=\s*(\d+)/],
+  ["agent/tool-check/view.js", "SHORT_CARD_MAX_ITEMS", /SHORT_CARD_MAX_ITEMS\s*=\s*(\d+)/],
   ["agent/frames.js", "MAX_FRAMES", /MAX_FRAMES\s*=\s*(\d+)/],
   ["agent/frames.js", "MAX_TOOLS_PER_FRAME", /MAX_TOOLS_PER_FRAME\s*=\s*(\d+)/],
   ["agent/frames.js", "listFrameTools.timeoutMs", /listFrameTools\([^)]*timeoutMs\s*=\s*(\d+)/],

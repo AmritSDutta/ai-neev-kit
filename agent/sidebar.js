@@ -13,6 +13,7 @@ import { createTabSession } from "./tab-session.js";
 import { createGuard } from "./guard.js";
 import { createPageBudget } from "./budget.js";
 import { mountToolCheck } from "./tool-check/controller.js";
+import { createToolCheckStore, TOOL_CHECK_HASH } from "./tool-check/store.js";
 import { nextRescanDelay } from "./rescan.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createTurnGate } from "../shared/ui/turn.js";
@@ -57,8 +58,15 @@ async function main() {
   const toolsSummary = $("tools-summary");
   const toolsHost = $("tools");
   const approval = createApprovalBar({ container: $("approval") });
+  // The options page opens in a tab. Activating it is not a page change, so the conversation stays. Created here
+  // (not only where it is otherwise used, further down) so the tool check's "Open the full analysis" link can use it.
+  const optionsTabs = createOptionsTabs({ ext: chrome });
   // Asks the model to review the page's tools against the current WebMCP standard. It follows the list through toolCheck.update.
-  const toolCheck = mountToolCheck({ button: $("check-tools"), host: $("tool-check"), getSettings: () => settings, isReady: (s) => store.providerReady(s), isBusy: () => gate.busy, requestApproval: approval.request });
+  const toolCheck = mountToolCheck({
+    button: $("check-tools"), host: $("tool-check"), getSettings: () => settings, isReady: (s) => store.providerReady(s), isBusy: () => gate.busy, requestApproval: approval.request,
+    store: createToolCheckStore({ storage: chrome.storage.local }),
+    onOpenFull: () => optionsTabs.open(TOOL_CHECK_HASH).catch(() => chrome.runtime.openOptionsPage()),
+  });
 
   // The same `theme` setting as the options page. A choice applies at once and is saved; a change made elsewhere follows.
   const themeSelector = mountThemeSelector({
@@ -327,8 +335,6 @@ async function main() {
   }
 
   const win = await chrome.windows.getCurrent();
-  // The options page opens in a tab. Activating it is not a page change, so the conversation stays.
-  const optionsTabs = createOptionsTabs({ ext: chrome });
   const onActivated = filterActivations({ optionsTabs, setTab });
   chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
     if (windowId === win.id) onActivated(tabId);

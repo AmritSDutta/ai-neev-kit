@@ -2,7 +2,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { renderCheckCard, standardLine, SETUP_MESSAGE, RUNNING_MESSAGE, DANGER_MESSAGE, BUSY_MESSAGE } from "../agent/tool-check/view.js";
+import { renderCheckCard, standardLine, SETUP_MESSAGE, RUNNING_MESSAGE, DANGER_MESSAGE, BUSY_MESSAGE, OPEN_FULL_LABEL, SEE_FULL_LABEL, SHORT_CARD_MAX_ITEMS } from "../agent/tool-check/view.js";
 import { mountToolCheck, TITLE_READY, TITLE_NO_TOOLS, TITLE_PAUSED, TITLE_RUNNING } from "../agent/tool-check/controller.js";
 import { STANDARD_URLS } from "../agent/tool-check/prompt.js";
 import { MAX_RAW_CHARS } from "../agent/tool-check/parse.js";
@@ -110,9 +110,66 @@ test("Close calls back, and the heading can take focus", () => {
   assert.equal(heading.getAttribute("tabindex"), "-1");
 });
 
+/* ---------- the short card: capped items and the link to the full analysis ---------- */
+
+test("with no onOpenFull, the review renders in full and has no link (the settings page's own use)", () => {
+  const many = Array.from({ length: 4 }, (_, i) => `tool_${i}: suggestion ${i}`);
+  const { card } = renderCheckCard(new FakeDocument(), reviewState(okReview({ suggestions: many })));
+  assert.equal(byTag(card, "li").length, 4);
+  assert.equal(byTag(card, "button").filter((b) => b.textContent !== "Close").length, 0);
+});
+
+test("with onOpenFull, the short card caps suggestions to 2 and links to the full analysis", () => {
+  assert.equal(SHORT_CARD_MAX_ITEMS, 2);
+  const many = Array.from({ length: 4 }, (_, i) => `tool_${i}: suggestion ${i}`);
+  let opened = 0;
+  const { card } = renderCheckCard(new FakeDocument(), reviewState(okReview({ suggestions: many })), { onOpenFull: () => { opened += 1; } });
+  assert.equal(byTag(card, "li").length, 2);
+  assert.match(card.textContent, /and 2 more suggestions not shown\./);
+  const link = findAll(card, (n) => n.tagName === "BUTTON" && n.textContent === OPEN_FULL_LABEL)[0];
+  assert.ok(link, "the Open the full analysis link is shown");
+  link.click();
+  assert.equal(opened, 1);
+});
+
+test("with onOpenFull, a dangerous review caps reasons to 2 the same way", () => {
+  const many = Array.from({ length: 5 }, (_, i) => ({ tool: `t${i}`, reason: "bad", quote: "q" }));
+  const { card } = renderCheckCard(new FakeDocument(), reviewState(badReview({ reasons: many })), { onOpenFull: () => {} });
+  assert.equal(byTag(card, "li").length, 2);
+  assert.match(card.textContent, /and 3 more reasons not shown\./);
+  assert.ok(findAll(card, (n) => n.tagName === "BUTTON" && n.textContent === OPEN_FULL_LABEL)[0]);
+});
+
+test("the folded-off count in the short card adds up with the model's own moreSuggestions/moreReasons", () => {
+  const four = Array.from({ length: 4 }, (_, i) => `tool_${i}: s`);
+  const { card } = renderCheckCard(new FakeDocument(), reviewState(okReview({ suggestions: four, moreSuggestions: 3 })), { onOpenFull: () => {} });
+  // 4 shown items, 2 displayed, 2 cut by the short card, plus 3 the model already said were left out.
+  assert.match(card.textContent, /and 5 more suggestions not shown\./);
+});
+
+test("with onOpenFull and at most 2 items total, the link says the result is also on the settings page, with no count", () => {
+  const { card: oneSuggestion } = renderCheckCard(new FakeDocument(), reviewState(okReview({ suggestions: ["a: one thing"] })), { onOpenFull: () => {} });
+  assert.ok(findAll(oneSuggestion, (n) => n.tagName === "BUTTON" && n.textContent === SEE_FULL_LABEL)[0]);
+  assert.ok(!oneSuggestion.textContent.includes("more suggestion"));
+
+  const { card: none } = renderCheckCard(new FakeDocument(), reviewState(okReview({ suggestions: [] })), { onOpenFull: () => {} });
+  assert.ok(findAll(none, (n) => n.tagName === "BUTTON" && n.textContent === SEE_FULL_LABEL)[0]);
+
+  const { card: twoReasons } = renderCheckCard(new FakeDocument(), reviewState(badReview({ reasons: [{ tool: "a", reason: "x", quote: "q" }, { tool: "b", reason: "y", quote: "r" }] })), { onOpenFull: () => {} });
+  assert.ok(findAll(twoReasons, (n) => n.tagName === "BUTTON" && n.textContent === SEE_FULL_LABEL)[0]);
+});
+
+test("the link appears only for a review card, never for running, setup, busy, error, or unreadable", () => {
+  const doc = new FakeDocument();
+  for (const state of [{ kind: "running" }, { kind: "setup" }, { kind: "busy" }, { kind: "error", message: "x" }, { kind: "unreadable", raw: "x" }]) {
+    const { card } = renderCheckCard(doc, state, { onOpenFull: () => {} });
+    assert.equal(findAll(card, (n) => n.tagName === "BUTTON" && (n.textContent === OPEN_FULL_LABEL || n.textContent === SEE_FULL_LABEL)).length, 0, state.kind);
+  }
+});
+
 /* ---------- the button and its region ---------- */
 
-function setup({ ready = true, runner, busy = false } = {}) {
+function setup({ ready = true, runner, busy = false, store, onOpenFull } = {}) {
   const doc = new FakeDocument();
   const button = doc.createElement("button");
   button.disabled = true;
@@ -124,6 +181,7 @@ function setup({ ready = true, runner, busy = false } = {}) {
     isReady: () => ready,
     isBusy: () => busy,
     requestApproval: async () => "deny",
+    store, onOpenFull,
     deps: { runToolCheck: async (args) => { calls.push(args); return runner ? runner(args) : { review: okReview(), raw: "", hostsRead: [], webToolCount: 0 }; } },
   });
   return { button, host, control, calls };
@@ -311,6 +369,70 @@ test("running the check again replaces the earlier card", async () => {
   assert.equal(byClass(host, "tool-check-card").length, 1);
 });
 
+/* ---------- saving a successful review, and the link into the settings page ---------- */
+
+test("a successful review is saved, with the full (untruncated) origin list", async () => {
+  const saved = [];
+  const store = { save: async (record) => { saved.push(record); return true; } };
+  const { button, control } = setup({ store, runner: () => ({ review: okReview(), raw: "", hostsRead: ["developer.chrome.com"], webToolCount: 2 }) });
+  const many = Array.from({ length: 5 }, (_, i) => ({ name: `t${i}`, description: "d", inputSchema: {}, annotations: {}, frameId: 0, origin: `https://o${i}.example` }));
+  control.update({ tools: many, paused: false });
+  button.click();
+  await tick();
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].review.verdict, "ok");
+  assert.equal(saved[0].checked, 5);
+  assert.deepEqual(saved[0].origins, many.map((t) => t.origin), "not capped to the 3-plus-ellipsis the panel displays");
+  assert.deepEqual(saved[0].hostsRead, ["developer.chrome.com"]);
+  assert.equal(saved[0].webToolCount, 2);
+});
+
+test("a failed or unreadable check is never saved", async () => {
+  const saved = [];
+  const store = { save: async (record) => { saved.push(record); return true; } };
+
+  const unreadable = setup({ store, runner: () => ({ review: null, raw: "I could not decide.", hostsRead: [], webToolCount: 0 }) });
+  unreadable.control.update({ tools: tools(), paused: false });
+  unreadable.button.click();
+  await tick();
+  assert.equal(saved.length, 0);
+
+  const failing = setup({ store, runner: async () => { throw new Error("Gemini 429: slow down"); } });
+  failing.control.update({ tools: tools(), paused: false });
+  failing.button.click();
+  await tick();
+  assert.equal(saved.length, 0);
+});
+
+test("a store that fails to save does not break the short card", async () => {
+  const store = { save: async () => { throw new Error("quota exceeded"); } };
+  const { button, host, control } = setup({ store });
+  control.update({ tools: tools(), paused: false });
+  button.click();
+  await tick();
+  assert.match(host.textContent, /Score 82\/100 · Fair/, "the in-memory result still shows");
+});
+
+test("with no store at all, a review still shows (store is optional)", async () => {
+  const { button, host, control } = setup({ store: undefined });
+  control.update({ tools: tools(), paused: false });
+  button.click();
+  await tick();
+  assert.match(host.textContent, /Score 82\/100 · Fair/);
+});
+
+test("onOpenFull passed to mountToolCheck reaches the card's link", async () => {
+  let opened = 0;
+  const { button, host, control } = setup({ onOpenFull: () => { opened += 1; } });
+  control.update({ tools: tools(), paused: false });
+  button.click();
+  await tick();
+  const link = findAll(host, (n) => n.tagName === "BUTTON" && (n.textContent === OPEN_FULL_LABEL || n.textContent === SEE_FULL_LABEL))[0];
+  assert.ok(link);
+  link.click();
+  assert.equal(opened, 1);
+});
+
 /* ---------- wiring and source rules ---------- */
 
 test("the agent panel has the button between Refresh and Pause, and a region between the tool list and the chat", () => {
@@ -329,8 +451,11 @@ test("the agent panel has the button between Refresh and Pause, and a region bet
 test("the panel mounts the check and updates it from showTools, which every path goes through", () => {
   const js = read("agent/sidebar.js");
   assert.match(js, /import \{ mountToolCheck \} from "\.\/tool-check\/controller\.js";/);
-  assert.match(js, /const toolCheck = mountToolCheck\(\{ button: \$\("check-tools"\), host: \$\("tool-check"\)/);
+  assert.match(js, /import \{ createToolCheckStore, TOOL_CHECK_HASH \} from "\.\/tool-check\/store\.js";/);
+  assert.match(js, /const toolCheck = mountToolCheck\(\{\s*button: \$\("check-tools"\), host: \$\("tool-check"\)/);
   assert.match(js, /isBusy: \(\) => gate\.busy/);
+  assert.match(js, /store: createToolCheckStore\(\{ storage: chrome\.storage\.local \}\)/);
+  assert.match(js, /onOpenFull: \(\) => optionsTabs\.open\(TOOL_CHECK_HASH\)/);
   const start = js.indexOf("function showTools");
   const body = js.slice(start, js.indexOf("\n  }\n", start));
   assert.ok(body.includes("toolCheck.update({ tools, paused: isPaused() });"));
@@ -346,7 +471,7 @@ test("nothing outside agent/tool-check/ and the wiring changed in the shared cod
 test("the new code uses no innerHTML, eval, or chrome.*, and its stylesheet loads nothing remote", async () => {
   const dir = new URL("../agent/tool-check/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-  assert.deepEqual(files.sort(), ["controller.js", "parse.js", "prompt.js", "run.js", "view.js"]);
+  assert.deepEqual(files.sort(), ["controller.js", "parse.js", "prompt.js", "run.js", "settings-section.js", "store.js", "view.js"]);
   for (const f of files) {
     const text = readFileSync(new URL(f, dir), "utf8");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\beval\(/, /new Function/, /(?<![\w./-])chrome\s*[.[]/, /\.style\b/]) {

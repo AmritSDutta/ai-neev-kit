@@ -893,6 +893,19 @@ test("the agent side panel header is titled WebMCP Explorer, with the Refresh, C
   assert.match(read("agent/options.js"), /title: "WebMCP Explorer settings",/);
 });
 
+test("the options page has the Tool check section, wired to the same store and hash the side panel's link uses", () => {
+  assert.match(read("agent/options.html"), /<div id="root"><\/div>\s*<section id="tool-check" class="tool-check-section" aria-label="Tool check"><\/section>/);
+  assert.match(read("agent/options.html"), /<link rel="stylesheet" href="tool-check\/tool-check\.css" \/>/);
+  const src = read("agent/options.js");
+  assert.match(src, /import \{ createToolCheckStore, TOOL_CHECK_KEY, TOOL_CHECK_HASH \} from "\.\/tool-check\/store\.js";/);
+  assert.match(src, /import \{ mountToolCheckSection \} from "\.\/tool-check\/settings-section\.js";/);
+  assert.match(src, /container: document\.getElementById\("tool-check"\)/);
+  assert.match(src, /store: createToolCheckStore\(\{ storage: chrome\.storage\.local \}\)/);
+  assert.match(src, /if \(location\.hash === TOOL_CHECK_HASH\) document\.getElementById\("tool-check"\)\?\.scrollIntoView\?\.\(\);/);
+  assert.match(src, /TOOL_CHECK_KEY in changes\) toolCheckSection\.refresh\(\)/);
+  assert.match(read("agent/sidebar.js"), /optionsTabs\.open\(TOOL_CHECK_HASH\)/);
+});
+
 
 
 test("the agent sidebar mounts the theme selector from the saved theme, saves a choice, and follows changes elsewhere", () => {

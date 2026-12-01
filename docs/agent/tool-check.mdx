@@ -5,7 +5,7 @@ description: The Check tools button asks your language model to review a page's 
 
 # Check tools
 
-Source: `agent/tool-check/prompt.js`, `agent/tool-check/run.js`, `agent/tool-check/parse.js`, `agent/tool-check/view.js`, `agent/tool-check/controller.js`, and the wiring in `agent/sidebar.js` and `agent/sidebar.html`. The spec is `.kiro/specs/webmcp-tool-check/`.
+Source: `agent/tool-check/prompt.js`, `agent/tool-check/run.js`, `agent/tool-check/parse.js`, `agent/tool-check/view.js`, `agent/tool-check/controller.js`, `agent/tool-check/store.js`, `agent/tool-check/settings-section.js`, and the wiring in `agent/sidebar.js`, `agent/sidebar.html`, `agent/options.js`, and `agent/options.html`. The specs are `.kiro/specs/webmcp-tool-check/` and `.kiro/specs/tool-check-settings-panel/`.
 
 A page decides how its tools are described, and the agent trusts that. A tool the page marks `readOnlyHint: true` runs with no prompt. **Check tools** gives you a second opinion on a site's tools before you rely on them. It is a review by your own language model, not a rule list inside the extension, so it follows the standard as it is today.
 
@@ -13,9 +13,11 @@ A page decides how its tools are described, and the agent trusts that. A tool th
 
 1. Open a page that registers WebMCP tools and wait for **Page tools (N)** to list them.
 2. Choose **🩺** in the top right of the panel, between **↻** and **⏸**.
-3. Read the card under the tool list. Choose **Close** to dismiss it.
+3. Read the short card under the tool list. Choose **Close** to dismiss it, or the link at the bottom to see the full result on the settings page.
 
 The button is enabled only while the panel lists at least one tool and the tab is not paused. Its tooltip says why when it is not. While a chat reply is being written, the card asks you to wait, because the review and the chat share the web-tool budget.
+
+The side panel is narrow, so its card shows at most 2 suggestions or 2 reasons and ends with a link: **Open the full analysis** when there is more to see, or a plainer link to the same place when there is not. The full result, with every suggestion or reason, is on the agent's settings page, under **Tool check**. The link opens or switches to that tab and jumps to that section. Only the most recent review is kept, in both places; running a new check replaces it everywhere, and the settings page updates on its own if it is already open.
 
 ## How the review works
 
@@ -32,13 +34,17 @@ The tool list goes to your model provider, as it does when you chat. With web se
 | You see | It means |
 | --- | --- |
 | **Score N/100** and a label | The model rated the implementation. Good is 90 or more, Fair 70 to 89, Weak 50 to 69, Poor under 50. The label always follows the score |
-| Up to 5 suggestions | Short fixes for the site's developers, each naming a tool, most important first. A line says how many more were left out |
-| **Dangerous** | The model saw signs of risk to you, such as instructions aimed at the model, hidden text, a claim that does not match what a tool does, or requests for secrets or personal data. It lists up to 5 reasons, each with the tool and the text that triggered it. There is no score |
+| Up to 5 suggestions | Short fixes for the site's developers, each naming a tool, most important first. The settings page shows up to 5; the side panel's short card shows up to 2 and links to the rest |
+| **Dangerous** | The model saw signs of risk to you, such as instructions aimed at the model, hidden text, a claim that does not match what a tool does, or requests for secrets or personal data. It lists up to 5 reasons on the settings page (2 in the short card), each with the tool and the text that triggered it. There is no score |
 | "Read the current standard from both sources" | A web tool really returned text from both pages during the review |
 | "Could not read the current standard" or "Did not read the current standard" | The model judged from what it already knew. Turn on web search in Settings to let it read the standard |
 | "could not be read as a review" | The model did not answer in the expected shape. The start of its reply is shown as text. Try again |
 
 Whether the standard was read comes from what was fetched, never from what the model says.
+
+## The settings page
+
+The agent's settings page has a **Tool check** section, below the saved settings, showing the full result of the most recent check: the page origin(s), the tool count, when it ran, the verdict, and every suggestion or reason, uncapped. **Clear** deletes it after you confirm, and the section then says no check has been run yet. The settings page reads it from the extension's storage, so it shows the last result even if the side panel that ran it is closed, and needs no model key or network access of its own to show it. A failed or unreadable check is never saved there; only a successful review replaces it.
 
 ## What the card cannot tell you
 
