@@ -8,6 +8,7 @@ import { resetWebToolBudget, isWebTool } from "../shared/web/registry.js";
 import { resetDecisionToolBudget, decisionReady } from "../shared/decision/index.js";
 import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
+import { updateAccessBanner } from "../shared/ui/access-banner.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
@@ -39,6 +40,7 @@ async function main() {
   let history = [];
 
   const statusLine = $("status");
+  const accessBanner = $("access-banner");
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
   const notesButton = $("open-notes");
@@ -77,6 +79,8 @@ async function main() {
   /* ---------- page snapshot ---------- */
 
   function showContext() {
+    // The reader can see the tab exactly when the last page read worked.
+    updateAccessBanner(accessBanner, snapshot ? { app: "reader", url: snapshot.url } : null);
     statusLine.textContent = originLine(snapshot);
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
