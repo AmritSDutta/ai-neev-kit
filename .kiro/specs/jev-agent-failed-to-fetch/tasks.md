@@ -1,0 +1,8 @@
+# Tasks
+
+- [x] 1. Confirm the Jev/decision code path is identical between the two apps (it is: `shared/ui/settings.js`, `shared/decision/index.js`, `shared/decision/jev.js`, `shared/web/http.js` have no app-specific branch).
+- [x] 2. Compare `agent/manifest.json` and `reader/manifest.json`'s `host_permissions` and CSP; confirm the agent's `<all_urls>` is a superset of the reader's explicit list on paper, and that this project's own `docs/DECISIONS.md` already reasoned through this exact question when the Jev URL moved to `api.typesafe.ai`.
+- [x] 3. Rule out the 30-second timeout path as the cause (418 ms is far below it, and the timeout has its own distinct error message).
+- [x] 4. Write up four candidate causes (A–D in `design.md`), each with what evidence confirms it and what the fix would be, since the real cause cannot be determined without the live browser console.
+- [ ] 5. **Owner, needed before any code changes:** open the agent's side panel, right-click → Inspect → Console, click Test connection for Jev, and report the exact console error line(s) that appear (not just "Failed to fetch" — the line Chrome prints above or alongside it). Also report: was the agent extension reloaded (`chrome://extensions` → Reload) after the most recent manifest-touching merge? Does retrying Test connection a few times change the result?
+- [ ] 6. Once task 5's evidence identifies the matching candidate (A, B, C, or D) in `design.md`, implement that candidate's fix, write the test it describes, confirm it against the previously-unfixed behavior if applicable, run the full suite, and open the PR.
