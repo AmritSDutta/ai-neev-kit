@@ -598,7 +598,17 @@ test("E2E-6 app contract: permission profiles, source files, and imports that re
   assert.ok(agent.content_scripts.some((c) => c.world === "MAIN"));
   assert.ok(!agent.permissions.includes("webNavigation") && !agent.permissions.includes("history"), "the agent must not trigger the browsing-history warning");
   assert.ok(agent.permissions.includes("scripting"));
-  assert.deepEqual(agent.host_permissions, ["<all_urls>"]);
+  assert.deepEqual(agent.host_permissions, [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.tavily.com/*",
+    "https://api.firecrawl.dev/*",
+    "https://api.search.tinyfish.ai/*",
+    "https://api.fetch.tinyfish.ai/*",
+    "https://api.typesafe.ai/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.mathjs.org/*",
+  ]);
   // reader
   assert.equal("content_scripts" in reader, false);
   assert.ok(!reader.permissions.includes("webNavigation"));

@@ -23,7 +23,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | `manifest_version` | `3` |
 | `minimum_chrome_version` | `116` |
 | `permissions` | `sidePanel`, `scripting`, `storage` |
-| `host_permissions` | `<all_urls>` |
+| `host_permissions` | Nine API hosts, listed below |
 | `action` | `default_title` only. There is no popup. |
 | `background` | `dist/background.js`, a module service worker |
 | `side_panel` | `sidebar.html` |
@@ -36,11 +36,28 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | `sidePanel` | Shows the chat and tools list beside the page. The toolbar icon opens it. |
 | `scripting` | Injects the page bridge into tabs that were already open when you installed or updated the extension. It also lists the frames of a tab: the panel runs a one-line script in every frame that only reads the frame's address, and each result says which frame it came from. |
 | `storage` | Saves settings and encrypted keys in `chrome.storage.local`. |
-| `<all_urls>` | Lets the content scripts run on any site, and lets the panel message any frame. The agent cannot know in advance which site will offer tools. |
+
+The nine `host_permissions` entries below are for the agent's own API calls (LLM providers, decision models, built-in tools). They do not control which pages the content scripts can run on — that is a separate grant, `content_scripts.matches`, covered next.
+
+## API hosts in the manifest
+
+| Host | Used by |
+| --- | --- |
+| `https://generativelanguage.googleapis.com/*` | Gemini chat and decisions |
+| `https://api.openai.com/*` | OpenAI chat and decisions |
+| `https://api.tavily.com/*` | Tavily search |
+| `https://api.firecrawl.dev/*` | Firecrawl search and scrape |
+| `https://api.search.tinyfish.ai/*` | TinyFish search |
+| `https://api.fetch.tinyfish.ai/*` | TinyFish fetch |
+| `https://api.typesafe.ai/*` | Jev decision model (TypeSafe System One API) |
+| `https://api.dictionaryapi.dev/*` | `builtin_define_word` (Free Dictionary API) |
+| `https://api.mathjs.org/*` | `builtin_calculate` (math.js web service) |
+
+This is the same fixed host list the reader requests (see [Reader permissions](/reader/permissions)). The agent used to request `<all_urls>` for this instead; that was changed because Chrome subjects a broad `<all_urls>` host-permission grant to the user-controlled **Site access** setting (`chrome://extensions` → Details → Site access: On click / On specific sites / On all sites), and if that setting is not "On all sites", API calls fail with a genuine browser-level CORS error even though the manifest looks correct. An explicit host list like this one is granted unconditionally at install and is not subject to that toggle. See `docs/DECISIONS.md` for the record of this change.
 
 ### Why there is no `webNavigation` or `history` permission
 
-Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because it must find page tools on any site.
+Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because `content_scripts.matches` is `<all_urls>`: it must find page tools on any site.
 
 The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `docs/PLAN.md` does not list it, and `docs/DECISIONS.md` records the addition.
 
@@ -71,9 +88,9 @@ Extension pages load only their own scripts and styles. They allow no inline scr
 
 ## What the agent does not request
 
-- No `tabs` permission. The agent can read tab URLs only because of `<all_urls>`, and it uses them just to skip pages that refuse injection.
+- No `tabs` permission. The agent can read tab URLs only because `content_scripts.matches` is `<all_urls>`, and it uses them just to skip pages that refuse injection.
 - No `web_accessible_resources`. Pages cannot load the extension's files.
-- No network permission beyond `<all_urls>`. API calls go only to the provider you select.
+- No broad network permission. `host_permissions` names the nine fixed API hosts above; API calls go only to the provider you select.
 
 ## Next
 

@@ -464,7 +464,17 @@ test("the panel mounts the check and updates it from showTools, which every path
 test("nothing outside agent/tool-check/ and the wiring changed in the shared code or the manifest", () => {
   const manifest = JSON.parse(read("agent/manifest.json"));
   assert.deepEqual(manifest.permissions, ["sidePanel", "scripting", "storage"]);
-  assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
+  assert.deepEqual(manifest.host_permissions, [
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.tavily.com/*",
+    "https://api.firecrawl.dev/*",
+    "https://api.search.tinyfish.ai/*",
+    "https://api.fetch.tinyfish.ai/*",
+    "https://api.typesafe.ai/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.mathjs.org/*",
+  ]);
   assert.ok(!/tool-check/.test(read("agent/tools.js")) && !/tool-check/.test(read("agent/guard.js")));
 });
 
