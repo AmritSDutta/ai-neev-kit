@@ -307,3 +307,34 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Rate limits.** Keyless is rate-limited. After the existing single retry, a 429 is thrown as `Tavily 429 <statusText>: <first 300 chars>`, so Tavily's text reaches the model unchanged.
 - **Settings.** The Tavily key field has the hint "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).", the badge reads `keyless` for an empty key, and Test connection works without a key.
 - **Not verified live.** Keyless mode has not been tried against the live Tavily API. Tests use a mocked `fetch`.
+
+## Jev key is sent as entered
+
+- **Change.** `decideWithJev` trims the Jev key and sends it as `Authorization: Bearer <key>`. There is no client-side format, prefix, or length rule, because Jev key formats change (`sk-glm5-`, `sk-jev-`, later ones). The Jev server decides validity.
+- **Hint.** The Jev key field says: "Paste the full key. A masked key shown on the dashboard will be rejected."
+- **Tests.** `tests/jev-key.test.mjs` checks keys of several formats reach Jev unchanged, the 401 error keeps its format and redacts the key, an empty key sends nothing, and Test connection sends one real request.
+
+## Test connection is per tab, and Save needs a pass
+
+- **Change.** **Test connection** tests only the open tab. Before, it ran the language model, web search, and decision model together, so the Language model tab called the other tabs' APIs.
+- **Save gate.** Save is disabled until a change exists and every changed, testable section has passed with its current values. Each section's inputs are its provider, model, base URL, and key (the decision model's Gemini and OpenAI options also depend on the shared language model key). Any edit to them voids the pass. Toggles and "Results per search" call no provider and need no test.
+- **Escape hatch.** With `showConnectionTest: false` there is no Test button, so Save is not gated.
+- **Programmatic `save()`** is not gated. Only the button is.
+
+## Gemini decision model is `gemini-decision-1`
+
+- **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
+- **Saved values.** A `decisionGeminiModel` saved earlier is kept and still shown in the select, so nobody's setting is rewritten.
+- **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
+
+## OpenAI decision model uses the Decisions API
+
+- **Bug.** The OpenAI decision adapter called `POST <base>/chat/completions` with a JSON-schema prompt. OpenAI has a dedicated Decisions API, `POST /v1/decisions`, which takes `{ model, input, questions }` and returns typed answers ([reference](https://developers.openai.com/api/reference/resources/decisions/methods/create)). The model ID was right and the endpoint was wrong.
+- **Fix.** All three question types go to `<openaiBaseUrl>/decisions` with one question named `decision`. `yes_no` is a `predicate`, read from `probability` with `value = probability >= 0.5`, the same cut-off as Jev. `choice` sends `choices` and reads `choice`, `confidence`, and `probabilities`. `score` sends one `levels` entry per tier and reads `score` and `confidence`. A `refusal` answer, an unknown choice, or an out-of-range score is an error.
+- **Score index.** The API counts levels from 0 (the LangChain reference says levels are indexed from 0 and the score is the probability-weighted average of those indices). The app counts tiers from 1, so `value = score + 1`. This is the one rule not stated in OpenAI's own reference text, so check it with a live score question.
+- **Fallback.** HTTP 404 or 405 from `/decisions` means the host has no such route, so the question is retried once on chat completions. Other errors, including 400 for an unsupported model, are not hidden.
+- **Not verified live.** The request and response shapes come from the maintainer's copy of the OpenAI reference. Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.
+
+## Decision Test connection question
+
+- **Change.** Test connection sends the same yes/no question to Jev, Gemini, and OpenAI: "Does a clear sky appear blue to human eyes mostly?", with the state "A clear daytime sky, seen by human eyes." The old state, "The sky is blue.", gave away the answer. The question text is the exported `DECISION_TEST_QUESTION` in `shared/ui/settings.js`.

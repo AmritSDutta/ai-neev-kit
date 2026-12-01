@@ -36,19 +36,19 @@ Tests are plain `node --test` example tests with a mocked `fetch`. No property-t
     - **EXPECTED OUTCOME**: all PASS.
     - _Requirements: 2.1, 2.2_
 
-  - [ ] 3.3 Verify preservation tests still pass
+  - [x] 3.3 Verify preservation tests still pass
     - **Property 2: Preservation** - Error format, redaction, empty key
     - Re-run the SAME tests from task 2. Also run `tests/decision-adapters.test.mjs` and `tests/decision.test.mjs`.
     - **EXPECTED OUTCOME**: all PASS.
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 4. Add key hint under the Jev key field (optional, skip if it needs more than a few lines)
-  - [ ] 4.1 Add the hint in `shared/ui/settings.js`
+- [x] 4. Add key hint under the Jev key field (optional, skip if it needs more than a few lines)
+  - [x] 4.1 Add the hint in `shared/ui/settings.js`
     - Text: "Paste the full key. A masked key shown on the dashboard will be rejected."
     - Set with `textContent` only. No `innerHTML`, no inline `style=`. Skip if `secretField` has no hint slot and adding one is more than a few lines.
     - _Requirements: 1.1_
 
-  - [ ] 4.2 Record the hint (only if 4.1 was done)
+  - [x] 4.2 Record the hint (only if 4.1 was done)
     - Add a short entry to `DECISIONS.md`: no client-side Jev key format rules, trim only, hint added.
     - Update the matching page in `docs/` (for example `docs/settings.mdx`) in the same change, and keep it listed in `docs/docs.json`. Wrap placeholders in backticks.
     - _Requirements: 2.2_

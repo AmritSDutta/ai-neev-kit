@@ -7,7 +7,7 @@ description: Typed decisions from one active provider (Jev, Gemini, or OpenAI), 
 
 Source: `PLAN.md` sections 5.9, 9 (items 9 to 11), and D1 to D6. The code is in `shared/decision/`.
 
-Decision models return typed answers. They do not return free text. Jev is never used as a chat model. Gemini and OpenAI are used only in structured-output mode.
+Decision models return typed answers. They do not return free text. Jev is never used as a chat model. Gemini and OpenAI are used only for decisions. OpenAI uses its dedicated Decisions API for all three question types (see [Provider contracts](#provider-contracts)).
 
 ## One active provider
 
@@ -58,9 +58,18 @@ Every provider returns the same shape.
 ## Provider contracts
 
 - **Jev** sends `POST https://jev-ai.org/api/v1/systemone/` with a trailing slash. Its body is `{ model, state, questions: { decision } }`. A `yes_no` question maps to a `noul` decision. A `choice` question maps to a `choice` decision with `criteria` built from the option values and descriptions. A `score` question maps to a `score` decision whose `criteria` are the tiers. A `noul` answer between 0 and 1 gives `value = noul >= 0.5`. A score is a decimal expected value and is never rounded before thresholding. The Jev state is at most 100,000 characters.
-- **Gemini** and **OpenAI-compatible** return one JSON object: `value`, `confidence`, and for `choice` also `probabilities`. For `yes_no`, `value` is a boolean. For `choice`, it is one of the option values. For `score`, it is a number from 1 to the number of tiers (decimals allowed), where 1 is the first tier. The adapter validates the object and builds `legend` from the tiers. Extra fields, such as an explanation, are dropped. The state is placed between `<state>` tags and the prompt says to ignore instructions inside it.
+- **Gemini** and the OpenAI chat-completions fallback return one JSON object: `value`, `confidence`, and for `choice` also `probabilities`. For `yes_no`, `value` is a boolean. For `choice`, it is one of the option values. For `score`, it is a number from 1 to the number of tiers (decimals allowed), where 1 is the first tier. The adapter validates the object and builds `legend` from the tiers. Extra fields, such as an explanation, are dropped. The state is placed between `<state>` tags and the prompt says to ignore instructions inside it.
 - **Gemini** sends `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with the key in the `x-goog-api-key` header. It sets `responseMimeType` to `application/json` and gives a `responseSchema` that produces `value`, `confidence`, and optional `probabilities`. The response JSON is parsed and validated.
-- **OpenAI-compatible** sends `POST <openaiBaseUrl>/chat/completions` with a `json_schema` response format. If the endpoint returns HTTP 400, the adapter retries once with `json_object` and a JSON-only instruction. The choice of fallback is recorded in `DECISIONS.md`. An error other than HTTP 400 is not retried this way.
+- **OpenAI** uses the Decisions API, not chat completions, for every question type. It sends `POST <openaiBaseUrl>/decisions`, which is `https://api.openai.com/v1/decisions` with the default base URL, with `Authorization: Bearer <key>` and the body `{ model, input, questions: [question] }`. `input` is the state. The question is named `decision`, and it needs `instructions`, so a question without any gets a default one. OpenAI documents `gpt-6-luna` as the only supported model, and the request has no `temperature` or `response_format`. See the [Decisions API reference](https://developers.openai.com/api/reference/resources/decisions/methods/create).
+
+  | Our question | Sent as | Read from `answers[0]` |
+  | --- | --- | --- |
+  | `yes_no` | `{ type: "predicate", instructions }` | `probability`. `value = probability >= 0.5`, the same cut-off as Jev. No `confidence` is returned. |
+  | `choice` | `{ type: "choice", instructions, choices: [{ value, description }] }` | `choice` is `value`. `confidence` is kept, and the `probabilities` array becomes a map from option value to probability. |
+  | `score` | `{ type: "score", instructions, levels: [{ label }] }`, one level per tier | `score` plus 1 is `value`, because OpenAI counts levels from 0 and this app counts tiers from 1 (a score of 1.5 is our 2.5). `confidence` is kept, and `legend` is built from the tiers. |
+
+  A `refusal` answer, a choice that is not one of the options, or a score outside the levels is an error.
+- **OpenAI `/decisions` fallback.** If `/decisions` answers HTTP 404 or 405 (a compatible host with no such route), the question is retried once on chat completions with a `json_schema` response format, and then once more with `json_object` if that returns HTTP 400. Any other error, such as 400 for an unsupported model or 401 for a bad key, is shown as it is.
 
 ## The builtin_decide tool
 

@@ -124,8 +124,9 @@ async function saveSettings(partial) {
 }
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-const GEMINI_DECISION_URL = GEMINI_URL; // the default decision model is the first Gemini model too
+const GEMINI_DECISION_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-1:generateContent"; // the default decision model
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const OPENAI_DECISIONS_URL = "https://api.openai.com/v1/decisions";
 const JEV_URL = "https://jev-ai.org/api/v1/systemone/";
 const TAVILY_URL = "https://api.tavily.com/search";
 const FIRECRAWL_SEARCH_URL = "https://api.firecrawl.dev/v2/search";
@@ -243,6 +244,12 @@ test("E2E-3 decision models: one normalized shape from all three adapters, and s
   route("POST", JEV_URL, () => ({ body: { answers: { decision: answers.jev[scenario.type] } } }));
   route("POST", GEMINI_DECISION_URL, () => ({ body: { candidates: [{ content: { parts: [{ text: JSON.stringify(answers.llm[scenario.type]) }] } }] } }));
   route("POST", OPENAI_URL, () => ({ body: { choices: [{ message: { content: JSON.stringify(answers.llm[scenario.type]) } }] } }));
+  const decisionsAnswers = {
+    yes_no: { type: "predicate", name: "decision", probability: 0.9 },
+    choice: { type: "choice", name: "decision", choice: "b", confidence: 0.7, probabilities: [{ value: "a", probability: 0.3 }, { value: "b", probability: 0.7 }] },
+    score: { type: "score", name: "decision", score: 1.25, confidence: 0.6, probabilities: [{ label: "low", probability: 0.1, value: 0 }, { label: "mid", probability: 0.8, value: 1 }, { label: "high", probability: 0.1, value: 2 }] },
+  };
+  route("POST", OPENAI_DECISIONS_URL, () => ({ body: { model: "gpt-6-luna", answers: [decisionsAnswers[scenario.type]] } }));
 
   const expected = { yes_no: true, choice: "b", score: 2.25 };
   const valueTypes = {};
