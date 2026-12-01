@@ -13,7 +13,6 @@ Click the reader's toolbar icon to open the panel. It stays open as you browse a
 
 | Area | Contents |
 | --- | --- |
-| Access banner | A one-line bar at the very top in the theme's warning color, shown only while the reader can see the tab: `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.` A narrow panel cuts it with `…`; hover for the full line. It appears when a page read succeeds and disappears when the reader loses access (tab switch, navigation, no page access, or a page extensions cannot read). |
 | Header | The title `Reader`, a status line with the tab origin, and in the top right corner a **Theme** selector and a **Settings** button |
 | Chat | Your messages, answers, source chips, tool cards, and a text box |
 | Page context | A collapsible section, closed at first, with a summary line |
@@ -22,6 +21,16 @@ Click the reader's toolbar icon to open the panel. It stays open as you browse a
 The **Theme** selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
 
 There is no tools list, because the reader has no page tools. There is one approval bar, between the chat and the page context. It appears only when the model asks to fetch or scrape a web address that is neither on the page you are reading nor in your message. It shows the tool and the full addresses, with **Allow once** and **Deny**. No answer within 60 seconds counts as Deny. A denied fetch sends nothing, and the model is told you did not allow it. Switching tabs closes the bar and denies the request.
+
+## The banner on the page
+
+While the panel works with a tab, it draws a one-line bar across the top of that **web page**, for example `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.` It shows while the reader can see the tab: after a page read succeeds. It goes when the reader loses access (another tab, navigation, no page access, or a page extensions cannot read).
+
+- **Colors.** It uses your theme: the panel's surface color for the background, its text color, and its warning color for the edges. Changing the theme recolors it within a few seconds.
+- **It does not touch the page.** The bar is in its own closed shadow root fixed over the top of the page, so page styles cannot restyle it and the page's own content is not changed. It ignores the mouse, so clicks on that strip reach the page. It covers about 24 pixels of the top of the page.
+- **It removes itself.** The panel renews it every 4 seconds. If it is not renewed for 10 seconds, for example because the panel closed or access ended, it disappears.
+- **Only the top frame.** Embedded frames do not get their own bar.
+- If both apps can see the tab, their bars are stacked.
 
 ## The status line
 

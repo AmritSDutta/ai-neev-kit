@@ -379,10 +379,13 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Not included.** The requirement listed icons for other providers (Mistral, Requesty, Nebius, Ollama, a subagent). The apps do not support them, so only the three supported providers have entries; anything else gets the fallback.
 - **Spec.** `.kiro/specs/response-attribution-footer/`.
 
-## Orange banner when the app can see the tab
+## Banner on the page when the app can see the tab
 
-- **Change.** Both side panels show a one-line banner at the very top while the app has access to the current tab, for example `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.` It is cut with `…` in a narrow panel, with the full line as its tooltip, and hidden when there is no access.
-- **When.** Reader: while the last page read succeeded, which is when `activeTab` is in effect for that tab. Agent: when at least one frame answered the scan. The agent's `<all_urls>` permission covers every site, so the banner tracks the tab it is actually connected to, not the permission.
-- **In the panel, not on the page.** The reader promises never to change a page, and the agent changes pages only through the page's tools with approval, so neither draws on the page.
-- **Colors.** The theme decides: background `var(--warn)` (each theme's amber or orange) and text `var(--bg)`. No banner-only colors.
+- **Change.** While the app has access to a tab, it draws one line across the top of that web page, for example `👁 The Reader can see this tab (example.com). Its text is sent to your AI provider each time you ask.` An earlier version of this change drew it in the side panel; it moved to the page, where the user is looking.
+- **When.** Reader: while the last page read succeeded, so `activeTab` is in effect. Agent: when at least one frame answered the scan. The agent's `<all_urls>` covers every site, so the banner tracks the tab it is connected to, not the permission.
+- **How.** `shared/ui/page-banner.js`. The panel runs `pageBannerInPage` in the top frame with `scripting.executeScript` (both apps already have `scripting`; the reader uses its `activeTab` grant). The bar lives in a closed shadow root on `<ai-neev-kit-banners>`, fixed at the top with the highest z-index and `pointer-events: none`. It changes none of the page's own content.
+- **Self-removal.** The panel renews it every 4 s. Each renewal keeps it for 10 s, so it disappears soon after the panel closes or access ends. A failed renewal is the access check.
+- **Colors.** The panel reads its own theme tokens (`--surface-2`, `--text`, `--warn`) and passes them in, so the bar matches the chosen theme. The page side accepts only hex, `rgb()`, and `hsl()` values.
+- **The reader's promise.** It still never changes a page's content, clicks, or types. The bar is its only addition, and the docs now say so.
+- **Limits.** It covers about 24 px at the top of the page. Only the top frame gets it.
 - **Spec.** `.kiro/specs/tab-access-banner/`.

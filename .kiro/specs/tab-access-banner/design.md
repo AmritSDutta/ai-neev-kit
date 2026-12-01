@@ -1,10 +1,9 @@
 # Design
 
-- `shared/ui/access-banner.js` (no `chrome.*`):
-  - `siteLabel(url)`: the hostname for http(s), `a local file` for `file:`, else `this page`.
-  - `accessBannerText({ app, url })`: the one line for `app` `reader` or `agent`.
-  - `updateAccessBanner(node, info | null)`: sets the line as `textContent` and `title` and shows the banner, or hides and empties it.
-- Markup: `<div id="access-banner" class="access-banner" role="status" hidden>` as the first child of each app's root. One text line, no child elements.
-- CSS in `shared/ui/theme.css`: `background: var(--warn)`, `color: var(--bg)`, `white-space: nowrap`, `text-overflow: ellipsis`. No fixed colors, so the theme decides. The 👁 icon is part of the text.
-- Reader: `showContext()` already runs after every snapshot change. It calls `updateAccessBanner` with the snapshot URL when a snapshot exists, else null.
-- Agent: `refreshTools()` calls it after the scan with the top frame's origin when at least one frame answered, else null. `setTab()` hides it at once, before the new scan.
+- `shared/ui/access-banner.js`: `siteLabel(url)` and `accessBannerText({ app, url })`, the one line for `reader` or `agent`.
+- `shared/ui/page-banner.js` (no `chrome.*`; the API is passed in as `ext`):
+  - `pageBannerInPage(cmd)` runs in the page's top frame through `scripting.executeScript`. It is self-contained. It keeps one `<ai-neev-kit-banners>` element on `<html>` with a closed shadow root (`position: fixed; top: 0; z-index: 2147483647; pointer-events: none`) and one `<ai-neev-kit-banner data-app>` line per app, each with its own shadow root and `<style>`. Colors are accepted only as hex, `rgb()`, or `hsl()`. Each call sets a timer that removes the line after `ttlMs` unless called again.
+  - `createPageBanner({ ext, app, getColors, textFor })`: `show(tabId, url)`, `hide()`, `refresh()`. `show` on a new tab removes the old tab's line first. A 4 s interval renews the line on the current tab with a 10 s TTL. A failed `executeScript` is ignored; the line then expires.
+- Colors: each panel reads `--surface-2`, `--text`, and `--warn` from its own `document.body` with `getComputedStyle`, so the bar matches the chosen theme.
+- Reader: `showContext()` calls `show(tabId, snapshot.url)` with a snapshot, else `hide()`. A theme change calls `refresh()`.
+- Agent: `refreshTools()` calls `show(tabId, top)` when at least one frame answered, else `hide()`. `setTab()` calls `hide()` first. A theme change already triggers a rescan, which redraws it.
