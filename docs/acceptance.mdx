@@ -1,11 +1,11 @@
 ---
 title: Acceptance status
-description: Every acceptance criterion from PLAN.md section 11, with how far it was verified and what is still open.
+description: Every acceptance criterion from docs/PLAN.md section 11, with how far it was verified and what is still open.
 ---
 
 # Acceptance status
 
-Source: `PLAN.md` section 11, and the definition of done in section 13. This page was written in the last milestone, from the tests and the code.
+Source: `docs/PLAN.md` section 11, and the definition of done in section 13. This page was written in the last milestone, from the tests and the code.
 
 **How to read it.** "Automated" means a test in `tests/` checks it with mocked services and fake pages. It does not mean it was seen working in Chrome or against a live service. "Open" means nobody has checked it yet.
 
@@ -124,7 +124,7 @@ Source: `PLAN.md` section 11, and the definition of done in section 13. This pag
 
 ## Review follow-ups
 
-These come from the review recorded in `DECISIONS.md` ("Review follow-ups"). Each is automated with fakes. None has been seen in Chrome.
+These come from the review recorded in `docs/DECISIONS.md` ("Review follow-ups"). Each is automated with fakes. None has been seen in Chrome.
 
 | # | Criterion | Status |
 | --- | --- | --- |
@@ -153,12 +153,12 @@ These come from the review recorded in `DECISIONS.md` ("Review follow-ups"). Eac
 | Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is **open.** |
 | `.kiro/` has steering, one spec, and two hooks, committed | **Done.** |
 | One web provider and one decision provider at a time | Done and tested. |
-| The repository uses three top-level code names | Done. The extra top-level files are `server.js`, `public/`, `scripts/`, `tests/`, and `docs/`, which `PLAN.md` lists. |
+| The repository uses three top-level code names | Done. The extra top-level files are `server.js`, `public/`, `scripts/`, `tests/`, and `docs/`, which `docs/PLAN.md` lists. |
 
 ## What to do next
 
 1. Load both extensions in Chrome from the `agent` and `reader` folders, and walk the steps in the [Quickstart](/quickstart). Check the console of the side panel, the options page, the service worker, and a demo page.
-2. Try each provider once with a real key. Compare the Firecrawl, TinyFish, and Jev response fields with `DECISIONS.md` and fix any difference.
+2. Try each provider once with a real key. Compare the Firecrawl, TinyFish, and Jev response fields with `docs/DECISIONS.md` and fix any difference.
 3. Time a fresh clone with `npm install`, `npm run build`, and `npm test` for criterion 41.
 4. Record the video and add the link to `SUBMISSION.md`.
 

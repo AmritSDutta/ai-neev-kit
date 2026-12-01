@@ -78,7 +78,7 @@ Rule that holds across the design: `shared/webmcp/` never imports `chrome.*`. Th
 ### shared/web
 
 - `registry.js`: `WEB_INTEGRATIONS`, `activeWebIntegration`, `getWebTools`, `isWebTool`, `executeWebTool`, `resetWebToolBudget`. The active provider is the one named by `webSearchProvider`, and only when `webSearchEnabled === true`, the provider is not `none`, and its key is non-empty. The registry never looks at the other providers' keys when declaring tools.
-- `tavily.js`, `firecrawl.js`, `tinyfish.js`: each exports `module = { id, label, isConfigured, listTools, execute, testConnection }`. Each module uses the endpoints in PLAN.md section 5.6.
+- `tavily.js`, `firecrawl.js`, `tinyfish.js`: each exports `module = { id, label, isConfigured, listTools, execute, testConnection }`. Each module uses the endpoints in docs/PLAN.md section 5.6.
 - `result.js`: `normalizeResults(results, { provider, maxResults, maxChars })`. Returns plain objects only.
 - `url-guard.js`: accepts `http` and `https` only and rejects loopback and private IP literals for scrape and fetch.
 
@@ -108,7 +108,7 @@ Jev mapping: `yes_no` becomes `{ type: "noul" }`, where `value = noul >= 0.5`. `
 ### shared/ui
 
 - `theme.js`: `THEMES`, `applyTheme(root, id)` (sets `data-theme` on `<html>` and `<body>`), and `mountThemePicker`.
-- `chat.js`: `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })`. Returns the chat API from PLAN.md section 5.8. Built with `createElement` and `textContent` only.
+- `chat.js`: `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })`. Returns the chat API from docs/PLAN.md section 5.8. Built with `createElement` and `textContent` only.
 - `settings.js`: `mountSettings({ container, store, config })`. Renders the LLM section, the Web search section (one master checkbox, one provider select, one credential block per provider of which only the selected one is shown, a Test button for the selected provider), and the Decision model section (one provider select, a model field per provider, the Jev key, a Test button, and `decisionAsTool`). The three sections are tabs, so one shows at a time, with Save and the connection test below them. Save validates base URLs before persisting.
 
 ### agent
@@ -158,11 +158,11 @@ sequenceDiagram
 
 ## Data Models
 
-Settings (abbreviated; full defaults in PLAN.md section 5.1): `llmProvider`, `geminiApiKey`, `geminiModel`, `openaiApiKey`, `openaiBaseUrl`, `openaiModel`, `customApiKey`, `customBaseUrl`, `customModel`, `theme`, `webSearchEnabled`, `webSearchProvider`, `tavilyApiKey`, `firecrawlApiKey`, `tinyfishApiKey`, `decisionProvider`, `jevApiKey`, `jevDecisionModel`, `decisionGeminiModel`, `decisionOpenaiModel`, `decisionAsTool`, `maxWebResults`.
+Settings (abbreviated; full defaults in docs/PLAN.md section 5.1): `llmProvider`, `geminiApiKey`, `geminiModel`, `openaiApiKey`, `openaiBaseUrl`, `openaiModel`, `customApiKey`, `customBaseUrl`, `customModel`, `theme`, `webSearchEnabled`, `webSearchProvider`, `tavilyApiKey`, `firecrawlApiKey`, `tinyfishApiKey`, `decisionProvider`, `jevApiKey`, `jevDecisionModel`, `decisionGeminiModel`, `decisionOpenaiModel`, `decisionAsTool`, `maxWebResults`.
 
 Page tool after normalization: `{ name, description, inputSchema, annotations: { readOnlyHint, consequentialHint }, frameId }`. Sent to the LLM as `_<frameId>_<name>`.
 
-Built-in tool output shapes are defined in PLAN.md section 5.5, for example `{ provider: "tavily", query, results: [{ title, url, snippet, score }] }`.
+Built-in tool output shapes are defined in docs/PLAN.md section 5.5, for example `{ provider: "tavily", query, results: [{ title, url, snippet, score }] }`.
 
 Reader note: `{ title, url, answer, createdAt }` under the `readerNotes` key.
 
@@ -191,7 +191,7 @@ Reader note: `{ title, url, answer, createdAt }` under the `readerNotes` key.
 
 ## Security
 
-- Renders only with `textContent`. `scripts/check.mjs` checks only the items listed in PLAN.md section 4, so the `innerHTML` rule is enforced by code review and by the UI tests, not by the checker.
+- Renders only with `textContent`. `scripts/check.mjs` checks only the items listed in docs/PLAN.md section 4, so the `innerHTML` rule is enforced by code review and by the UI tests, not by the checker.
 - Extension pages use the manifest CSP: `script-src 'self'`, `style-src 'self'`, no remote resources.
 - Keys are encrypted with AES-GCM-256 under a non-extractable key before storage and sent only in the documented header.
 - The model cannot mutate the page without a user choice. Annotations from the page are never trusted; `executeTool` re-reads them.
@@ -205,7 +205,7 @@ Reader note: `{ title, url, answer, createdAt }` under the `readerNotes` key.
 
 ## Review follow-ups (Requirement 14)
 
-Finding IDs are defined in `DECISIONS.md`. This section describes the new and changed parts.
+Finding IDs are defined in `docs/DECISIONS.md`. This section describes the new and changed parts.
 
 ### Egress guard for fetch and scrape (S1)
 
@@ -254,15 +254,15 @@ flowchart TD
 
 ## Testing Strategy
 
-- Unit tests per module, using `node:test` and mocked `fetch`. Coverage follows PLAN.md section 9.
+- Unit tests per module, using `node:test` and mocked `fetch`. Coverage follows docs/PLAN.md section 9.
 - `tests/hermetic-e2e.test.mjs` runs the whole skeleton in one process: the chat loop, web tools, the three decision adapters, the reader prompt flow, agent routing, manifest contract, and WebMCP runtime. Any unmatched `fetch` URL fails the suite.
 - The `webmcp` tests run against fake `window` and `document` objects. Reader extraction runs against a fake DOM.
 - The hermetic test imports from source, not `dist/`, except for the manifest contract check, which only reads `dist/` for file existence.
 
-## Open Decisions (record in DECISIONS.md during implementation)
+## Open Decisions (record in docs/DECISIONS.md during implementation)
 
 - Gemini model IDs: `GEMINI_MODELS` needs at least four current IDs. Choose them from the live Gemini model list at implementation time and record the date.
-- Theme list: PLAN.md names `aurora` and asks for six themes. Choose the other five names and record them.
-- Firecrawl live API: follow the live API if it differs from PLAN.md, and record the change in `DECISIONS.md` and `README.md`.
+- Theme list: docs/PLAN.md names `aurora` and asks for six themes. Choose the other five names and record them.
+- Firecrawl live API: follow the live API if it differs from docs/PLAN.md, and record the change in `docs/DECISIONS.md` and `README.md`.
 - OpenAI-compatible `json_schema` fallback: record each use of the `json_object` retry.
-- Playground tool count: PLAN.md lists six tools. Keep six.
+- Playground tool count: docs/PLAN.md lists six tools. Keep six.

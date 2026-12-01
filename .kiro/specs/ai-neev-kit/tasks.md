@@ -4,7 +4,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
 
 - [x] 1. Milestone 0: Repository skeleton and build tooling
   - [x] 1.1 Create `package.json` with the scripts and the single dev dependency `esbuild` (`^0.25.0`)
-    - Scripts: `build`, `package`, `test`, `check`, `start`, `dev` exactly as in PLAN.md section 4
+    - Scripts: `build`, `package`, `test`, `check`, `start`, `dev` exactly as in docs/PLAN.md section 4
     - _Requirements: 1.2, 1.3_
   - [x] 1.2 Create the folder skeleton (`shared/`, `agent/`, `reader/`, `public/`, `scripts/`, `tests/`)
     - _Requirements: 1.1_
@@ -25,7 +25,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
   - [x] 2.2 Implement `shared/data/settings.js` (`PROVIDERS`, `GEMINI_MODELS`, `THEMES`, `SENSITIVE_KEYS`, defaults, `createSettingsStore`, `providerReady`)
     - Tests in `tests/settings.test.mjs` with a fake `chrome.storage.local`: defaults, encrypt on save, decrypt on load, unknown keys ignored
     - _Requirements: 3.1, 3.2, 3.3, 3.7_
-  - [x] 2.3 Record the open choices (Gemini model IDs, theme names) in `DECISIONS.md`
+  - [x] 2.3 Record the open choices (Gemini model IDs, theme names) in `docs/DECISIONS.md`
     - _Requirements: 3.1_
   - [x] 2.4 Checkpoint: `npm test` passes; a settings round trip stores only encrypted values
     - _Requirements: 3.2_
@@ -50,7 +50,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Tests in `tests/tavily.test.mjs`: method, URL, headers, body, parsing, normalization, caps, error text, key redaction, timeout abort
     - _Requirements: 5.9, 4.2, 4.4_
   - [x] 4.3 Implement `shared/web/firecrawl.js` (search and scrape; 60 s scrape timeout)
-    - Tests in `tests/firecrawl.test.mjs` with the same coverage. Record any live API difference in `DECISIONS.md` and `README.md`
+    - Tests in `tests/firecrawl.test.mjs` with the same coverage. Record any live API difference in `docs/DECISIONS.md` and `README.md`
     - _Requirements: 5.9, 5.10, 4.2_
   - [x] 4.4 Implement `shared/web/tinyfish.js` (search and fetch, `errors[]` handling)
     - Tests in `tests/tinyfish.test.mjs`, including per-URL errors returned in the result
@@ -91,7 +91,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
 
 - [x] 7. Milestone 6: Shared UI
   - [x] 7.1 Implement `shared/ui/theme.js` and `shared/ui/theme.css` (six themes, `applyTheme`, `mountThemePicker`)
-    - Theme names are recorded in `DECISIONS.md`
+    - Theme names are recorded in `docs/DECISIONS.md`
     - _Requirements: 3.9_
   - [x] 7.2 Implement `shared/ui/chat.js` (`mountChat`, token badge, collapsible tool cards, `createElement` and `textContent` only)
     - _Requirements: 10.1, 10.3_
@@ -101,7 +101,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 10.1, 10.2_
 
 - [ ] 8. Milestone 7: Agent extension
-  - [x] 8.1 Write `agent/manifest.json` exactly as in PLAN.md section 6.1
+  - [x] 8.1 Write `agent/manifest.json` exactly as in docs/PLAN.md section 6.1
     - _Requirements: 1.8_
   - [x] 8.2 Write `agent/injected.js` and `agent/content.js` as thin wrappers over `shared/webmcp/`
     - _Requirements: 7.2, 8.14_
@@ -118,7 +118,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
 - [ ] 9. Milestone 8: Reader extension
-  - [x] 9.1 Write `reader/manifest.json` exactly as in PLAN.md section 7.1 (no content scripts, no `<all_urls>`, `activeTab`)
+  - [x] 9.1 Write `reader/manifest.json` exactly as in docs/PLAN.md section 7.1 (no content scripts, no `<all_urls>`, `activeTab`)
     - _Requirements: 9.1, 9.9_
   - [x] 9.2 Implement `extractPage` as a pure function with the removals, the container preference, whitespace collapse, and the 40,000-char cap
     - Tests in `tests/reader-extract.test.mjs` over a fake DOM: scripts and nav removed, cap, selection respected
@@ -161,17 +161,17 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - _Requirements: 13.5_
   - [x] 12.4 Write `KIRO_USAGE.md`, `DISCLOSURE.md`, `SUBMISSION.md` (Best Skeleton Crew category, test steps, video link, repo link)
     - _Requirements: 13.4_
-  - [x] 12.5 Finish `DECISIONS.md` with every recorded choice (Firecrawl drift, OpenAI fallback, model IDs, theme names)
+  - [x] 12.5 Finish `docs/DECISIONS.md` with every recorded choice (Firecrawl drift, OpenAI fallback, model IDs, theme names)
     - _Requirements: 4.4, 5.10, 6.5_
   - [x] 12.6 Confirm no `.env*` or secrets are tracked and `.kiro/` is tracked
     - _Requirements: 13.1, 13.6_
   - [ ] 12.7 Record the demo video (under 3 minutes, both apps, integration toggles)
     - _Requirements: 13.7_
-  - [x] 12.8 Final checkpoint: walk the acceptance criteria in PLAN.md section 11 and Requirements 1–13, and report any criterion that cannot be verified
+  - [x] 12.8 Final checkpoint: walk the acceptance criteria in docs/PLAN.md section 11 and Requirements 1–13, and report any criterion that cannot be verified
     - _Requirements: 1.1 through 13.7_
 
 - [ ] 13. Milestone 12: Review follow-ups
-  - Finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `DECISIONS.md` under "Review follow-ups". Write the failing test first in each task, run `npm test` after each task, and leave all changes uncommitted. On Windows PowerShell, run npm as `npm.cmd`.
+  - Finding IDs (B4, B1, B2, B3, S1, S2, S4, C1) are defined in `docs/DECISIONS.md` under "Review follow-ups". Write the failing test first in each task, run `npm test` after each task, and leave all changes uncommitted. On Windows PowerShell, run npm as `npm.cmd`.
   - [x] 13.1 Run page tools through Chrome's `Tool` objects (B4)
     - In `shared/webmcp/page-runtime.js`, call `mc.executeTool(entry.raw, args)` when `raw.execute` is not a function, keep the `raw.execute(args)` branch, and read `rawTool.source ?? rawTool.window` in `frameIdOf`
     - Give `public/js/webmcp-polyfill.js` an `executeTool(tool, input)` and a `?mode=chrome` switch that drops `execute`
@@ -215,7 +215,7 @@ Each milestone ends with a checkpoint. A checkpoint means the listed commands pa
     - Tests in `tests/ui.test.mjs` or the app tests: both notices contain it
     - _Requirements: 14.11_
   - [x] 13.11 Sync the plan, steering, spec, decisions, and docs
-    - Update `PLAN.md` (C7, 5.5, 5.10, 6.2, 7.1, 7.2, section 9, section 11 criteria), `.kiro/steering/project.md`, `KIRO_USAGE.md`, `SUBMISSION.md`, and the affected `docs/` pages
+    - Update `docs/PLAN.md` (C7, 5.5, 5.10, 6.2, 7.1, 7.2, section 9, section 11 criteria), `.kiro/steering/project.md`, `KIRO_USAGE.md`, `SUBMISSION.md`, and the affected `docs/` pages
     - Run `check-pages.mjs`, `validate-mermaid.mjs`, and a manual link and navigation check for `docs/agent/` and `docs/reader/`, and grep for stale phrases ("no approval UI", "no approval bar", "always safe to run without approval")
     - _Requirements: 14.12, 14.13_
   - [ ] 13.12 Final checkpoint: `npm run build`, `npm test`, `npm run check`, and `npm run package` pass, and `docs/acceptance.mdx` lists what still needs Chrome

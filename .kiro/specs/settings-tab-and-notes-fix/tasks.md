@@ -23,5 +23,5 @@ Example tests with fakes for `chrome` and storage, run with `node --test`. No ne
   - _Requirements: 2.4, 2.5, 2.6_
 
 - [x] 5. Docs and checkpoint
-  - [x] 5.1 Update `docs/reader/notes.mdx`, `docs/reader/side-panel.mdx`, `docs/agent/side-panel.mdx`, `DECISIONS.md`.
+  - [x] 5.1 Update `docs/reader/notes.mdx`, `docs/reader/side-panel.mdx`, `docs/agent/side-panel.mdx`, `docs/DECISIONS.md`.
   - [x] 5.2 Run `npm test`. Build and `npm run check` need esbuild.

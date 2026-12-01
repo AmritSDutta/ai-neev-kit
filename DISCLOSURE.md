@@ -2,11 +2,11 @@
 
 ## Origin
 
-ai-neev-kit was written for this hackathon submission, as stated in `PLAN.md`. The repository history starts with the plan and the Kiro files, then adds the code milestone by milestone.
+ai-neev-kit was written for this hackathon submission, as stated in `docs/PLAN.md`. The repository history starts with the plan and the Kiro files, then adds the code milestone by milestone.
 
 ## AI assistance
 
-The code, tests, and documentation were written with Kiro, an AI coding assistant, working from the specification in `PLAN.md` and the files under `.kiro/`. The project owner chose the scope, supplied the model IDs, left review comments, and merged each pull request. Kiro wrote the implementation milestone by milestone, one pull request per milestone (see the repository history). Treat the code in this repository as AI-written code that a person merged, not as code a person typed. It has not had an independent security review.
+The code, tests, and documentation were written with Kiro, an AI coding assistant, working from the specification in `docs/PLAN.md` and the files under `.kiro/`. The project owner chose the scope, supplied the model IDs, left review comments, and merged each pull request. Kiro wrote the implementation milestone by milestone, one pull request per milestone (see the repository history). Treat the code in this repository as AI-written code that a person merged, not as code a person typed. It has not had an independent security review.
 
 ## Third-party software
 
@@ -34,12 +34,12 @@ Page text, your questions, and tool results are sent to the model provider you s
 ## Standards and concepts
 
 - Chrome Extension Manifest V3 and the `sidePanel`, `scripting`, and `activeTab` APIs.
-- WebMCP (`document.modelContext`): an early browser proposal. This project implements its own small reader for that shape, and a polyfill for the demo page. Details and assumptions are in `DECISIONS.md`.
+- WebMCP (`document.modelContext`): an early browser proposal. This project implements its own small reader for that shape, and a polyfill for the demo page. Details and assumptions are in `docs/DECISIONS.md`.
 - The Model Context Protocol idea of tools with a name, description, input schema, and annotations.
 
 ## Content
 
-The demo articles, notes, and catalog are written for this project and are not taken from other sources. Model names and API request formats come from the project specification and the project owner. They were not confirmed against live documentation by the AI assistant, which could not reach those pages. See `DECISIONS.md`.
+The demo articles, notes, and catalog are written for this project and are not taken from other sources. Model names and API request formats come from the project specification and the project owner. They were not confirmed against live documentation by the AI assistant, which could not reach those pages. See `docs/DECISIONS.md`.
 
 ## Personal data and secrets
 

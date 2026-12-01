@@ -131,8 +131,8 @@ These are checked by the example tests above, not by generated inputs.
 Same change, short edits only:
 
 - `.kiro/steering/*` rule text (project rules, "Web provider rules"): `activeWebIntegration` requires a non-empty key except Tavily, which runs keyless with an empty key.
-- `PLAN.md`: the matching rule in the web provider section.
-- `DECISIONS.md`: new entry "Tavily keyless mode", with the header-only-one choice, no fallback from an invalid key, and that keyless has not been tried against the live API.
+- `docs/PLAN.md`: the matching rule in the web provider section.
+- `docs/DECISIONS.md`: new entry "Tavily keyless mode", with the header-only-one choice, no fallback from an invalid key, and that keyless has not been tried against the live API.
 - `docs/web-research.mdx`: Tavily needs no key; keyless is rate-limited.
 - `docs/settings.mdx`, `docs/agent/settings.mdx`, `docs/reader/settings.mdx`: the Tavily key is optional, with the hint and the `keyless` badge.
 - `README.md`: only if it states that every web provider needs a key.

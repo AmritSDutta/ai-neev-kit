@@ -39,4 +39,4 @@ This adds one small GitHub Actions workflow that runs the same commands the READ
 
 ### 6. Documentation
 6.1 `README.md` and `docs/build-and-test.mdx` SHALL say that CI runs build, check, and test on every pull request and on pushes to `main`, and SHALL name the workflow file.
-6.2 `DECISIONS.md` SHALL record the choices: single job, Node 22 only, Ubuntu only, and why `build` precedes `test`.
+6.2 `docs/DECISIONS.md` SHALL record the choices: single job, Node 22 only, Ubuntu only, and why `build` precedes `test`.

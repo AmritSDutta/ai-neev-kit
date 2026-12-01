@@ -6,4 +6,4 @@
 - [x] 4. Manifests: `icons` and `action.default_icon`. _Requirements: 2, 10_
 - [x] 5. `build.mjs` manifest refs include icons; check `package.mjs` zips them. _Requirements: 8_
 - [x] 6. `tests/icons.test.mjs`. _Requirements: 9_
-- [x] 7. Docs: installation (no more puzzle piece), DECISIONS.md. Run `npm test`.
+- [x] 7. Docs: installation (no more puzzle piece), docs/DECISIONS.md. Run `npm test`.

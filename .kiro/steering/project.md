@@ -6,7 +6,7 @@ fileMatchPattern: ["shared/**/*", "agent/**/*", "reader/**/*", "tests/**/*", "sc
 # ai-neev-kit project rules
 
 ## Purpose
-ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-level code folders: `shared/` (one AI library), `agent/` (WebMCP tool extension), and `reader/` (page chat and web research extension). `PLAN.md` at the repo root holds the full spec. This file summarizes it.
+ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-level code folders: `shared/` (one AI library), `agent/` (WebMCP tool extension), and `reader/` (page chat and web research extension). `docs/PLAN.md` holds the full spec. This file summarizes it.
 
 ## Constraints
 - C1: Chrome Manifest V3, minimum Chrome 116.
@@ -34,7 +34,8 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - `public/`: dependency-free playground pages and scripts. No build step.
 - `scripts/`: `build.mjs`, `package.mjs`, `check.mjs`.
 - `tests/`: `node --test` suites only. Mock `fetch`; never use live keys.
-- Root: `server.js`, `package.json`, `README.md`, `LICENSE`, `DISCLOSURE.md`, `KIRO_USAGE.md`, `SUBMISSION.md`, `DECISIONS.md`.
+- Root: `server.js`, `package.json`, `README.md`, `LICENSE`, `DISCLOSURE.md`, `KIRO_USAGE.md`, `SUBMISSION.md`.
+- Docs: `docs/` holds the documentation site, `docs/PLAN.md` (the full spec), and `docs/DECISIONS.md` (choices the plan left open).
 
 ## Web provider rules (`shared/web/registry.js`)
 - `webSearchEnabled` is the master flag. `webSearchProvider` is exactly one of `none`, `tavily`, `firecrawl`, `tinyfish`.
@@ -100,8 +101,8 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 
 ## Docs sync
 - `docs/` is a docs7 site. `docs/docs.json` lists every page in `navigation.groups`, and each `.mdx` page is in that list.
-- Each docs page names its source in the body (`PLAN.md` section, spec requirement, or steering section). When that source changes, update the matching page in the same change.
-- When `PLAN.md`, `.kiro/specs/ai-neev-kit/`, or this file changes, check `docs/` for pages that now disagree with it.
+- Each docs page names its source in the body (`docs/PLAN.md` section, spec requirement, or steering section). When that source changes, update the matching page in the same change.
+- When `docs/PLAN.md`, `.kiro/specs/ai-neev-kit/`, or this file changes, check `docs/` for pages that now disagree with it.
 - Write docs from source code and config once they exist. Do not copy from the README.
 - Use `<Tree>` for directory layouts, not ASCII trees.
 - Wrap angle-bracket placeholders such as `<Provider>` and braces in backticks, because MDX parses them as JSX or expressions.

@@ -43,8 +43,8 @@ Tavily runs without a key by sending `X-Tavily-Access-Mode: keyless`. The change
 
 - [x] 3. Docs and rules
   - [x] 3.1 Sync steering, plan, decisions, and docs
-    - `.kiro/steering/*` project rules and `PLAN.md`: `activeWebIntegration` needs a non-empty key for every provider except Tavily.
-    - `DECISIONS.md`: add "Tavily keyless mode" (only one auth header, no fallback from an invalid key, not tried against the live API).
+    - `.kiro/steering/*` project rules and `docs/PLAN.md`: `activeWebIntegration` needs a non-empty key for every provider except Tavily.
+    - `docs/DECISIONS.md`: add "Tavily keyless mode" (only one auth header, no fallback from an invalid key, not tried against the live API).
     - `docs/web-research.mdx`, `docs/settings.mdx`, `docs/agent/settings.mdx`, `docs/reader/settings.mdx`: the Tavily key is optional, with the hint and the `keyless` badge. Edit `README.md` only if it says every provider needs a key.
     - _Requirements: 6.1, 6.2, 6.3_
 

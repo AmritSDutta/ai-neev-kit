@@ -5,7 +5,7 @@ description: The npm scripts for building, testing, checking, and packaging the 
 
 # Build and test
 
-Source: `PLAN.md` sections 4 and 9, and `DECISIONS.md`. The scripts are in `package.json` and `scripts/`. `npm install` needs network access to fetch `esbuild`.
+Source: `docs/PLAN.md` sections 4 and 9, and `docs/DECISIONS.md`. The scripts are in `package.json` and `scripts/`. `npm install` needs network access to fetch `esbuild`.
 
 ## App icons
 
@@ -15,7 +15,7 @@ They are generated from the artwork in `assets/icons/source/` (`reader.png`, `ag
 
 ## Before you run anything
 
-- **Node.js 21 or later.** `npm test` runs `node --test "tests/**/*.test.mjs"`. Node expands that glob from version 21. The form in `PLAN.md`, `node --test tests/`, fails on Node 22. Development used Node 22.18.
+- **Node.js 21 or later.** `npm test` runs `node --test "tests/**/*.test.mjs"`. Node expands that glob from version 21. The form in `docs/PLAN.md`, `node --test tests/`, fails on Node 22. Development used Node 22.18.
 - **Windows PowerShell.** If `npm` fails with "running scripts is disabled on this system", call `npm.cmd` instead (for example `npm.cmd run build`), or use Command Prompt.
 
 ## Commands

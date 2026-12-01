@@ -97,7 +97,7 @@ export async function build({ root = ROOT, log = console.log } = {}) {
   for (const [app, entries] of Object.entries(APPS)) {
     const appDir = join(root, app);
     if (!existsSync(join(appDir, "manifest.json"))) {
-      log(`${app}: no manifest.json yet, skipped (see DECISIONS.md)`);
+      log(`${app}: no manifest.json yet, skipped (see docs/DECISIONS.md)`);
       continue;
     }
     log(`${app}: building`);

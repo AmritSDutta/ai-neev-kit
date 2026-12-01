@@ -69,6 +69,6 @@ When Tavily is the selected web search provider and its API key is empty, web se
 
 #### Acceptance Criteria
 
-1. THE project SHALL state in the steering rules and `PLAN.md` that `activeWebIntegration` requires a non-empty key for every provider except Tavily.
-2. THE project SHALL record a "Tavily keyless mode" entry in `DECISIONS.md`.
+1. THE project SHALL state in the steering rules and `docs/PLAN.md` that `activeWebIntegration` requires a non-empty key for every provider except Tavily.
+2. THE project SHALL record a "Tavily keyless mode" entry in `docs/DECISIONS.md`.
 3. THE project SHALL state in `docs/web-research.mdx`, `docs/settings.mdx`, `docs/agent/settings.mdx`, and `docs/reader/settings.mdx` that the Tavily key is optional.

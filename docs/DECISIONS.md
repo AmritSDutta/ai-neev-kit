@@ -464,3 +464,10 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Least privilege.** `permissions: contents: read`, no secrets, `persist-credentials: false`, and `pull_request` (never `pull_request_target`), so a fork's code gets no write access.
 - **Actions.** Only `actions/checkout@v7` and `actions/setup-node@v7`, the latest majors when written (read from the tags on GitHub). Both run on Node 24. Pinning to a commit SHA instead of a major tag would be stricter and can be done later.
 - **Required check.** Blocking a merge on a failed run is a repository setting (Settings, Branches), not part of this change.
+
+## PLAN.md and DECISIONS.md moved into docs/
+
+- **Change.** `PLAN.md` and `DECISIONS.md` moved from the repository root to `docs/`, so the root keeps `README.md`, `LICENSE`, and the submission documents (`DISCLOSURE.md`, `KIRO_USAGE.md`, `SUBMISSION.md`). Spec: `.kiro/specs/move-plan-decisions/`.
+- **References.** Every mention elsewhere in the repository (README, specs, steering, docs pages, and the three `see docs/DECISIONS.md` messages in `scripts/`) now says `docs/PLAN.md` or `docs/DECISIONS.md`. Earlier entries in this file that say `PLAN.md` mean this same file, now in the same folder.
+- **Not published.** `docs/` is the root of the documentation site, so `docs/.mintignore` lists both files. `PLAN.md` holds text such as `{requirements.md,design.md,tasks.md}` that the site's MDX parser could reject.
+- **Old links.** A link to either file at the repository root now returns 404. GitHub keeps no redirect.

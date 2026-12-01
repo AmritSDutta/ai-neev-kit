@@ -5,7 +5,7 @@ description: The exact steps guardedExecute takes before a model-requested page 
 
 # Approval and the guard
 
-Source: `agent/guard.js`, `shared/ui/approval.js`, `shared/approval/ask.js`, `agent/tab-session.js`, and checks 24 to 30 in `PLAN.md` section 11. The tests are in `tests/agent.test.mjs`.
+Source: `agent/guard.js`, `shared/ui/approval.js`, `shared/approval/ask.js`, `agent/tab-session.js`, and checks 24 to 30 in `docs/PLAN.md` section 11. The tests are in `tests/agent.test.mjs`.
 
 Every page tool the model asks for goes through one function, `guardedExecute`. This page lists what it checks and in what order. Manual **Execute** in the tools list skips it, because you chose that call yourself.
 

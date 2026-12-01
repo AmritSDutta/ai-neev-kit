@@ -4,7 +4,7 @@ This is a factual account of the workflow. Where something could not be checked,
 
 ## 1. The spec
 
-- `PLAN.md` is the single source of truth. It holds the outcome, the constraints C1 to C13, the repository layout, the contracts for every module, and the acceptance criteria.
+- `docs/PLAN.md` is the single source of truth. It holds the outcome, the constraints C1 to C13, the repository layout, the contracts for every module, and the acceptance criteria.
 - `.kiro/specs/ai-neev-kit/` has `requirements.md` (13 requirements with numbered acceptance criteria), `design.md` (components, the guarded-execution sequence, data models), and `tasks.md` (12 numbered tasks, one per milestone, each task naming the requirements it covers). They were committed with the project scaffold (commit `729cc86`), before any milestone code was written.
 - The exact prompts used to generate the three spec files are not recorded in this repository. If you want them in the submission, add them here.
 
@@ -27,7 +27,7 @@ Kiro (in the browser, "vibe" mode) implemented one milestone at a time, in the o
 | 11 Kiro artifacts and submission | #11 | hooks, README, submission files |
 | 12 Review follow-ups | #13 and later | fixes from a repository review, see section 6 |
 
-Each milestone followed the same loop: read the task, the matching requirements, and the matching `PLAN.md` section; write the code; write tests for the task's listed cases; run `npm test`; update the docs, README, and `DECISIONS.md` in the same pull request; open a pull request for the owner to merge. Milestone 0 (scripts and skeleton) was already in the scaffold commit.
+Each milestone followed the same loop: read the task, the matching requirements, and the matching `docs/PLAN.md` section; write the code; write tests for the task's listed cases; run `npm test`; update the docs, README, and `docs/DECISIONS.md` in the same pull request; open a pull request for the owner to merge. Milestone 0 (scripts and skeleton) was already in the scaffold commit.
 
 ## 3. Steering rules that mattered
 
@@ -48,18 +48,18 @@ Both hooks were written in milestone 11, so they did not run during milestones 1
 
 ## 5. What the agent got wrong, and how it was corrected
 
-- **Model IDs.** Kiro first guessed Gemini model IDs and could not confirm them (the documentation page returned 403). The owner replaced them with a list and defaults (`gemini-3.8-flash`, `gpt-6-luna`), and the change was recorded in `DECISIONS.md`.
-- **Missing documentation.** The first pull request changed code and tests only. The owner commented that the docs and README were not updated. From then on every pull request included its docs, README, and `DECISIONS.md` changes.
+- **Model IDs.** Kiro first guessed Gemini model IDs and could not confirm them (the documentation page returned 403). The owner replaced them with a list and defaults (`gemini-3.8-flash`, `gpt-6-luna`), and the change was recorded in `docs/DECISIONS.md`.
+- **Missing documentation.** The first pull request changed code and tests only. The owner commented that the docs and README were not updated. From then on every pull request included its docs, README, and `docs/DECISIONS.md` changes.
 - **A bug in the settings UI**, found on re-reading the code before the tests ran: `append()` returns nothing, but the code used its return value to add a Test button. It was fixed before commit. Later UI test failures were all wrong test assumptions (key field order, event timing) and one real behavior gap (the web Test button was enabled before a key was entered), which was fixed in the code.
 - **A routing weakness found by thinking through an attack**, not by a failing test: routing a page tool by name would let a hostile page register a tool called `builtin_tavily_search` and reach the web executor. Page tools now carry a `source: "page"` marker and are routed first. A test covers it.
-- **Plan gaps found and recorded**, not silently patched: the reader manifest lacked the Jev host and had no way to reach custom endpoints, both manifests lacked an `action` key that the badge and the side panel click need, and the plan's `npm test` command fails on Node 22. Each is a documented deviation in `DECISIONS.md`.
-- **A permission copied from the plan without checking its cost.** Kiro added `webNavigation` to the agent because `PLAN.md` listed it, and did not check that Chrome shows it as "Read your browsing history". The owner asked why the agent needed it. It did not: frames can be listed with `scripting`. The permission was removed, and the plan, tests, and docs were updated.
+- **Plan gaps found and recorded**, not silently patched: the reader manifest lacked the Jev host and had no way to reach custom endpoints, both manifests lacked an `action` key that the badge and the side panel click need, and the plan's `npm test` command fails on Node 22. Each is a documented deviation in `docs/DECISIONS.md`.
+- **A permission copied from the plan without checking its cost.** Kiro added `webNavigation` to the agent because `docs/PLAN.md` listed it, and did not check that Chrome shows it as "Read your browsing history". The owner asked why the agent needed it. It did not: frames can be listed with `scripting`. The permission was removed, and the plan, tests, and docs were updated.
 - **Things that could not be done in the sandbox**: installing `esbuild` was blocked, so no bundle was ever built and no extension was loaded in Chrome. The pull request descriptions said so each time. This is the largest open gap; see `SUBMISSION.md`.
 - **A hermetic-test mistake**: the first mock response had no `json()` method, so three tests failed with a misleading "not valid JSON" error. It was fixed in the mock.
 
 ## 6. Review follow-ups (milestone 12)
 
-After milestone 11, the owner reviewed the whole repository and triaged the findings in `DECISIONS.md` ("Review follow-ups"). The spec files were extended first (requirement 14 and task 13), and the new tests were written before the fixes. Kiro then did the tasks in order, with a failing test first for each:
+After milestone 11, the owner reviewed the whole repository and triaged the findings in `docs/DECISIONS.md` ("Review follow-ups"). The spec files were extended first (requirement 14 and task 13), and the new tests were written before the fixes. Kiro then did the tasks in order, with a failing test first for each:
 
 - **B4** The agent called `modelContext.executeTool` with a tool name, but Chrome's interface takes the `Tool` object. Fixed, and the playground polyfill gained a `?mode=chrome` shape to exercise it.
 - **S4** `http://localhost./` passed the URL guard. Trailing dots are now stripped.

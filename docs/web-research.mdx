@@ -5,7 +5,7 @@ description: Single active web search provider, the built-in tools it declares, 
 
 # Web research
 
-Source: `PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `shared/web/registry.js`, and the query prefix is in `shared/llm/date-suffix.js`.
+Source: `docs/PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is in `shared/web/registry.js`, and the query prefix is in `shared/llm/date-suffix.js`.
 
 ## One active provider
 
@@ -68,7 +68,7 @@ Search tools run without a prompt. `builtin_firecrawl_scrape` and `builtin_tinyf
 
 Every module has the same shape: `{ id, label, isConfigured, listTools, execute, testConnection }`. `testConnection` runs one small search and returns `{ ok, latencyMs, detail }`. It returns `ok: false` with the error text on failure, and `ok: false` with "API key is missing." when no key is stored (Firecrawl and TinyFish). Tavily needs no key, so its test with an empty key sends one keyless search. In keyless mode Tavily's rate-limit text reaches the model in the `Tavily 429 ...` error. An invalid key is not retried keyless. See [Tavily keyless mode](https://docs.tavily.com/documentation/keyless).
 
-Keys go only in the header. A key never goes in the URL. If the live Firecrawl API differs from this page, follow the live API and record the change in `DECISIONS.md` and in the README.
+Keys go only in the header. A key never goes in the URL. If the live Firecrawl API differs from this page, follow the live API and record the change in `docs/DECISIONS.md` and in the README.
 
 ## HTTP behavior
 
