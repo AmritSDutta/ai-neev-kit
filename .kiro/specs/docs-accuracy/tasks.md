@@ -29,7 +29,7 @@ Each task is one pull request or part of one. Every task updates `audit.md` for 
 - [ ] 9. Demo, safety, and quality: `playground`, `security`, `limits`, `testing`, `acceptance`, `kiro-workflow`. Leave the statements that need the maintainer (task 11) marked. _Requirements: 4.6_
 
 - [ ] 10. README (D5)
-  - [ ] 10.1 Update as in `design.md`: every built-in tool, features, CI, layout, docs site, manuals. _Requirements: 5.1, 5.3_
+  - [ ] 10.1 Update as in `design.md`: one home per fact, a per-extension feature list, CI, and links. Started: the agents section, the Developing pointers, and the layout and tools links are done; `docs/contributing.mdx` is new. _Requirements: 0, 5.1, 5.3_
   - [ ] 10.2 Update "Known limits" once task 11 has the maintainer's report. _Requirement: 5.2_
 
 - [ ] 11. Maintainer input (no code)

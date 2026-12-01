@@ -1,6 +1,10 @@
 # ai-neev-kit
 
+[![CI](https://github.com/AmritSDutta/ai-neev-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/AmritSDutta/ai-neev-kit/actions/workflows/ci.yml)
+
 One shared AI library and two Chrome extensions built on it.
+
+**About the name.** *Neev* (नीव) is a Sanskrit word for a base or foundation, the part of a building that everything else stands on. `ai-neev-kit` is meant to be that for AI features in the browser: one shared AI library (`shared/`) with two extensions built on it as working examples, so you can build your own on the same base.
 
 | Folder | What it is |
 | --- | --- |
@@ -11,6 +15,29 @@ One shared AI library and two Chrome extensions built on it.
 Both extensions import the same `shared/` code. They differ in permissions, features, and layout. Full requirements are in [`docs/PLAN.md`](docs/PLAN.md). Every choice the plan left open is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md). The documentation site source is in [`docs/`](docs/).
 
 End-user manuals, with no implementation detail: [`USER_MANUAL_AGENT.md`](USER_MANUAL_AGENT.md) and [`USER_MANUAL_READER.md`](USER_MANUAL_READER.md).
+
+## For AI coding agents
+
+If you are an AI coding agent (Kiro, Claude Code, Copilot, Cursor, or similar), read [`.kiro/`](.kiro/) before you change anything. It holds the project's rules and the written record of why the code looks the way it does. If you read only one file, read `.kiro/steering/project.md`.
+
+| Read | What you get |
+| --- | --- |
+| [`.kiro/steering/project.md`](.kiro/steering/project.md) | **Start here.** The project rules: constraints C1 to C13 (Manifest V3, plain JavaScript, `textContent` and never `innerHTML`, one runtime dependency, encrypted keys, approval before a page changes), the folder layout, the rules for web providers, decision models, and the WebMCP boundary, and how to keep the docs in step with the code. |
+| [`.kiro/specs/`](.kiro/specs/) | One folder per feature or bug fix, each with `requirements.md` (or `bugfix.md`), `design.md`, `tasks.md`, and `.config.kiro` (the spec's id and type). Find the spec for the area you are about to touch. The checkboxes in `tasks.md` show what is done. `ai-neev-kit` is the original spec. Recent ones show the current style, for example `code-review-fixes` (a bug fix) and `markdown-replies` (a feature). |
+| [`.kiro/hooks/`](.kiro/hooks/) | `build.json` runs `npm run build` when you save a file in `shared/`. `test.json` runs `npm test` when an agent finishes. |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Every place the code differs from the original plan, and why. [`docs/PLAN.md`](docs/PLAN.md) is that plan and is history. |
+
+The steering file has the rules. In addition:
+
+- The code is the source of truth. Where the plan, a spec, and the code disagree, trust the code, and check `docs/DECISIONS.md`.
+- Before you finish, make `npm run build`, `npm run check`, and `npm test` pass. CI runs the same three after `npm ci`.
+- Do not edit or commit `agent/dist/`, `reader/dist/`, or `node_modules/`.
+- Update the docs page that describes the code you change, in the same change. `tests/docs-drift.test.mjs` catches changed limits, tool names, setting keys, paths, and permissions.
+- For larger work, write or update a spec in `.kiro/specs/<short-name>/`. [`docs/contributing.mdx`](docs/contributing.mdx) has the recipes for the common changes.
+
+## Contents
+
+[For AI coding agents](#for-ai-coding-agents) · [Before you start](#before-you-start) · [Set up](#set-up-in-about-five-minutes) · [Developing](#developing) · [Add your keys](#add-your-keys) · [What the model can use](#what-the-model-can-use) · [Try the agent](#try-the-agent) · [Try the reader](#try-the-reader) · [Commands](#commands) · [How it stays safe](#how-it-stays-safe) · [Repository layout](#repository-layout) · [Known limits](#known-limits) · [Learn more](#learn-more)
 
 ## Before you start
 
@@ -39,6 +66,15 @@ Then load both extensions:
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the `agent` folder.
 3. Choose **Load unpacked** again and select the `reader` folder.
+
+## Developing
+
+The extensions run the bundled copy in `dist/`, so run `npm run build` after a change and reload the extension on `chrome://extensions`. Run one test file with `node --test tests/<name>.test.mjs`.
+
+- [`docs/contributing.mdx`](docs/contributing.mdx): how to add a built-in tool, a setting, or a docs page, and what a pull request needs.
+- [`docs/architecture.mdx`](docs/architecture.mdx) and [`docs/how-it-works.mdx`](docs/how-it-works.mdx): how the pieces fit, the folder layout, and how a message reaches a tool and back.
+- [`docs/testing.mdx`](docs/testing.mdx) and [`docs/build-and-test.mdx`](docs/build-and-test.mdx): the tests, the fakes they use, the commands, and CI.
+- [`docs/troubleshooting.mdx`](docs/troubleshooting.mdx): where to open DevTools, and what to do when a change has no effect.
 
 ## Add your keys
 
@@ -77,19 +113,7 @@ A decision model returns a typed answer (yes or no, a choice, or a score), never
 
 ## What the model can use
 
-Besides the tools a page registers (agent only), the model can call these built-in tools. All of them are read-only for the page and run without asking, except a scrape or fetch of an address you did not choose, which asks first.
-
-| Tool | Apps | When it is available | Sends to |
-| --- | --- | --- | --- |
-| `builtin_tavily_search` | Both | Web search on, Tavily selected (the key is optional) | Tavily |
-| `builtin_firecrawl_search`, `builtin_firecrawl_scrape` | Both | Web search on, Firecrawl selected, key set | Firecrawl |
-| `builtin_tinyfish_search`, `builtin_tinyfish_fetch` | Both | Web search on, TinyFish selected, key set | TinyFish |
-| `builtin_decide` | Both | A decision model is ready and **Expose decision model to the LLM as a tool** is on | Your decision provider |
-| `builtin_define_word` | Both | Always. No key and no setting | `api.dictionaryapi.dev` (only the word) |
-| `builtin_calculate` | Both | Always. No key and no setting | `api.mathjs.org` (only the expressions) |
-| `builtin_read_page` | Agent | When the tab answered the tool scan and is not paused. The reader reads the page itself before every answer | Nothing. It reads the page in your browser |
-
-Each message allows 8 model steps, and at most 10 calls for each of web, decision, dictionary, math, and (agent) page reads. The agent also limits page tool calls to 20 a message. See [`docs/limits.mdx`](docs/limits.mdx).
+Besides the tools a page registers (agent only), the model can search the web, ask a decision model, look up a word, do a calculation, and (agent only) read the page. The dictionary and calculator need no key and have no setting: a word you ask about goes to `api.dictionaryapi.dev`, and a calculation goes to `api.mathjs.org`. Every tool, when it is available, and its budget are listed in [`docs/shared-library.mdx`](docs/shared-library.mdx). Each message allows 8 model steps. See [`docs/limits.mdx`](docs/limits.mdx) for every limit.
 
 ## Try the agent
 
@@ -136,14 +160,16 @@ GitHub Actions runs `npm ci`, `npm run build`, `npm run check`, and `npm test` o
 ## Repository layout
 
 ```text
-shared/   llm/  web/  decision/  webmcp/  data/  ui/
+shared/   llm/  web/  decision/  webmcp/  data/  ui/  and more
 agent/    manifest, background, content, injected, sidebar, options, guard and tool logic
-reader/   manifest, background, sidebar, options, extraction, prompts, notes
+reader/   manifest, background, sidebar, options, prompts, notes
 public/   demo pages (no build step)    server.js   demo server
 scripts/  build.mjs  check.mjs  package.mjs
 tests/    node --test suites, including hermetic-e2e.test.mjs
-docs/     documentation site source      .kiro/   steering, spec, hooks
+docs/     documentation site source      .kiro/   steering, specs, hooks
 ```
+
+The full folder layout is maintained in one place, [`docs/architecture.mdx`](docs/architecture.mdx) (the Layout section).
 
 ## Known limits
 
@@ -151,6 +177,19 @@ docs/     documentation site source      .kiro/   steering, spec, hooks
 - Provider request formats follow `docs/PLAN.md`. The Firecrawl and TinyFish response fields and the model IDs could not be checked against live documentation. If a provider has changed its API, record the change in `docs/DECISIONS.md`.
 - The WebMCP API is young, and how a page tool is invoked is an assumption described in `docs/DECISIONS.md`.
 - The reader and agent manifests each add an `action` key that `docs/PLAN.md` does not list, and the reader adds `https://api.typesafe.ai/*` and optional host permissions for custom endpoints. See `docs/DECISIONS.md`.
+
+## Learn more
+
+| You want | Read |
+| --- | --- |
+| To change the code | [`docs/contributing.mdx`](docs/contributing.mdx) |
+| To use an extension, step by step | [`USER_MANUAL_AGENT.md`](USER_MANUAL_AGENT.md) and [`USER_MANUAL_READER.md`](USER_MANUAL_READER.md) |
+| How a message moves through the code | [`docs/how-it-works.mdx`](docs/how-it-works.mdx), [`docs/architecture.mdx`](docs/architecture.mdx) |
+| Every module and tool in `shared/` | [`docs/shared-library.mdx`](docs/shared-library.mdx) |
+| Every size limit and timeout | [`docs/limits.mdx`](docs/limits.mdx) |
+| Why something is the way it is | [`docs/DECISIONS.md`](docs/DECISIONS.md), then the spec in [`.kiro/specs/`](.kiro/specs/) |
+| What the extensions can read and send | [`docs/security.mdx`](docs/security.mdx), [`DISCLOSURE.md`](DISCLOSURE.md) |
+| Something that does not work | [`docs/troubleshooting.mdx`](docs/troubleshooting.mdx) |
 
 ## License
 
