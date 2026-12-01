@@ -216,16 +216,102 @@ test("chat renders the empty state and removes it on the first message", () => {
   assert.equal(byClass(q.log, "msg-user")[0].textContent, "hi");
 });
 
-test("assistant messages show a token badge with total, in, out, and cached", () => {
-  const { chat, q } = chatSetup({ getAssistantMeta: ({ usage }) => (usage ? "gemini-3.8-flash" : undefined) });
-  chat.appendAssistant("Hello", { promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedTokens: 4 });
-  const badge = byClass(q.log, "token-badge")[0];
-  assert.equal(badge.textContent, "15 total · 10 in · 5 out · 4 cached");
-  assert.equal(byClass(q.log, "meta-badge")[0].textContent, "gemini-3.8-flash");
-  chat.appendAssistant("No usage");
-  assert.equal(byClass(q.log, "token-badge").length, 1);
-  chat.appendAssistant("Partial", { promptTokens: 1, completionTokens: 2, totalTokens: 3 });
-  assert.equal(byClass(q.log, "token-badge")[1].textContent, "3 total · 1 in · 2 out · – cached");
+const n = (x) => x.toLocaleString();
+const footerOf = (q, i = 0) => byClass(q.log, "msg-footer")[i];
+
+test("the attribution footer shows provider, model pill, locale token summary, and a cached pill above zero", () => {
+  const { chat, q } = chatSetup();
+  chat.appendAssistant("Hello", { promptTokens: 12000, completionTokens: 345, totalTokens: 12345, cachedTokens: 8000 }, { provider: "gemini", model: "gemini-3.8-flash" });
+  const footer = footerOf(q);
+  assert.equal(byClass(footer, "provider-chip")[0].textContent, "✨");
+  assert.equal(byClass(footer, "model-pill")[0].textContent, "gemini-3.8-f…");
+  assert.equal(byClass(footer, "model-pill")[0].getAttribute("title"), "Gemini · gemini-3.8-flash");
+  assert.equal(byClass(footer, "token-summary")[0].textContent, `${n(12345)} tokens (${n(12000)} in / ${n(345)} out)`);
+  assert.equal(byClass(footer, "cached-pill")[0].textContent, `♻️ ${n(8000)} cached`);
+  assert.equal(byClass(q.log, "token-badge").length, 0, "the old badge is gone");
+});
+
+test("the provider is an icon only, with its full name on hover: Gemini, OpenAI, OpenAI-compatible, and the robot fallback", () => {
+  const { chat, q } = chatSetup();
+  for (const [id, icon, name] of [["gemini", "✨", "Gemini"], ["openai", "⚡", "OpenAI"], ["custom", "🤖", "OpenAI-compatible"], ["mystery", "🤖", "mystery"], [undefined, "🤖", "Model"]]) {
+    chat.appendAssistant("x", undefined, { provider: id, model: "m" });
+    const chip = byClass(q.log, "provider-chip").at(-1);
+    assert.equal(chip.textContent, icon, "only the icon is shown");
+    assert.equal(chip.getAttribute("title"), `${name} · m`);
+    assert.equal(chip.getAttribute("aria-label"), name);
+  }
+});
+
+test("the model is cut to 12 characters, and provider and model are in full on hover", () => {
+  const { chat, q } = chatSetup();
+  chat.appendAssistant("x", { totalTokens: 1 }, { provider: "custom", model: "meta-llama/Llama-3.3-70B-Instruct" });
+  const chip = byClass(q.log, "provider-chip")[0];
+  const pill = byClass(q.log, "model-pill")[0];
+  assert.equal(chip.textContent, "🤖");
+  assert.equal(pill.textContent, "meta-llama/L…");
+  assert.equal(chip.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
+  assert.equal(pill.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
+  chat.appendAssistant("y", { totalTokens: 1 }, { provider: "gemini", model: "gemini-3.8" });
+  assert.equal(byClass(q.log, "model-pill")[1].textContent, "gemini-3.8", "12 characters or fewer: unchanged");
+  assert.equal(byClass(q.log, "provider-chip")[1].textContent, "✨");
+});
+
+test("no cached pill at zero or when not reported; no footer without model, usage, or star", () => {
+  const { chat, q } = chatSetup();
+  chat.appendAssistant("a", { promptTokens: 1, completionTokens: 2, totalTokens: 3, cachedTokens: 0 }, { provider: "openai", model: "gpt-6-luna" });
+  chat.appendAssistant("b", { promptTokens: 1, completionTokens: 2, totalTokens: 3 }, { provider: "openai", model: "gpt-6-luna" });
+  assert.equal(byClass(q.log, "cached-pill").length, 0);
+  assert.equal(byClass(footerOf(q, 1), "token-summary")[0].textContent, "3 tokens (1 in / 2 out)");
+  chat.appendAssistant("c");
+  chat.appendAssistant("d", {}, {});
+  assert.equal(byClass(q.log, "msg-footer").length, 2, "no data: no footer");
+  chat.appendAssistant("e", { totalTokens: 5 });
+  assert.equal(byClass(footerOf(q, 2), "model-pill").length, 0, "usage without a model: tokens only");
+  assert.equal(byClass(footerOf(q, 2), "token-summary")[0].textContent, "5 tokens (0 in / 0 out)");
+});
+
+test("the star sits at the end of the same footer line, toggles ☆/★ only when onToggle succeeds", async () => {
+  const { chat, q } = chatSetup();
+  let ok = true;
+  const seen = [];
+  chat.appendAssistant("x", { totalTokens: 3, promptTokens: 1, completionTokens: 2 }, {
+    provider: "gemini", model: "g",
+    star: { onToggle: async (next) => { seen.push(next); if (ok === "throw") throw new Error("disk full"); return ok; } },
+  });
+  const footer = footerOf(q);
+  const star = byClass(footer, "msg-star")[0];
+  assert.equal(footer.children.at(-1), star, "the star is the last item on the attribution line");
+  assert.equal(footer.children[0].className, "msg-attribution");
+  assert.equal(star.tagName, "BUTTON");
+  assert.equal(star.textContent, "☆");
+  assert.equal(star.getAttribute("aria-pressed"), "false");
+  star.click(); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(star.textContent, "★");
+  assert.equal(star.getAttribute("aria-pressed"), "true");
+  assert.match(star.className, /is-saved/);
+  assert.match(byClass(q.log, "msg-assistant")[0].className, /is-starred/);
+  ok = false;
+  star.click(); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(star.textContent, "★", "a refused change keeps the state");
+  assert.match(star.getAttribute("title"), /Could not change/);
+  ok = "throw";
+  star.click(); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(star.textContent, "★");
+  assert.match(star.getAttribute("title"), /disk full/);
+  ok = true;
+  star.click(); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(star.textContent, "☆");
+  assert.ok(!/is-saved/.test(star.className));
+  assert.deepEqual(seen, [true, false, false, false]);
+});
+
+test("a star with no model or usage still gets a footer line of its own", () => {
+  const { chat, q } = chatSetup();
+  chat.appendAssistant("x", undefined, { star: { onToggle: () => true } });
+  const footer = footerOf(q);
+  assert.match(footer.className, /msg-footer-bare/);
+  assert.equal(footer.children.length, 1);
+  assert.equal(byClass(footer, "msg-star").length, 1);
 });
 
 test("hostile text is rendered as plain text and creates no elements", () => {

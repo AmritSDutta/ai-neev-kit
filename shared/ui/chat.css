@@ -50,12 +50,99 @@
   color: var(--danger);
 }
 
+/* One line under a reply: provider, model, and tokens on the left, the note star on the right. */
 .msg-footer {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
   white-space: normal;
+}
+
+.msg-footer-bare {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 4px;
+}
+
+.msg-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.provider-chip {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.model-pill,
+.cached-pill {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* Cached tokens are cheaper, so the pill is green (each theme's --ok). */
+.cached-pill {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.provider-chip,
+.model-pill {
+  white-space: nowrap;
+  cursor: default;
+}
+
+.msg-star {
+  margin-left: auto;
+  flex: none;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.msg-assistant:hover .msg-star,
+.msg-assistant:focus-within .msg-star,
+.msg-star.is-saved {
+  opacity: 1;
+}
+
+.msg-star.is-saved {
+  color: var(--accent);
+}
+
+.msg-star:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Touch screens have no hover, so keep the star visible there. */
+@media (hover: none) {
+  .msg-star {
+    opacity: 1;
+  }
+}
+
+.msg-assistant.is-starred {
+  border-left: 3px solid var(--accent);
 }
 
 .card {

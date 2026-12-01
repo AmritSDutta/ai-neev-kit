@@ -107,8 +107,8 @@ flowchart TD
   D["Decision model picks page, web, or both"]
   E["Prompt: numbered sections p1, p2, and your selection"]
   F["Model answers, optionally calling the active web tool"]
-  G["Reply with citations, source chips, token badge"]
-  H["Save note stores the answer"]
+  G["Reply with citations, source chips, model and token footer"]
+  H["The star saves the answer as a note"]
   A --> B
   B --> C
   C -->|yes| D
@@ -123,7 +123,7 @@ flowchart TD
 2. **Routing (optional).** If the **Route with decision model** toggle is on and a decision provider is ready, a `choice` question asks whether the answer lives on the page, on the web, or in both. The answer is shown as a chip and added to the system prompt as a hint.
 3. **Prompt.** The text is split into sections of about 1,200 characters, numbered `[p1]`, `[p2]`, and so on. Your selection, if included, is `[selection]`. The prompt marks all of it as untrusted data.
 4. **Answer.** The model can call the active web provider's tools. It cites page sections by number and web results by URL, and says so when neither has the answer.
-5. **Notes.** **Save note** stores `{ title, url, answer, createdAt }` locally. The list shows the ten most recent.
+5. **Notes.** The star under an answer stores `{ title, url, answer, createdAt }` locally. Notes are listed on the settings page.
 
 The reader has no page tools and no content scripts, and it cannot change a page even if a model asks. Its only approval prompt is for a fetch or scrape the model chose: when the model asks to fetch an address that is not on the page you are reading and not in your message, the reader asks you first.
 

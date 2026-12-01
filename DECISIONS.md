@@ -370,3 +370,11 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Notes.** The reader side panel shows only `Saved notes (N)`, which opens `options.html#notes`. The settings page lists every stored note at the bottom, with **Delete** per note and **Clear all notes** after a confirmation. `reader/notes.js` gains `count`, `listAll`, `remove`, and `clear`.
 - **Spec.** `.kiro/specs/settings-tab-and-notes-fix/`.
 - **Not verified in a browser.** Tests use fakes for `chrome`, storage, and the DOM.
+
+## Reply footer: provider, model, tokens, and a note star
+
+- **Change.** Each reply ends with one footer line, above a thin border: the provider as an icon only (`✨` Gemini, `⚡` OpenAI, `🤖` OpenAI-compatible or any other ID), the model in a pill cut to 12 characters with `…`, and the full provider name and model on hover of either, `{total} tokens ({in} in / {out} out)` with locale separators, and a green `♻️ {cached} cached` pill only above zero. No model and no usage means no attribution. It replaces the `15 total · 10 in · 5 out · – cached` badge.
+- **Which model.** `sendChat` now returns `provider` and `model`. `model` is what the last response reported (`modelVersion` for Gemini, `model` for OpenAI and compatible), else the configured model. Before, the agent showed the configured model and the reader showed none.
+- **Star.** A quiet ☆/★ button sits at the right end of the same footer line, shown on hover or focus, always shown once on, and always shown on touch screens. In the reader it saves the answer as a note and deletes that note when turned off, replacing the **Save note** button. The agent keeps no notes, so there it highlights the reply for the rest of the conversation only.
+- **Not included.** The requirement listed icons for other providers (Mistral, Requesty, Nebius, Ollama, a subagent). The apps do not support them, so only the three supported providers have entries; anything else gets the fallback.
+- **Spec.** `.kiro/specs/response-attribution-footer/`.
