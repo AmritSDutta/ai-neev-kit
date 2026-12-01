@@ -4,6 +4,8 @@
 
 One shared AI library and two Chrome extensions built on it.
 
+**About the name.** *Neev* (नीव) is a Sanskrit word for a base or foundation, the part of a building that everything else stands on. `ai-neev-kit` is meant to be that for AI features in the browser: one shared AI library (`shared/`) with two extensions built on it as working examples, so you can build your own on the same base.
+
 | Folder | What it is |
 | --- | --- |
 | `shared/` | The AI library: language models (Gemini and OpenAI-compatible), web research (Tavily, Firecrawl, TinyFish), decision models (Jev, Gemini, OpenAI), encrypted settings, WebMCP page-tool discovery, and the chat and settings UI. Plain JavaScript. The one runtime dependency is `markdown-it`, which formats replies. |
