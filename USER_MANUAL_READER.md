@@ -20,11 +20,12 @@ The Reader only reads. It never changes, clicks, or types into a page. The one t
 10. [Routing: page first, then the web](#10-routing-page-first-then-the-web)
 11. [Saved notes](#11-saved-notes)
 12. [Settings reference](#12-settings-reference)
-13. [Switching tabs](#13-switching-tabs)
-14. [What the Reader can and cannot read](#14-what-the-reader-can-and-cannot-read)
-15. [Limits](#15-limits)
-16. [Privacy and safety](#16-privacy-and-safety)
-17. [Troubleshooting](#17-troubleshooting)
+13. [Pausing a tab](#13-pausing-a-tab)
+14. [Switching tabs](#14-switching-tabs)
+15. [What the Reader can and cannot read](#15-what-the-reader-can-and-cannot-read)
+16. [Limits](#16-limits)
+17. [Privacy and safety](#17-privacy-and-safety)
+18. [Troubleshooting](#18-troubleshooting)
 
 ---
 
@@ -62,7 +63,7 @@ The Reader does not ask to read all your websites. It can see a page only after 
 ## 3. First-time setup
 
 1. Click the Reader icon in the toolbar. The side panel opens on the right.
-2. Click **Settings** in the panel. The settings page opens in a new tab.
+2. Click **⚙** (Settings) at the top right of the panel. The settings page opens in a new tab.
 3. On the **Language model** tab:
    - Choose a **Provider**: Google Gemini, OpenAI, or OpenAI-compatible.
    - Choose or type the **Model**.
@@ -97,8 +98,9 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | Part | What it is |
 | --- | --- |
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
-| **Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
-| **Settings** | Opens the settings page, or switches to it if it is already open. |
+| **⏸ Pause** | Top right. Stops the Reader seeing this tab until you press **▶**. See [Pausing a tab](#13-pausing-a-tab). |
+| **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
+| **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
 | **Chat** | Your questions, the answers, and cards for any web searches. |
 | **Approval bar** | Appears only when the Reader needs your OK to download a web address. |
 | **Page context** | A fold-out section with what the Reader read from the page. |
@@ -284,7 +286,25 @@ The two checkboxes on the Language model tab are the same as **Include my select
 
 ---
 
-## 13. Switching tabs
+## 13. Pausing a tab
+
+If something private is on the page, such as your bank balance or an email, click **⏸** at the top right of the panel. The Reader stops seeing that tab until you click **▶**.
+
+While paused:
+
+- The Reader does not read the page at all, even if you click its icon.
+- You can still ask questions and search the web, but no page text or selection is sent.
+- The notice bar on the page goes away.
+- A line under the header says `⏸ Paused: the Reader can't see this tab.`
+
+Good to know:
+
+- **It is for this tab only.** Other tabs, and the Agent, are not affected.
+- **It stays paused** when you switch tabs, open Settings, or close the panel, until you click **▶**, close the tab, or restart Chrome.
+- **It works from now on, not backwards.** Anything sent before you paused has already gone to your AI provider, and earlier answers stay in the chat. Click **Clear chat** in the paused line to forget them.
+- Pausing also stops an answer that is being written.
+
+## 14. Switching tabs
 
 The panel follows the tab you are looking at.
 
@@ -302,7 +322,7 @@ Switching to the **Settings** tab is the exception. Your conversation stays, and
 
 ---
 
-## 14. What the Reader can and cannot read
+## 15. What the Reader can and cannot read
 
 The Reader reads the **main text** of the page: the article or main content area if the page has one, otherwise the whole page.
 
@@ -321,7 +341,7 @@ Caveats:
 
 ---
 
-## 15. Limits
+## 16. Limits
 
 For each question you ask:
 
@@ -343,7 +363,7 @@ For each question you ask:
 - It disappears a few seconds after access ends or you close the side panel.
 - Only one bar per app. If both apps can see the tab, you see two bars, one above the other.
 
-## 16. Privacy and safety
+## 17. Privacy and safety
 
 - **The Reader never changes a page's content.** It has no way to click, type, or submit anything. Its only addition is the notice bar at the top, which sits over the page and goes away on its own.
 - It reads a tab **only after you click its icon** on that tab.
@@ -356,11 +376,12 @@ For each question you ask:
 
 ---
 
-## 17. Troubleshooting
+## 18. Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
 | The side panel does not open | Pin the Reader to the toolbar, then click its icon. |
+| `Page context: Paused` or the answer says the Reader is paused | You paused this tab. Click **▶** at the top right. |
 | `Click the extension icon to grant page access.` | Click the Reader icon while that tab is active. Repeat on each new tab. |
 | `This kind of page cannot be read by extensions.` | Open a normal web page. Chrome pages and the Web Store cannot be read. |
 | `The page returned nothing.` | Click **Refresh** in Page context. Reload the page if it keeps happening. |

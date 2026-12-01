@@ -12,14 +12,16 @@
       <header class="reader-bar">
         <h1>Reader</h1>
         <p id="status" class="muted" role="status"></p>
-        <div class="bar-controls">
+        <div class="header-cluster">
+          <button id="pause-tab" type="button" class="icon-button" aria-pressed="false" aria-label="Pause" title="Pause">⏸</button>
           <div class="theme-control">
-            <label for="theme-picker">Theme</label>
-            <select id="theme-picker"></select>
+            <label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨</span><span class="visually-hidden">Theme</span></label>
+            <select id="theme-picker" class="compact"></select>
           </div>
-          <button id="open-settings" type="button">Settings</button>
+          <button id="open-settings" type="button" class="icon-button" aria-label="Settings" title="Settings">⚙</button>
         </div>
       </header>
+      <div id="paused-notice" class="paused-notice" role="status" hidden></div>
       <main id="chat" class="reader-chat"></main>
       <div id="approval" class="approval-host" hidden></div>
       <details id="context" class="context">

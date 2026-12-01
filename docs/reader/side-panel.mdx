@@ -13,14 +13,38 @@ Click the reader's toolbar icon to open the panel. It stays open as you browse a
 
 | Area | Contents |
 | --- | --- |
-| Header | The title `Reader`, a status line with the tab origin, and in the top right corner a **Theme** selector and a **Settings** button |
+| Header | The title `Reader`, a status line with the tab origin, and three compact controls in the top right corner: **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
+| Paused notice | Under the header, only while this tab is paused. See [Pause this tab](#pause-this-tab). |
 | Chat | Your messages, answers, source chips, tool cards, and a text box |
 | Page context | A collapsible section, closed at first, with a summary line |
 | Saved notes | A **Saved notes (N)** button with the number of stored notes. It opens the settings page at the notes list. |
 
-The **Theme** selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
+The **🎨** theme selector lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the chat shows `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
 
 There is no tools list, because the reader has no page tools. There is one approval bar, between the chat and the page context. It appears only when the model asks to fetch or scrape a web address that is neither on the page you are reading nor in your message. It shows the tool and the full addresses, with **Allow once** and **Deny**. No answer within 60 seconds counts as Deny. A denied fetch sends nothing, and the model is told you did not allow it. Switching tabs closes the bar and denies the request.
+
+## Pause this tab
+
+**⏸** in the header stops the reader seeing the current tab until you press **▶** (Resume). Use it when something sensitive is on the page.
+
+While the tab is paused:
+
+- The reader does not read the page at all: not when the panel opens, not before a question, not when the page loads, not on Refresh, and not after an icon click.
+- Its copy of the page is thrown away. Page context reads `Page context: Paused` and has no Refresh button.
+- Questions still work. No page text or selection is sent, routing does not run, and the model is told the page is paused. Web search still works, and every fetch of a web address asks first, including the page's own site.
+- The banner on the page is removed.
+- Under the header: `⏸ Paused: the Reader can't see this tab. Earlier messages may still contain page content.` with a **Clear chat** button.
+
+Pressing ⏸ also stops an answer being written and denies an open fetch approval, so nothing more about the page is sent after the click.
+
+| | |
+| --- | --- |
+| Applies to | The current tab, in the reader only. The agent has its own Pause. |
+| Lasts | Until you press ▶. It stays when you switch away and back, open Settings, or close and reopen the panel. |
+| Ends | When you press ▶, close the tab, or restart the browser. |
+| Resume | Reads the tab again at once if the reader still has access, otherwise asks for an icon click as usual. |
+
+Pause works going forward only. Anything sent before you pressed it has already reached the provider, and earlier answers stay in the conversation. Use **Clear chat** to forget them.
 
 ## The banner on the page
 

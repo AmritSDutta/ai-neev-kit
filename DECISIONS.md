@@ -389,3 +389,13 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **The reader's promise.** It still never changes a page's content, clicks, or types. The bar is its only addition, and the docs now say so.
 - **Limits.** It covers about 24 px at the top of the page. Only the top frame gets it.
 - **Spec.** `.kiro/specs/tab-access-banner/`.
+
+## Pause this tab, and a compact icon header
+
+- **Header.** Both panels have three compact controls in the top-right corner, in this order: **⏸** Pause (▶ when paused), the **🎨** theme selector, and **⚙** Settings. 26 px tall, 12 px text, each with a tooltip and an accessible name. Theme stays a native select so the current theme stays visible and keyboard and screen-reader support come free. The agent's Settings moved up from the actions row; **Refresh tools** stays there. Icons are text characters, not images.
+- **Pause.** Per tab and per app, stored in `storage.session` under `readerPausedTabs` / `agentPausedTabs` (no new permission). It survives switching tabs, opening Settings, and closing the panel; it ends on Resume, tab close, or browser restart.
+- **Reader while paused.** `refreshSnapshot` returns before any `executeScript`, so no path reads the page. No page text, selection, or routing is sent; the prompt says the tab is paused. The page's host is no longer pre-approved for fetches.
+- **Agent while paused.** No scan, no page tools offered, guarded and manual execution refused, badge `⏸` (set by the service worker from the same key). Its page scripts stay loaded but idle; removing them needs a reload.
+- **On pause.** The running reply is cancelled, open approvals are denied, the page banner is removed, and a notice offers **Clear chat**, because pause works going forward only.
+- **Not done.** A timed pause was discussed and left out until chosen.
+- **Spec.** `.kiro/specs/pause-tab-compact-header/`.

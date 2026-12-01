@@ -10,6 +10,7 @@ import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { accessBannerText } from "../shared/ui/access-banner.js";
 import { createPageBanner } from "../shared/ui/page-banner.js";
+import { createPauseStore, mountPauseButton, renderPausedNotice } from "../shared/ui/pause.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
@@ -21,6 +22,7 @@ import { renderContextPanel, originLine } from "./context-panel.js";
 import { notesButtonLabel } from "./notes-view.js";
 
 const GRANT_MESSAGE = "Click the extension icon to grant page access.";
+const PAUSED_MESSAGE = "Paused";
 const UNREADABLE_MESSAGE = "This kind of page cannot be read by extensions.";
 const READABLE_URL = /^(https?|file):/i;
 const MAX_HISTORY_ENTRIES = 30;
@@ -38,6 +40,10 @@ async function main() {
   const store = createReaderStore();
   const notes = createNotes({ storage: chrome.storage.local });
   const optionsTabs = createOptionsTabs({ ext: chrome });
+  // Tabs the user paused: kept in storage.session, so they stay paused when the panel closes, until a restart.
+  const pauses = createPauseStore({ area: chrome.storage.session, app: "reader", changes: chrome.storage.onChanged });
+  await pauses.load();
+  const isPaused = () => pauses.isPaused(tabId);
   const pageBanner = createPageBanner({ ext: chrome, app: "reader", getColors: themeColors, textFor: (url) => accessBannerText({ app: "reader", url }) });
   let settings = await store.loadSettings();
   applyTheme(document, settings.theme);
@@ -72,6 +78,35 @@ async function main() {
     onClear: () => { history = []; },
   });
 
+  const pausedNotice = $("paused-notice");
+  const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "the Reader", onToggle: (on) => setPausedTab(on) });
+
+  function showPause() {
+    const paused = isPaused();
+    pauseButton.set(paused);
+    pauseButton.setEnabled(tabId != null);
+    renderPausedNotice({ node: pausedNotice, appName: "the Reader", paused, onClearChat: () => { chat.clear(); history = []; } });
+  }
+
+  /** Pausing stops this tab at once: no reply in progress, no open approval, no page copy, no banner. */
+  async function setPausedTab(on) {
+    if (tabId == null) return;
+    await pauses.setPaused(tabId, on);
+    if (on) {
+      gate.cancel();
+      approval.cancelAll();
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+      snapshot = null;
+      snapshotMessage = PAUSED_MESSAGE;
+      showPause();
+      showContext();
+    } else {
+      showPause();
+      await refreshSnapshot();
+    }
+  }
+
   // One turn at a time. A tab switch cancels the running turn, and a cancelled turn cannot touch this screen again.
   const gate = createTurnGate({
     onBegin: () => {
@@ -100,6 +135,7 @@ async function main() {
       message: snapshotMessage,
       settings,
       routingAvailable: decisionReady(settings),
+      paused: isPaused(),
       onToggle: async (key, value) => {
         try {
           settings = await store.saveSettings({ [key]: value });
@@ -121,6 +157,13 @@ async function main() {
   async function refreshSnapshot() {
     const id = tabId;
     const token = tabToken;
+    if (isPaused()) {
+      // A paused tab is never read, by any path: opening, asking, loading, Refresh, or an icon click.
+      snapshot = null;
+      snapshotMessage = PAUSED_MESSAGE;
+      showContext();
+      return null;
+    }
     if (id == null) {
       snapshot = null;
       snapshotMessage = "There is no active tab.";
@@ -164,12 +207,14 @@ async function main() {
     const webUrls = [];
 
     try {
-      const current = (await refreshSnapshot()) ?? snapshot; // read the page as it is now, including the selection
+      const paused = isPaused();
+      // read the page as it is now, including the selection; a paused tab is not read and sends nothing about the page
+      const current = paused ? null : (await refreshSnapshot()) ?? snapshot;
       if (!gate.isCurrent(turn)) return;
-      const routing = await routeWithDecision({ settings, message: text, snapshot: current });
+      const routing = paused ? null : await routeWithDecision({ settings, message: text, snapshot: current });
       // A fetch or scrape the model chose asks first, unless the address is the page's own host or one the user typed.
       const egress = createEgressGuard({
-        allowedHosts: () => [hostOfUrl(current?.url), ...hostsInText(text)],
+        allowedHosts: () => [paused ? null : hostOfUrl(current?.url), ...hostsInText(text)],
         requestApproval: approval.request,
       });
       if (!gate.isCurrent(turn)) return;
@@ -179,7 +224,7 @@ async function main() {
         history,
         signal: turn.signal,
         tools: buildReaderTools(settings),
-        systemInstruction: buildSystemInstruction({ snapshot: current, routing }),
+        systemInstruction: buildSystemInstruction({ snapshot: current, routing, paused }),
         executeTool: (tool, args) => executeReaderTool({ tool, args, settings, egress }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
@@ -237,13 +282,14 @@ async function main() {
     tabId = id;
     tabToken += 1;
     snapshot = null;
-    snapshotMessage = "Looking at the page…";
+    snapshotMessage = isPaused() ? PAUSED_MESSAGE : "Looking at the page…";
     history = [];
     gate.cancel(); // stop the running turn before anything else changes
     approval.cancelAll(); // a fetch approval for the old tab must not stay on screen
     chat.clear();
     chat.hideThinking();
     chat.setSendEnabled(true);
+    showPause();
     showContext();
     refreshSnapshot();
   }
@@ -254,7 +300,19 @@ async function main() {
   chrome.tabs.onActivated.addListener(({ tabId: id, windowId }) => {
     if (windowId === win.id) onActivated(id);
   });
-  chrome.tabs.onRemoved.addListener((id) => optionsTabs.forget(id));
+  chrome.tabs.onRemoved.addListener((id) => {
+    optionsTabs.forget(id);
+    pauses.forget(id);
+  });
+  // Paused or resumed in another window's panel: follow it.
+  pauses.onChanged(() => {
+    showPause();
+    if (isPaused()) {
+      snapshot = null;
+      snapshotMessage = PAUSED_MESSAGE;
+      showContext();
+    } else if (!snapshot) refreshSnapshot();
+  });
   chrome.tabs.onUpdated.addListener((id, info) => {
     if (id === tabId && info.status === "complete") refreshSnapshot();
   });

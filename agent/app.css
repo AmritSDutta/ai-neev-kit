@@ -32,8 +32,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The theme selector sits in the top right corner, whatever its place in the markup. */
-.agent-header .theme-control {
+/* Pause, Theme, and Settings sit in the top right corner, whatever their place in the markup. */
+.agent-header .header-cluster {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;

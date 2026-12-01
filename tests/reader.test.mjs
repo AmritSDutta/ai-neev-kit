@@ -105,7 +105,7 @@ test("S1: the reader's approval bar is only for a fetch the model chose", () => 
   assert.match(sidebar, /from "\.\.\/shared\/ui\/approval\.js"/);
   const runTurn = functionBody(sidebar, "runTurn");
   assert.match(runTurn, /createEgressGuard\(/);
-  assert.match(runTurn, /allowedHosts: \(\) => \[hostOfUrl\(current\?\.url\), \.\.\.hostsInText\(text\)\]/);
+  assert.match(runTurn, /allowedHosts: \(\) => \[paused \? null : hostOfUrl\(current\?\.url\), \.\.\.hostsInText\(text\)\]/);
   assert.match(runTurn, /requestApproval: approval\.request/);
   assert.match(runTurn, /executeReaderTool\(\{ tool, args, settings, egress \}\)/);
   assert.match(functionBody(sidebar, "setTab"), /approval\.cancelAll\(\)/);
@@ -526,19 +526,24 @@ test("C1: both settings notices, DISCLOSURE.md, and the README say where page te
 
 /* ---------- theme selector in the side panel header ---------- */
 
-test("the reader side panel header has a labelled theme selector in its top right, with no inline style", () => {
+test("the reader side panel header has the compact Pause, Theme, and Settings cluster in its top right, with no inline style", () => {
   const html = read("reader/sidebar.html");
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-  assert.match(header, /<label for="theme-picker">Theme<\/label>/);
-  assert.match(header, /<select id="theme-picker"><\/select>/);
+  const cluster = header.slice(header.indexOf('class="header-cluster"'));
+  const order = ["pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
+  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], "Pause, then Theme, then Settings");
+  assert.match(header, /<label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨<\/span><span class="visually-hidden">Theme<\/span><\/label>/);
+  assert.match(header, /<select id="theme-picker" class="compact"><\/select>/);
+  assert.match(header, /<button id="open-settings" type="button" class="icon-button" aria-label="Settings" title="Settings">⚙<\/button>/);
+  assert.match(header, /<button id="pause-tab" type="button" class="icon-button" aria-pressed="false" aria-label="Pause" title="Pause">⏸<\/button>/);
+  assert.ok(!/<img|\.svg|\.png/i.test(header), "icons are text, not images");
   assert.ok(!/\sstyle\s*=/i.test(html) && !/<script(?![^>]*\bsrc=)/i.test(html));
   assert.equal((html.match(/id="theme-picker"/g) || []).length, 1);
-  const css = read("reader/app.css");
-  assert.match(css, /\.bar-controls \{[^}]*display: flex/);
-  assert.match(css, /\.reader-bar \{[^}]*justify-content: space-between/);
-  assert.ok(html.indexOf('class="bar-controls"') > html.indexOf("<h1>"), "the controls come after the title, so they sit on the right");
-  assert.match(read("shared/ui/theme.css"), /\.theme-control \{[^}]*display: flex/);
+  assert.ok(html.indexOf('class="header-cluster"') > html.indexOf("<h1>"), "the cluster comes after the title, so it sits on the right");
+  assert.match(html, /<\/header>\s*<div id="paused-notice" class="paused-notice" role="status" hidden><\/div>/);
+  assert.match(read("shared/ui/theme.css"), /\.header-cluster \{[^}]*display: flex/);
 });
+
 
 test("the reader sidebar mounts the theme selector from the saved theme, saves a choice, and follows changes elsewhere", () => {
   const text = read("reader/sidebar.js");

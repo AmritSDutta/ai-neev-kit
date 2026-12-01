@@ -14,6 +14,7 @@ import { createTurnGate } from "../shared/ui/turn.js";
 import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.js";
 import { accessBannerText } from "../shared/ui/access-banner.js";
 import { createPageBanner } from "../shared/ui/page-banner.js";
+import { createPauseStore, mountPauseButton, renderPausedNotice } from "../shared/ui/pause.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
 import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
@@ -22,6 +23,8 @@ import {
 } from "./tools.js";
 
 const api = makeFrameApi(chrome);
+const PAUSED_TOOLS_NOTICE = "Paused. Resume to see this page's tools.";
+const PAUSED_TOOL_ERROR = "This tab is paused. Resume it to use page tools.";
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,6 +38,10 @@ function themeColors() {
 async function main() {
   const store = createAgentStore();
   const session = createTabSession();
+  // Tabs the user paused: kept in storage.session, so they stay paused when the panel closes, until a restart.
+  const pauses = createPauseStore({ area: chrome.storage.session, app: "agent", changes: chrome.storage.onChanged });
+  await pauses.load();
+  const isPaused = () => pauses.isPaused(session.tabId);
   let settings = await store.loadSettings();
   applyTheme(document, settings.theme);
 
@@ -82,7 +89,10 @@ async function main() {
     toolsSummary.textContent = `Page tools (${tools.length})`;
     renderToolList({
       container: toolsHost, tools, hidden, notice,
-      onExecute: (tool, args) => executeInFrame({ api, tabId: session.tabId, tool, args, expectReadOnly: false }),
+      onExecute: (tool, args) => {
+        if (isPaused()) throw new Error(PAUSED_TOOL_ERROR);
+        return executeInFrame({ api, tabId: session.tabId, tool, args, expectReadOnly: false });
+      },
     });
   }
 
@@ -105,9 +115,19 @@ async function main() {
           setStatus("No active tab.");
           continue;
         }
+        if (isPaused()) {
+          // A paused tab is not scanned, and none of its tools reach the model.
+          pageBanner.hide();
+          session.setTools([]);
+          session.setTopHost(null);
+          showTools({ tools: [], hidden: 0, notice: PAUSED_TOOLS_NOTICE });
+          setStatus("Paused for this tab.");
+          continue;
+        }
         setStatus("Looking for page tools…");
         const frames = await listFrameTools({ api, tabId });
         if (session.token !== token) continue; // the tab changed while we waited
+        if (isPaused()) { refreshAgain = true; continue; } // paused while we waited: go round once more to clear it
         const top = topOrigin(frames);
         // The agent can see the tab when the page answered its scan: it knows the origin and can use the page's tools.
         if (frames.length) pageBanner.show(tabId, top);
@@ -174,11 +194,12 @@ async function main() {
     });
     const runPage = async (tool, args) => {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
+      if (isPaused()) throw new Error(PAUSED_TOOL_ERROR);
       return guard.guardedExecute(tool, args);
     };
 
     try {
-      const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: session.tools, settings });
+      const { tools, droppedPageTools } = buildToolsWithReport({ pageTools: isPaused() ? [] : session.tools, settings });
       if (droppedPageTools > 0) {
         chat.appendChips([`${droppedPageTools} page tool${droppedPageTools === 1 ? "" : "s"} left out: page tools are limited to ${PAGE_TOOL_LIMITS.maxTools} tools and ${PAGE_TOOL_LIMITS.maxTotalChars.toLocaleString("en-US")} characters`]);
       }
@@ -215,6 +236,33 @@ async function main() {
     }
   }
 
+  /* ---------- pause ---------- */
+
+  const pausedNotice = $("paused-notice");
+  const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "the Agent", onToggle: (on) => setPausedTab(on) });
+
+  function showPause() {
+    const paused = isPaused();
+    pauseButton.set(paused);
+    pauseButton.setEnabled(session.tabId != null);
+    renderPausedNotice({ node: pausedNotice, appName: "the Agent", paused, onClearChat: () => { chat.clear(); session.history.splice(0); } });
+  }
+
+  /** Pausing stops this tab at once: no reply in progress, no open approval, no page tools, no banner. */
+  async function setPausedTab(on) {
+    const tabId = session.tabId;
+    if (tabId == null) return;
+    await pauses.setPaused(tabId, on);
+    if (on) {
+      gate.cancel();
+      approval.cancelAll();
+      chat.hideThinking();
+      chat.setSendEnabled(true);
+    }
+    showPause();
+    await refreshTools();
+  }
+
   /* ---------- tabs ---------- */
 
   function setTab(tabId) {
@@ -225,7 +273,8 @@ async function main() {
     chat.clear();
     chat.hideThinking();
     chat.setSendEnabled(true);
-    showTools({ tools: [], hidden: 0, notice: "Looking for page tools…" });
+    showPause();
+    showTools({ tools: [], hidden: 0, notice: isPaused() ? PAUSED_TOOLS_NOTICE : "Looking for page tools…" });
     scheduleRefresh(0);
   }
 
@@ -236,7 +285,15 @@ async function main() {
   chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
     if (windowId === win.id) onActivated(tabId);
   });
-  chrome.tabs.onRemoved.addListener((tabId) => optionsTabs.forget(tabId));
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    optionsTabs.forget(tabId);
+    pauses.forget(tabId);
+  });
+  // Paused or resumed in another window's panel: follow it.
+  pauses.onChanged(() => {
+    showPause();
+    scheduleRefresh(0);
+  });
   chrome.tabs.onUpdated.addListener((tabId, info) => {
     if (tabId === session.tabId && (info.status === "complete" || info.url)) scheduleRefresh(400);
   });
