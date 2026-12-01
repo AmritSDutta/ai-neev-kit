@@ -850,17 +850,25 @@ test("the badge is cleared when a tab starts loading, without webNavigation", ()
 
 /* ---------- theme selector in the side panel header ---------- */
 
-test("the agent side panel header has a labelled theme selector in its top right, with no inline style", () => {
+test("the agent side panel header has the compact Pause, Theme, and Settings cluster in its top right; Refresh tools stays below", () => {
   const html = read("agent/sidebar.html");
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-  assert.match(header, /<label for="theme-picker">Theme<\/label>/);
-  assert.match(header, /<select id="theme-picker"><\/select>/);
+  const cluster = header.slice(header.indexOf('class="header-cluster"'));
+  const order = ["pause-tab", "theme-picker", "open-settings"].map((id) => cluster.indexOf(`id="${id}"`));
+  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], "Pause, then Theme, then Settings");
+  assert.match(header, /<label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨<\/span><span class="visually-hidden">Theme<\/span><\/label>/);
+  assert.match(header, /<select id="theme-picker" class="compact"><\/select>/);
+  assert.match(header, /<button id="open-settings" type="button" class="icon-button" aria-label="Settings" title="Settings">⚙<\/button>/);
+  assert.match(header, /<button id="pause-tab" type="button" class="icon-button" aria-pressed="false" aria-label="Pause" title="Pause">⏸<\/button>/);
+  assert.ok(!/<img|\.svg|\.png/i.test(header), "icons are text, not images");
+  assert.match(header, /<div class="actions">\s*<button id="refresh" type="button">Refresh tools<\/button>\s*<\/div>/, "Settings left the actions row");
   assert.ok(!/\sstyle\s*=/i.test(html) && !/<script(?![^>]*\bsrc=)/i.test(html));
   assert.equal((html.match(/id="theme-picker"/g) || []).length, 1);
   const css = read("agent/app.css");
-  assert.match(css, /\.agent-header \.theme-control \{[^}]*grid-column: 2;[^}]*grid-row: 1;[^}]*justify-self: end;/);
-  assert.match(read("shared/ui/theme.css"), /\.theme-control \{[^}]*display: flex/);
+  assert.match(css, /\.agent-header \.header-cluster \{[^}]*grid-column: 2;[^}]*grid-row: 1;[^}]*justify-self: end;/);
+  assert.match(html, /<\/header>\s*<div id="paused-notice" class="paused-notice" role="status" hidden><\/div>/);
 });
+
 
 test("the agent sidebar mounts the theme selector from the saved theme, saves a choice, and follows changes elsewhere", () => {
   const text = read("agent/sidebar.js");

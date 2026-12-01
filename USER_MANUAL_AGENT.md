@@ -20,10 +20,11 @@ The Agent can also search the web and ask a "decision model" for quick yes/no, p
 8. [Web search](#8-web-search)
 9. [Decision model](#9-decision-model)
 10. [Settings reference](#10-settings-reference)
-11. [Switching tabs](#11-switching-tabs)
-12. [Limits](#12-limits)
-13. [Privacy and safety](#13-privacy-and-safety)
-14. [Troubleshooting](#14-troubleshooting)
+11. [Pausing a tab](#11-pausing-a-tab)
+12. [Switching tabs](#12-switching-tabs)
+13. [Limits](#13-limits)
+14. [Privacy and safety](#14-privacy-and-safety)
+15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
@@ -63,7 +64,7 @@ Chrome warns that the Agent can "read and change all your data on all websites".
 ## 3. First-time setup
 
 1. Click the Agent icon in the toolbar. The side panel opens on the right.
-2. Click **Settings** in the panel. The settings page opens in a new tab.
+2. Click **⚙** (Settings) at the top right of the panel. The settings page opens in a new tab.
 3. On the **Language model** tab:
    - Choose a **Provider**: Google Gemini, OpenAI, or OpenAI-compatible.
    - Choose or type the **Model**.
@@ -86,8 +87,9 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | --- | --- |
 | **Status line** | Under the title. Shows the page's origin (for example `Tab origin: https://example.com`) or what the Agent is doing. |
 | **Refresh tools** | Looks for the page's tools again. |
-| **Settings** | Opens the settings page, or switches to it if it is already open. |
-| **Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
+| **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
+| **⏸ Pause** | Top right. Stops the Agent seeing this tab until you press **▶**. See [Pausing a tab](#11-pausing-a-tab). |
+| **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
 | **Page tools (N)** | The tools this page offers. Click to expand. |
 | **Chat** | Your messages, the Agent's replies, and a card for every tool it used. |
 | **Approval bar** | Appears only when the Agent needs your OK. |
@@ -236,7 +238,26 @@ Some pages embed content from other sites, and that content can offer tools too.
 
 ---
 
-## 11. Switching tabs
+## 11. Pausing a tab
+
+If something private is on the page, click **⏸** at the top right of the panel. The Agent stops seeing that tab until you click **▶**.
+
+While paused:
+
+- The Agent does not look for the page's tools, and cannot use them, even if you run one yourself.
+- The toolbar icon shows `⏸` for that tab.
+- You can still chat, search the web, and use the decision model.
+- The notice bar on the page goes away.
+- A line under the header says `⏸ Paused: the Agent can't see this tab.`
+
+Good to know:
+
+- **It is for this tab only.** Other tabs, and the Reader, are not affected.
+- **It stays paused** when you switch tabs, open Settings, or close the panel, until you click **▶**, close the tab, or restart Chrome.
+- **It works from now on, not backwards.** Earlier replies stay in the chat. Click **Clear chat** in the paused line to forget them.
+- Pausing also stops a reply that is being written and denies any open approval.
+
+## 12. Switching tabs
 
 The panel follows the tab you are looking at.
 
@@ -252,7 +273,7 @@ Switching to the **Settings** tab is the exception. Your conversation stays, and
 
 ---
 
-## 12. Limits
+## 13. Limits
 
 For each message you send:
 
@@ -273,7 +294,7 @@ For each message you send:
 - It disappears a few seconds after access ends or you close the side panel.
 - Only one bar per app. If both apps can see the tab, you see two bars, one above the other.
 
-## 13. Privacy and safety
+## 14. Privacy and safety
 
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
 - **What is sent to your AI provider:** your messages, the conversation so far, the list of page tools, and tool results.
@@ -285,7 +306,7 @@ For each message you send:
 
 ---
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
@@ -293,6 +314,7 @@ For each message you send:
 | `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
 | **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
 | **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
+| `Paused. Resume to see this page's tools.` or `⏸` on the toolbar icon | You paused this tab. Click **▶** at the top right. |
 | No tools on a page you expected to have them | Reload the page, then click **Refresh tools**. |
 | Tools hidden from "cross-origin frames" | Turn on **Include tools from cross-origin frames**, only if you trust the site. |
 | `The user denied this tool call.` | You chose Deny. Ask again and choose **Allow once**. |

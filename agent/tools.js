@@ -122,6 +122,9 @@ export function visiblePageTools(tools, { top, includeCrossOrigin }) {
   return { visible, hidden: tools.length - visible.length };
 }
 
+/** The toolbar badge on a tab the user paused. */
+export const PAUSED_BADGE = "⏸";
+
 export function badgeText(count) {
   if (!Number.isInteger(count) || count <= 0) return "";
   return count > 99 ? "99+" : String(count);

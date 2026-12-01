@@ -13,14 +13,39 @@ Click the agent's toolbar icon to open the panel. It stays open as you browse an
 
 | Area | Contents |
 | --- | --- |
-| Header | The title, a status line, a **Refresh tools** button, a **Settings** button, and a **Theme** selector in the top right corner |
+| Header | The title, a status line, a **Refresh tools** button, and three compact controls in the top right corner: **⏸ Pause** (▶ Resume when paused), the **🎨** theme selector, and **⚙** Settings. Each icon has a tooltip and a spoken label. |
+| Paused notice | Under the header, only while this tab is paused. See [Pause this tab](#pause-this-tab). |
 | Tools | A collapsible list headed `Page tools (N)` |
 | Chat | Your messages, replies, tool cards, and a text box |
 | Approval bar | Appears in the panel only when a tool needs your answer |
 
 ## The theme selector
 
-The **Theme** selector in the top right corner of the header lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the status line says `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
+The **🎨** theme selector in the top right corner of the header lists the six themes and shows the one you saved. Choosing a theme applies it to the panel at once and saves it in the `theme` setting. This is the only place to choose a theme. The options page uses the saved theme too, and if two panels are open, the other one follows. If the theme cannot be saved, the panel goes back to the last saved theme and the status line says `Could not save the theme: <reason>`. If the saved value is not one of the six themes, the selector shows `aurora`.
+
+## Pause this tab
+
+**⏸** in the header stops the agent seeing the current tab until you press **▶** (Resume). Use it when something sensitive is on the page.
+
+While the tab is paused:
+
+- The agent does not scan the page for tools. The tools list reads `Paused. Resume to see this page's tools.`
+- No page tool is offered to the model, and any page tool call is refused with `This tab is paused. Resume it to use page tools.`, manual **Execute** included.
+- The toolbar badge shows `⏸` for that tab.
+- Web search and the decision model still work. Every fetch of a web address asks first, including the page's own site.
+- The banner on the page is removed.
+- Under the header: `⏸ Paused: the Agent can't see this tab. Earlier messages may still contain page content.` with a **Clear chat** button.
+
+Pressing ⏸ also stops a reply being written and denies any open approval, so nothing more happens on the page after the click.
+
+| | |
+| --- | --- |
+| Applies to | The current tab, in the agent only. The reader has its own Pause. |
+| Lasts | Until you press ▶. It stays when you switch away and back, open Settings, or close and reopen the panel. |
+| Ends | When you press ▶, close the tab, or restart the browser. |
+| Resume | Scans the tab again at once. |
+
+Pause works going forward only. Earlier replies stay in the conversation; use **Clear chat** to forget them. The agent's page scripts stay loaded in the tab while it is paused, but they are not asked anything. Removing them would need a page reload.
 
 ## The banner on the page
 

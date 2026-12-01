@@ -1,14 +1,24 @@
 // Service worker: toolbar badge, side panel behavior, and bridge injection into open tabs.
 
 import { listFrameTools, makeFrameApi } from "./frames.js";
-import { badgeText } from "./tools.js";
+import { badgeText, PAUSED_BADGE } from "./tools.js";
+import { createPauseStore } from "../shared/ui/pause.js";
 
 const api = makeFrameApi(chrome);
 
 const timers = new Map();
+// The same paused-tab list the side panel writes. A paused tab is not scanned and shows the pause badge.
+const pauses = createPauseStore({ area: chrome.storage.session, app: "agent", changes: chrome.storage.onChanged });
+const pausesReady = pauses.load().catch(() => {});
 
 async function updateBadge(tabId) {
   try {
+    await pausesReady;
+    if (pauses.isPaused(tabId)) {
+      await chrome.action.setBadgeText({ tabId, text: PAUSED_BADGE });
+      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#a96a00" });
+      return;
+    }
     const frames = await listFrameTools({ api, tabId, timeoutMs: 5000 });
     const count = frames.reduce((n, f) => n + f.tools.length, 0);
     await chrome.action.setBadgeText({ tabId, text: badgeText(count) });
@@ -64,4 +74,13 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     scheduleBadge(sender.tab.id);
   }
   return false;
+});
+
+// A closed tab never stays paused, and a pause or resume redraws that tab's badge.
+chrome.tabs.onRemoved.addListener((tabId) => pauses.forget(tabId).catch(() => {}));
+let lastPaused = new Set();
+pausesReady.then((loaded) => { if (loaded) lastPaused = new Set(loaded); });
+pauses.onChanged((now) => {
+  for (const id of new Set([...now, ...lastPaused])) scheduleBadge(id, 0);
+  lastPaused = now;
 });
