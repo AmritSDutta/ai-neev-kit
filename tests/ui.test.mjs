@@ -223,7 +223,7 @@ test("the attribution footer shows provider, model pill, locale token summary, a
   const { chat, q } = chatSetup();
   chat.appendAssistant("Hello", { promptTokens: 12000, completionTokens: 345, totalTokens: 12345, cachedTokens: 8000 }, { provider: "gemini", model: "gemini-3.8-flash" });
   const footer = footerOf(q);
-  assert.equal(byClass(footer, "provider-chip")[0].textContent, "✨ Gemini");
+  assert.equal(byClass(footer, "provider-chip")[0].textContent, "✨");
   assert.equal(byClass(footer, "model-pill")[0].textContent, "gemini-3.8-f…");
   assert.equal(byClass(footer, "model-pill")[0].getAttribute("title"), "Gemini · gemini-3.8-flash");
   assert.equal(byClass(footer, "token-summary")[0].textContent, `${n(12345)} tokens (${n(12000)} in / ${n(345)} out)`);
@@ -231,26 +231,29 @@ test("the attribution footer shows provider, model pill, locale token summary, a
   assert.equal(byClass(q.log, "token-badge").length, 0, "the old badge is gone");
 });
 
-test("provider names: Gemini, OpenAI, OpenAI-compatible, and the robot fallback", () => {
+test("the provider is an icon only, with its full name on hover: Gemini, OpenAI, OpenAI-compatible, and the robot fallback", () => {
   const { chat, q } = chatSetup();
-  for (const [id, label] of [["gemini", "✨ Gemini"], ["openai", "⚡ OpenAI"], ["custom", "🤖 OpenAI-compa…"], ["mystery", "🤖 mystery"], [undefined, "🤖 Model"]]) {
+  for (const [id, icon, name] of [["gemini", "✨", "Gemini"], ["openai", "⚡", "OpenAI"], ["custom", "🤖", "OpenAI-compatible"], ["mystery", "🤖", "mystery"], [undefined, "🤖", "Model"]]) {
     chat.appendAssistant("x", undefined, { provider: id, model: "m" });
-    assert.equal(byClass(q.log, "provider-chip").at(-1).textContent, label);
+    const chip = byClass(q.log, "provider-chip").at(-1);
+    assert.equal(chip.textContent, icon, "only the icon is shown");
+    assert.equal(chip.getAttribute("title"), `${name} · m`);
+    assert.equal(chip.getAttribute("aria-label"), name);
   }
 });
 
-test("provider and model are cut to 12 characters, with both in full on hover", () => {
+test("the model is cut to 12 characters, and provider and model are in full on hover", () => {
   const { chat, q } = chatSetup();
   chat.appendAssistant("x", { totalTokens: 1 }, { provider: "custom", model: "meta-llama/Llama-3.3-70B-Instruct" });
   const chip = byClass(q.log, "provider-chip")[0];
   const pill = byClass(q.log, "model-pill")[0];
-  assert.equal(chip.textContent, "🤖 OpenAI-compa…");
+  assert.equal(chip.textContent, "🤖");
   assert.equal(pill.textContent, "meta-llama/L…");
   assert.equal(chip.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
   assert.equal(pill.getAttribute("title"), "OpenAI-compatible · meta-llama/Llama-3.3-70B-Instruct");
   chat.appendAssistant("y", { totalTokens: 1 }, { provider: "gemini", model: "gemini-3.8" });
   assert.equal(byClass(q.log, "model-pill")[1].textContent, "gemini-3.8", "12 characters or fewer: unchanged");
-  assert.equal(byClass(q.log, "provider-chip")[1].textContent, "✨ Gemini");
+  assert.equal(byClass(q.log, "provider-chip")[1].textContent, "✨");
 });
 
 test("no cached pill at zero or when not reported; no footer without model, usage, or star", () => {

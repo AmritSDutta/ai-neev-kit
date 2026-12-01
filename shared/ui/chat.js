@@ -116,12 +116,14 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
     const hasModel = typeof model === "string" && model.trim() !== "";
     if (!hasUsage && !hasModel) return null;
     const box = el(doc, "span", "msg-attribution");
-    // Provider and model are cut to 12 characters each. Hovering either shows both in full.
+    // The provider is only its icon, and the model is cut to 12 characters. Hovering either shows both in full.
     const { icon, name } = providerDisplay(provider);
     const full = hasModel ? `${name} · ${model.trim()}` : name;
     if (provider || hasModel) {
-      const chip = el(doc, "span", "provider-chip", `${icon} ${shorten(name)}`);
+      const chip = el(doc, "span", "provider-chip", icon);
       chip.setAttribute("title", full);
+      chip.setAttribute("aria-label", name);
+      chip.setAttribute("role", "img");
       box.append(chip);
     }
     if (hasModel) {
