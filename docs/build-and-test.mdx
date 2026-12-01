@@ -22,7 +22,7 @@ They are generated from the artwork in `assets/icons/source/` (`reader.png`, `ag
 
 | Command | What it does |
 | --- | --- |
-| `npm install` | Installs the one dev dependency, `esbuild` (`^0.25.0`). Runtime code has no dependencies. |
+| `npm install` | Installs the dev dependency `esbuild` (`^0.25.0`) and the runtime dependency `markdown-it`, which formats model replies and is bundled into each extension. |
 | `npm run build` | Bundles each app entry with esbuild into `agent/dist/` and `reader/dist/`. Copies the theme stylesheet. Fails if a manifest references a missing file. |
 | `npm test` | Runs every `node --test` suite under `tests/`. Uses no network, browser, or live keys. |
 | `npm run check` | Verifies both manifests, the files they reference, `.kiro/`, `LICENSE`, the absence of `.env*` files, and the absence of `chrome.*` calls in `shared/`. |

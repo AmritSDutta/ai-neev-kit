@@ -48,7 +48,8 @@ test("server uses no dependencies and no outside packages", () => {
   const imports = [...text.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(imports.length > 0);
   for (const spec of imports) assert.match(spec, /^node:/, spec);
-  assert.deepEqual(JSON.parse(read("package.json")).dependencies ?? {}, {});
+  // markdown-it is the one runtime dependency. It is bundled into the extensions and never used by the server.
+  assert.deepEqual(Object.keys(JSON.parse(read("package.json")).dependencies ?? {}), ["markdown-it"]);
 });
 
 test("the server listens on the loopback address it was given", () => {

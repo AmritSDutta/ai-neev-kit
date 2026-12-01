@@ -4,7 +4,7 @@ One shared AI library and two Chrome extensions built on it.
 
 | Folder | What it is |
 | --- | --- |
-| `shared/` | The AI library: language models (Gemini and OpenAI-compatible), web research (Tavily, Firecrawl, TinyFish), decision models (Jev, Gemini, OpenAI), encrypted settings, WebMCP page-tool discovery, and the chat and settings UI. Plain JavaScript, no runtime dependencies. |
+| `shared/` | The AI library: language models (Gemini and OpenAI-compatible), web research (Tavily, Firecrawl, TinyFish), decision models (Jev, Gemini, OpenAI), encrypted settings, WebMCP page-tool discovery, and the chat and settings UI. Plain JavaScript. The one runtime dependency is `markdown-it`, which formats replies. |
 | `agent/` | Chrome extension. Finds the tools a web page registers (WebMCP), lets a language model use them, and asks you before any tool changes the page. |
 | `reader/` | Chrome extension. A side panel that answers questions about the page you are reading, with citations, and can search the web. It never changes the page's content, and only overlays a notice bar while it can see the page. |
 
@@ -29,7 +29,7 @@ npm test
 npm start
 ```
 
-1. `npm install` installs one dev dependency, `esbuild`. Nothing else is installed.
+1. `npm install` installs one dev dependency, `esbuild`, and one runtime dependency, `markdown-it` (formats model replies).
 2. `npm run build` bundles each extension into `agent/dist/` and `reader/dist/`. These folders are gitignored, so you must build before loading the extensions or running the tests. Run it again after you change any source file.
 3. `npm test` runs every test. It needs no network, browser, or key.
 4. `npm start` serves the demo pages at `http://127.0.0.1:8000/`.
@@ -97,7 +97,7 @@ Tools from other origins (such as a cross-origin frame) are hidden unless you tu
 
 | Command | What it does |
 | --- | --- |
-| `npm install` | Installs `esbuild`, the only dependency. |
+| `npm install` | Installs `esbuild` (dev) and `markdown-it` (runtime). |
 | `npm run build` | Bundles `agent/` and `reader/` into their `dist/` folders. Fails if a manifest points at a file that does not exist. |
 | `npm test` | Runs every test with `node --test`. |
 | `npm run check` | Checks both manifests, the files they reference, `.kiro/`, `LICENSE`, that no `.env` file exists, and that `shared/` has no `chrome.*` calls. |

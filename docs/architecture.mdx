@@ -13,7 +13,7 @@ All AI logic lives in `shared/` as plain ES modules. Each extension is a thin sh
 
 ## Components
 
-The `shared/` library is plain ES modules with no runtime dependencies. Each app imports it with relative paths such as `../shared/llm/providers.js`. esbuild bundles each app's entry points and inlines the shared code into that app's `dist/` folder. Chrome loads only `dist/`, so each extension is self-contained.
+The `shared/` library is plain ES modules. Its one runtime dependency is `markdown-it`, used only to format model replies (`shared/ui/markdown.js`). Each app imports it with relative paths such as `../shared/llm/providers.js`. esbuild bundles each app's entry points and inlines the shared code into that app's `dist/` folder. Chrome loads only `dist/`, so each extension is self-contained.
 
 ### How the pieces connect
 
