@@ -353,3 +353,10 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 
 - **Bug.** The select still listed `gemini-3.8-flash`. The store kept any saved string, and the select appends a saved value it does not know, so a chat model saved before the change stayed visible and in use.
 - **Fix.** The store limits `decisionGeminiModel` to `GEMINI_DECISION_MODELS`. A stored value outside the list reads as `gemini-decision-1`, and saving one is ignored. Chat models are unaffected.
+
+## Reader routing asks whether the page has the answer
+
+- **Bug.** Routing asked a `choice` question (page, web, or both) with a state of only the page title and the user's message. The decision model never saw the page text, so it could not tell whether the page had the answer.
+- **Fix.** Routing asks a `yes_no` question: does the page text contain the information needed to answer the user's message? The state is the message (3,000 characters), the page title and URL, and the page text (20,000 characters, marked untrusted). Yes routes to `page`. No routes to `web`, and the hint tells the chat model to call a web search tool before answering, or to say web search is off rather than answer from memory. `both` is gone.
+- **Related misuse.** In a reported session, routing did not run (no `Routing:` chip). The chat model instead called `builtin_decide` six times as a lookup tool, with a `choice` question and no options, then answered from memory. The tool description now says it cannot look up facts or search the web, and that `choice` needs `options` and `score` needs `tiers`.
+- **Not verified live.** Tests use mocked providers.

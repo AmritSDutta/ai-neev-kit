@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { splitSections, buildSnapshotContext, buildSystemInstruction, SECTION_CHARS } from "../reader/prompt.js";
 import {
-  buildReaderTools, executeReaderTool, routeWithDecision, ROUTING_QUESTION, buildRoutingState, extractUrls, buildSourceChips,
+  buildReaderTools, executeReaderTool, routeWithDecision, ROUTING_QUESTION, MAX_ROUTING_PAGE_CHARS, buildRoutingState, extractUrls, buildSourceChips,
 } from "../reader/tools.js";
 import { createNotes, NOTES_KEY, VISIBLE_NOTES, MAX_STORED_NOTES } from "../reader/notes.js";
 import { createReaderStore, READER_DEFAULTS } from "../reader/store.js";
@@ -172,10 +172,10 @@ test("the system instruction asks for citations, refusal when absent, and distru
   assert.ok(!/Routing hint/.test(p));
 });
 
-test("a routing result adds a hint for page, web, or both", () => {
-  assert.match(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "page" } }), /Routing hint: .*on the open page/);
-  assert.match(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "web" } }), /Routing hint: .*on the web/);
-  assert.match(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "both" } }), /Routing hint: .*both the page and the web/);
+test("a routing result adds a page or web hint; web tells the model to search before answering", () => {
+  assert.match(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "page" } }), /Routing hint: .*found the answer in the page text/);
+  assert.match(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "web" } }), /Routing hint: .*page does not have the answer\. Call a web search tool before you answer/);
+  assert.ok(!/Routing hint/.test(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "both" } })), "both is no longer a routing result");
   assert.ok(!/Routing hint/.test(buildSystemInstruction({ snapshot: snapshot(), routing: { error: "x" } })));
   assert.ok(!/Routing hint/.test(buildSystemInstruction({ snapshot: snapshot(), routing: { value: "other" } })));
 });
@@ -213,17 +213,30 @@ test("tool execution goes to the web or decision executor and nothing else", asy
 
 const routingSettings = { decisionRouting: true, decisionProvider: "gemini", geminiApiKey: "gk" };
 
-test("routing calls decide() with a page / web / both choice, using the message and page title as state", async () => {
+test("routing asks a yes/no question, is the answer in the page, with the page text in the state", async () => {
   let seen;
-  const decide = async (args) => { seen = args; return { value: "both", confidence: 0.82, provider: "gemini", model: "m", type: "choice", latencyMs: 5 }; };
+  const decide = async (args) => { seen = args; return { value: true, confidence: 0.82, provider: "gemini", model: "m", type: "yes_no", latencyMs: 5 }; };
   const result = await routeWithDecision({ settings: routingSettings, message: "Who wrote this?", snapshot: snapshot(), decide });
-  assert.deepEqual(result, { value: "both", confidence: 0.82, provider: "gemini" });
-  assert.equal(seen.question.type, "choice");
-  assert.deepEqual(seen.question.options.map((o) => o.value), ["page", "web", "both"]);
-  assert.equal(seen.state, "Page title: On Whales\nUser message: Who wrote this?");
+  assert.deepEqual(result, { value: "page", confidence: 0.82, provider: "gemini" });
+  assert.equal(seen.question.type, "yes_no");
+  assert.match(seen.question.instructions, /page text .* contain the information needed to answer/);
+  assert.match(seen.state, /^User message: Who wrote this\?\n/);
+  assert.match(seen.state, /Page title: On Whales/);
+  assert.ok(seen.state.includes(snapshot().text), "the decision model sees the page text, not only the title");
   assert.equal(seen.settings, routingSettings);
-  assert.equal(buildRoutingState({ message: "x".repeat(5000), snapshot: null }).length < 3100, true);
-  assert.equal(ROUTING_QUESTION.options.length, 3);
+  assert.equal(ROUTING_QUESTION.type, "yes_no");
+});
+
+test("routing: a no answer routes to the web, and a missing confidence is left out", async () => {
+  const decide = async () => ({ value: false, provider: "jev", model: "m", type: "yes_no", latencyMs: 5 });
+  assert.deepEqual(await routeWithDecision({ settings: routingSettings, message: "search web for the chief minister", snapshot: snapshot(), decide }), { value: "web", provider: "jev" });
+});
+
+test("routing state caps the message and the page text, and says when there is no page text", () => {
+  const long = buildRoutingState({ message: "m".repeat(5000), snapshot: { title: "T", url: "https://x", text: "p".repeat(50000) } });
+  assert.ok(long.includes("m".repeat(3000)) && !long.includes("m".repeat(3001)));
+  assert.ok(long.includes("p".repeat(MAX_ROUTING_PAGE_CHARS)) && !long.includes("p".repeat(MAX_ROUTING_PAGE_CHARS + 1)));
+  assert.match(buildRoutingState({ message: "hi", snapshot: null }), /\(no page text is available\)/);
 });
 
 test("routing is skipped silently when it is off or no decision provider is ready", async () => {
@@ -243,8 +256,8 @@ test("a failing routing call does not stop the chat", async () => {
 
 test("source chips show routing, the page, and the web hosts used", () => {
   assert.deepEqual(
-    buildSourceChips({ routing: { value: "both", confidence: 0.824 }, snapshot: snapshot(), webUrls: ["https://a.com/x", "https://a.com/y", "https://b.org/z"] }),
-    ["Routing: both (82%)", "Page: On Whales", "Web: a.com", "Web: b.org"],
+    buildSourceChips({ routing: { value: "web", confidence: 0.824 }, snapshot: snapshot(), webUrls: ["https://a.com/x", "https://a.com/y", "https://b.org/z"] }),
+    ["Routing: web (82%)", "Page: On Whales", "Web: a.com", "Web: b.org"],
   );
   assert.deepEqual(buildSourceChips({ routing: { error: "x" }, snapshot: null }), ["Routing: unavailable"]);
   assert.deepEqual(buildSourceChips({ routing: null, snapshot: snapshot({ text: "" }) }), []);

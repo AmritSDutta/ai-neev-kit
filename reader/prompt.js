@@ -33,9 +33,8 @@ export function splitSections(text, { maxChars = SECTION_CHARS } = {}) {
 }
 
 const ROUTING_HINTS = {
-  page: "The decision model suggests the answer is on the open page. Prefer the page sections, and use web tools only if the page does not have it.",
-  web: "The decision model suggests the answer is on the web. Use the web tools if they are available, and say so if they are not.",
-  both: "The decision model suggests using both the page and the web. Check the page sections first, then use the web tools to add or confirm.",
+  page: "The decision model found the answer in the page text. Answer from the page sections. Use web tools only if the user asks for the web or the page turns out not to have it.",
+  web: "The decision model found that the page does not have the answer. Call a web search tool before you answer and cite its URLs. If no web tool is available, say that web search is off, and do not answer from memory.",
 };
 
 /** The page snapshot as numbered sections the model can cite. The page is untrusted data. */

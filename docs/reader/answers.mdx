@@ -14,7 +14,7 @@ flowchart TD
   A["You send a message"]
   B["Fresh snapshot of the page"]
   C{"Routing on and decision model ready?"}
-  D["Decision model picks page, web, or both"]
+  D["Decision model: is the answer in the page text?"]
   E["System prompt with numbered sections"]
   F["Model answers and may call web tools"]
   G["Reply, source chips, token badge"]
@@ -78,21 +78,22 @@ No page tools are ever included. The list is capped like any other tool list. Se
 
 ## Routing with a decision model
 
-When **Route with decision model** is on and a decision provider is ready, the reader asks one typed question before the chat model runs.
+When **Route with decision model** is on and a decision provider is ready, the reader asks one yes/no question before the chat model runs: is the answer in the page?
 
-- **State.** The page title and your message, with your message cut to 3,000 characters.
-- **Question.** A `choice` question: where is the best place to look for the answer, the page they are reading, the web, or both?
-- **Options.** `page`, `web`, and `both`.
+- **State.** Your message (cut to 3,000 characters), then the page title, URL, and page text (cut to 20,000 characters). The page text is marked as untrusted data. If no text could be read, the state says so.
+- **Question.** A `yes_no` question: does the page text contain the information needed to answer the user's message? The instructions say to answer no when the page lacks it, when the message needs current or outside facts the page does not give, or when you ask to search the web.
+- **Result.** Yes routes to `page`. No routes to `web`.
 
-The answer is added to the instructions as a routing hint.
+The result is added to the instructions as a routing hint.
 
 | Result | Hint to the model |
 | --- | --- |
-| `page` | The answer is on the open page. Prefer the page sections, and use web tools only if the page lacks it. |
-| `web` | The answer is on the web. Use the web tools if available, and say so if they are not. |
-| `both` | Check the page sections first, then use the web tools to add or confirm. |
+| `page` | The page has the answer. Answer from the page sections, and use web tools only if you ask for the web or the page turns out not to have it. |
+| `web` | The page does not have the answer. Call a web search tool before answering and cite its URLs. If web search is off, say so instead of answering from memory. |
 
-The hint steers the model but does not restrict it. If the decision call fails, the reader carries on without a hint and shows `Routing: unavailable`. If no decision provider is ready, the step is skipped. See [Decision models](/decision-models).
+The hint steers the model but does not restrict it. For `web` to lead to a search, web search must be on with a provider chosen. If the decision call fails, the reader carries on without a hint and shows `Routing: unavailable`. If no decision provider is ready, the step is skipped. See [Decision models](/decision-models).
+
+Routing is separate from `builtin_decide`. Routing runs once per message, before the chat model. `builtin_decide` is a tool the chat model may call itself, and it cannot look anything up.
 
 ## Source chips
 
@@ -100,7 +101,7 @@ A row of short labels appears above each answer. It tells you where the answer d
 
 | Chip | Meaning |
 | --- | --- |
-| `Routing: page (87%)` | The decision model's choice, with its confidence when it gave one |
+| `Routing: page (87%)` or `Routing: web` | The routing result, with a confidence when the provider gives one. Yes/no answers from Jev and OpenAI carry no confidence. |
 | `Routing: unavailable` | Routing was on, but the decision call failed |
 | `Page: <title>` | The snapshot was available, so the model could cite it |
 | `Web: example.com` | A web tool returned a result from this host. At most five hosts show. |

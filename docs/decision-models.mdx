@@ -73,7 +73,7 @@ Every provider returns the same shape.
 
 ## The builtin_decide tool
 
-`builtin_decide` is declared only when `decisionReady(settings)` is true and `decisionAsTool` is true.
+`builtin_decide` is declared only when `decisionReady(settings)` is true and `decisionAsTool` is true. Its description tells the chat model that it judges facts given in `state` and cannot look up facts or search the web, and that `choice` needs `options` and `score` needs `tiers`.
 
 - Input: `state` (at most 20,000 characters) and `question` (one of the shapes above).
 - It is read-only, so it runs without approval.
