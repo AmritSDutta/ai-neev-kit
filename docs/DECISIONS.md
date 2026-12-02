@@ -576,3 +576,17 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **No new permissions.** `activeTab` and `scripting`, as for reading the page.
 - **Not verified in Chrome.** Painting, scroll, the stylesheet color, clearing, and behavior on real pages. Tests use a fake DOM.
 - **Limits.** Top frame only. No iframes, closed shadow roots, or form fields. The model sees at most 40,000 characters.
+
+## Ontology engine, phase 1: the model only names topics (2026-12-02)
+
+- **Change.** New `shared/ontology/` (no UI, no storage, no `chrome.*`, not called by any app yet). It is phase 1 of `.kiro/specs/ontology-topics/`.
+- **The principle.** The model does one small job and code does the rest, because users will connect models of very different strength. The model is asked for 5 to 10 topics as `{"topics": [...]}`. Counting, scoring, keys, the glossary, relations, their types, their evidence, and every limit are computed by code, and the result is the same for the same page and the same reply. A weak model gives a thinner graph and never a broken one.
+- **Tolerant reply reader.** Any reasonable shape is accepted (see `docs/shared-library.mdx`). A plain sentence of chatter is not read as a topic.
+- **"Unusable" means no topic on the page.** The spec said "no readable topic". While testing, a short chatter reply such as "no idea" read as a topic and skipped the retry. The test is now whether any named topic occurs on the page. A reply of only invented topics is retried once, then built by code.
+- **Fallback.** The code finds frequent phrases itself, then short titles and headings (one to three words, whole, never cut to a fragment). The spec said "shortened to at most four words"; a trial on this repository's own docs showed that cutting headings gave fragments such as "leaves your device", so long headings are no longer used.
+- **Definitions and relations ignore headings.** A heading that is only the term uses the sentence after it as its glossary entry, and a title or heading line never creates a relation. Both came from the same trial.
+- **Relations.** Cue words are looked up between the two mentions only, as the spec says, and a cue right after a negation ("no part of", "does not use") is ignored. The trial showed "adds no part of the page" being read as `part-of`.
+- **Retries.** One retry, with the first exchange as history. An error from the provider or the network is thrown as it is and never turned into the fallback.
+- **What the trial showed and did not.** The trial ran the code-only path on four real pages (three docs pages and the demo article) with no model, because the sandbox has no key and no network. It is not the trial the spec asks for. The model path, and how a small model behaves, are still to be tried by the maintainer with real keys. The code-only path finds common words such as "page" and "model" as often as real topics, and the relations are mostly `related-to`. This is why the model path is primary.
+- **Known mistakes the rules make.** "The keepers are a small, quiet experiment" reads as `is-a` (an adjective is taken for a noun). Cue words are English only.
+- **Not done in this phase:** storage, any UI, any setting, the web search call for Study, model-written definitions.

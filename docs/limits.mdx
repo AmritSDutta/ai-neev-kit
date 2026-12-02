@@ -121,6 +121,27 @@ The review also uses the existing 8 model steps, the web budget, and the 30-seco
 | Conversation memory, in entries (two per exchange) | 30 | `MAX_HISTORY_ENTRIES` |
 | Saved notes. The 101st removes the oldest | 100 | `MAX_STORED_NOTES` |
 
+## Topics engine (`shared/ontology/`)
+
+The ontology engine is not called by any app yet. Its limits are fixed so that later phases can rely on them. See [Shared library](/shared-library).
+
+| Limit | Value | Constant |
+| --- | --- | --- |
+| Topics in a record, at least (fewer only when the page has fewer, then the record says `short`) | 5 | `ONTOLOGY_LIMITS.minTerms` |
+| Topics in a record, at most | 10 | `ONTOLOGY_LIMITS.maxTerms` |
+| Topics read from a model reply | 30 | `ONTOLOGY_LIMITS.maxCandidates` |
+| Relations in a record | 20 | `ONTOLOGY_LIMITS.maxRelations` |
+| Characters of page text sent to the model | 12,000 | `ONTOLOGY_LIMITS.maxInputChars` |
+| Characters of a glossary entry | 300 | `ONTOLOGY_LIMITS.maxDefinitionChars` |
+| Characters of a relation's evidence sentence | 300 | `ONTOLOGY_LIMITS.maxEvidenceChars` |
+| Times a topic must occur to be kept (unless it is in the title or a heading) | 2 | `KEEP_RULE.minCount` |
+| Model topics trusted by their rank alone (the first ones listed) | 5 | `KEEP_RULE.trustedRank` |
+| Times a phrase must occur to be a topic the code finds itself | 3 | `KEEP_RULE.minCodeCount` |
+| Topics Study works on at once | 10 | `STUDY_LIMITS.maxSelected` |
+| Questions Study keeps | 8 | `STUDY_LIMITS.maxQuestions` |
+| Search queries Study makes | 3 | `STUDY_LIMITS.maxQueries` |
+| Links kept per search | 5 | `STUDY_LIMITS.maxLinksPerQuery` |
+
 ## Display
 
 | Limit | Value | Constant |

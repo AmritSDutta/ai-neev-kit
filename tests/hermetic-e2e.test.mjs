@@ -641,7 +641,7 @@ test("E2E-6 app contract: permission profiles, source files, and imports that re
     }
     assert.ok(reachesShared, `${app} imports nothing from shared/`);
   }
-  for (const dir of ["shared/data", "shared/llm", "shared/web", "shared/decision", "shared/webmcp", "shared/ui", "shared/page", "shared/dictionary", "shared/math"]) {
+  for (const dir of ["shared/data", "shared/llm", "shared/web", "shared/decision", "shared/webmcp", "shared/ui", "shared/page", "shared/dictionary", "shared/math", "shared/ontology"]) {
     for (const file of jsFiles(dir)) {
       for (const { spec } of importsOf(file)) {
         const rel = resolve(dirname(file), spec).slice(ROOT.length + 1).replaceAll("\\", "/");

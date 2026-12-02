@@ -72,10 +72,11 @@ page snapshot ─► digest (title + headings + text cut to 12,000 chars) ─►
 
 | File | Exports |
 | --- | --- |
-| `analyze.js` | `analyzePage`, `OntologyError`, `RELATION_TYPES`, `ONTOLOGY_LIMITS` |
+| `common.js` | `OntologyError`, `RELATION_TYPES`, `ONTOLOGY_LIMITS`, `KEEP_RULE` (re-exported by `analyze.js`) |
+| `analyze.js` | `analyzePage`, `buildDigest`, `buildTopicsPrompt` |
 | `read.js` | `readTopics(reply)`, `readQuestions(reply)`: the one tolerant reader both use |
-| `text.js` | `normalizeForMatch`, `splitSentences`, `findOccurrences`, `slugKey` |
-| `build.js` | `buildRecord({ candidates, snapshot, ... })` (grounding, merging, scoring, selection with the top-up to 5, glossary sentences, relations and cue words), `codeCandidates(snapshot)` |
+| `text.js` | `normalizeForMatch`, `splitSentences`, `countOccurrences`, `variantsOf`, `slugKey`, `clipText` |
+| `build.js` | `buildRecord({ candidates, snapshot, mode, meta })` (grounding, merging, scoring, selection with the top-up to 5, glossary sentences, relations and cue words), `codeCandidates(snapshot)`, `countGrounded`, `CUE_TABLE` |
 | `model.js` | `validateRecord`, `urlKey`, `buildGraph` |
 | `study.js` | `buildStudyPrompt`, `parseStudy`, `studyQueries`, `normalizeLinks`, `STUDY_LIMITS` |
 
@@ -85,11 +86,11 @@ page snapshot ─► digest (title + headings + text cut to 12,000 chars) ─►
 
 **Selection and the 5 to 10 range.** Score is a fixed formula of model rank, count, and title or heading presence. Rule 1.6 keeps a topic if it occurs twice, is in the title or a heading, or is in the model's first five. At most 10 are kept. If fewer than 5 survive, grounded candidates from `codeCandidates` fill up to 5. A page that has fewer than 5 returns fewer, marked `short`. Nothing ungrounded is ever added.
 
-**Glossary.** One sentence from the page per topic. A sentence where the topic is the subject of a definition pattern ("X is", "X means", "X refers to", "X consists of") wins. Otherwise the first sentence that mentions it. Clipped at a word boundary. No model-written definitions in this version.
+**Glossary.** One sentence from the page per topic. A sentence where the topic is the subject of a definition pattern ("X is", "X means", "X refers to", "X consists of") wins. Otherwise the first sentence that says something about it; a heading that is only the term uses the sentence after it. Clipped at a word boundary. No model-written definitions in this version.
 
-**Relations.** Two kept topics are related when one sentence mentions both. The weight is the number of such sentences. The type comes from a fixed table of English cue words found in that sentence (the table lives in `build.js`, with one test per type), and anything else is `related-to`. The evidence is the sentence. The strongest 20 are kept. These rules are coarse by design: they never invent a relation, but they miss ones that span sentences and they type only English cues. That limit is documented, and phase 1 includes a real-page trial.
+**Relations.** Two kept topics are related when one sentence mentions both. The weight is the number of such sentences. The type comes from a fixed table of English cue words found between the two mentions, ignoring a cue right after a negation, with title and heading lines never creating a relation (the table lives in `build.js`, with one test per type), and anything else is `related-to`. The evidence is the sentence. The strongest 20 are kept. These rules are coarse by design: they never invent a relation, but they miss ones that span sentences and they type only English cues. That limit is documented, and phase 1 includes a real-page trial.
 
-**Fallback.** If the reply has no readable topic after one retry, `codeCandidates` supplies the candidates (title and heading phrases, then frequent one-to-three-word phrases, using a small fixed English stopword list) and the same steps run, with `source.mode` set to `code`. A provider or network error is never turned into a fallback, because that would hide a setup problem.
+**Fallback.** If no topic in the reply is on the page after one retry, `codeCandidates` supplies the candidates (frequent one-to-three-word phrases, then the title and headings when they are one to three words long) and the same steps run, with `source.mode` set to `code`. A provider or network error is never turned into a fallback, because that would hide a setup problem.
 
 **Errors** are `OntologyError` with fixed messages. They never include the reply or any key. Network and provider errors pass through the shared chat error path, which already redacts secrets.
 
