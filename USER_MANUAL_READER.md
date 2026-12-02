@@ -98,6 +98,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | Part | What it is |
 | --- | --- |
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
+| **🖍 Clear highlights** | Top right. Appears only while the Reader has highlighted passages on this page. Click it to remove them. See [Finding passages on the page](#finding-passages-on-the-page). |
 | **⏸ Pause** | Top right. Stops the Reader seeing this tab until you press **▶**. See [Pausing a tab](#13-pausing-a-tab). |
 | **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
 | **📝 N** | Top right. How many notes you have saved. Click it to see them on the settings page. |
@@ -136,6 +137,20 @@ Good questions:
 - "Define the term used in the second section."
 - "Is this claim supported anywhere on the page?"
 - "Search the web for the latest figures on this." (needs web search)
+- "Where does it talk about session disconnects?" (highlights the passages on the page)
+- "Where in the page does it mention Company A?" (highlights the passages on the page)
+
+### Finding passages on the page
+
+Ask **where** the page talks about something, and the Reader **highlights the matching passages on the page** in yellow, scrolls to the first one, and tells you what it marked. This is the Reader's main way to show you where something is.
+
+- **It matches by meaning, not by words.** "Where does it talk about session disconnects?" can highlight "the connection was dropped after ten idle minutes" and "you will be signed out automatically", even though neither contains the words you typed. The model reads the page and picks every passage that is about what you asked, then the Reader marks each one.
+- **Exact wording is just the simplest case.** If the page uses your exact words, those passages are highlighted too, so a word-for-word search is covered by this feature. You do not need it for that: Chrome's own find (**Ctrl+F**) is the quicker choice when you only want an exact word.
+- **Several places at once.** All the passages the model picks are highlighted together. One passage that appears many times is highlighted in up to 5 places.
+- **If a passage cannot be marked,** the answer says so. The model has to copy each passage word for word to mark it. If it paraphrases, that passage is not highlighted.
+- **Nothing on the page is changed.** The highlight is painted over the text. The page's content and layout stay the same.
+- **Clearing.** A new question that finds passages replaces the old highlights. Click **🖍** at the top of the panel to remove them. They also go when you pause the tab, switch to another tab, or the page loads again.
+- **What it can miss.** The model decides what counts as a match, so it can miss a passage or include a loosely related one. It only sees about the first 40,000 characters of the page, and cannot mark text in frames embedded in the page, in form fields, or in images.
 
 ---
 
@@ -347,7 +362,7 @@ It skips:
 
 - Menus, footers, and sidebars.
 - Hidden content.
-- Images, charts, video, and text drawn as pictures. **It reads text only.**
+- Images, charts, video, and text drawn as pictures. **It reads text only.** This also applies to highlighting: it can only mark text.
 
 Caveats:
 
@@ -367,6 +382,7 @@ For each question you ask:
 | Assistant steps (model calls) | 8. After that the answer ends with `[Stopped after 8 tool steps.]` |
 | Web searches or downloads | 10, and about 60,000 characters of results |
 | Page text sent | About 40,000 characters |
+| Highlighting | Up to 10 passages per answer, 5 places per passage, 50 highlights in all, and 3 highlight requests per question |
 | Time to answer an approval | 60 seconds |
 | Conversation memory | Last 15 exchanges on this tab |
 | Saved notes | 100 |
@@ -412,6 +428,7 @@ For each question you ask:
 | **Test connection** fails with `401` | The key is wrong or for a different service. For Jev, use a key from console.typesafe.ai. |
 | Calls to a custom service fail | You declined Chrome's permission prompt. Click **Save** again and accept it. |
 | The answer ignores your selection | Tick **Include my selection**, select the text first, then ask. |
+| A passage was not highlighted, or the answer says it was not found | The Reader marks only text it can match word for word. Ask again, or ask for the passage by what it says. Text in frames, form fields, images, or beyond the first 40,000 characters cannot be marked. |
 | The answer says something is not on the page, but it is | The page may be longer than the 40,000-character limit. Select the passage and ask about it. |
 | No web search happens | Check that **Enable web search tools** is on, a provider is chosen, and (except for Tavily) its key is set. With routing on, look for `Routing: web`. |
 | No `Routing:` chip appears | Tick **Route with decision model** and set up a decision provider in Settings. |
