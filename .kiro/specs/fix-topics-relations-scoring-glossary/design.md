@@ -14,7 +14,7 @@
 {"topics": ["session", "cookie"], "relations": [{"from": "session", "to": "cookie", "type": "uses"}]}
 ```
 
-The prompt adds: relate topics the way they are related in general, not only where the page says so; use only these types (`is-a`, `part-of`, `causes`, `uses`, `related-to`); use the topic names exactly as listed; at most 45 relations; skip navigation, menus, tables of contents and other page furniture (requirement 2.9, a nudge only).
+The prompt adds: relate topics the way they are related in general, not only where the page says so; use only these types, listed from `RELATION_TYPES` (`RELATION_TYPES.join(", ")`), so no type name is typed into the prompt by hand; use the topic names exactly as listed; at most 45 relations; skip navigation, menus, tables of contents and other page furniture (requirement 2.9, a nudge only).
 
 **Reading (`read.js`).** A new `readRelations(text)` next to `readTopics`. Tolerant like the rest: it accepts a `relations` list of objects with `from`/`to`/`type` (also `source`/`target`, `a`/`b`, `relation`), returns plain strings, never throws, and returns `[]` for anything else.
 
@@ -48,23 +48,35 @@ Judgment call: a saved v2 graph loses its nearness edges when opened. The altern
 
 Tests that change on purpose: `ontology-build` (levels, section, nearness), `ontology-links` (deleted), `ontology-model-study` (v3, tamper cases for `origin`), `ontology-store` (v1 and v2 still open), `ontology-analyze` (relations in the reply, none in the reply), `ontology-study` (details, no Links control), `docs-drift` and `docs/limits.mdx` if a limit changes.
 
-## 2. Scoring questions with the decision model
+## 2. Scoring questions with the decision model: one request
 
-New `shared/ontology/score.js` (pure, no `chrome.*`):
+The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one request. Today `shared/decision` wraps that as one question per call (`decide({ settings, state, question })`, with the fixed question id `decision`). That wrapper is why a naive Study change would make 8 calls. The fix is a batch form, not a different design.
 
-- `SCORE_TIERS = ["poor", "fair", "good", "excellent"]`.
-- `buildScoreState(record, keys, question)`: one string of graph data only: the selected topics with definitions, the relations among them (`A uses B (general)`), and `Question: …`. Cut to `MAX_JEV_STATE_CHARS`. No page text and no source URL.
-- `scoreQuestion({ settings, state, decide })` calls `decide({ settings, state, question: { type: "score", instructions, tiers: SCORE_TIERS } })` and returns `{ value, tier }` where `value` is the 1-based number the decision component returns (`normalizeLlmAnswer`). `instructions`: "Rate how relevant and clear this question is for studying these topics."
+**`shared/decision`: a batch form.**
 
-`reader/ontology/study.js` `runStudy` gains `decision = defaultDecision` (`{ isReady: decisionReady, decide }`, replaceable in tests) and an `onScores` callback. Flow:
+- `index.js`: `decideMany({ settings, state, questions })` where `questions` is an array of the existing question shapes (`validateQuestion` each, at most 24, `validateState` once). It returns an array in the same order: `{ ok: true, value, confidence?, legend? }` or `{ ok: false, error }` per question, plus `{ provider, model, latencyMs }`. `decide` stays as it is and behaves the same (it may call `decideMany` with one question later; not part of this fix).
+- `jev.js` and `gemini.js`: `decideManyWith…` sends `questions: { q0: …, q1: … }` (ids chosen by us, never sent to the model as meaning) and reads `answers.q0 …`, reusing the existing `mapQuestion` and `parseAnswer`. A missing or malformed answer for one id is that question's `{ ok: false }`. A failed request throws once for all.
+- `openai.js`: `decideManyWithOpenAI` sends `questions: [toDecisionQuestion(q0), …]` to `/decisions` and reads `answers[i]` in order. A `refusal` answer is that question's `{ ok: false }`. If the host answers 404 or 405 there is no `/decisions` route, and the batch THROWS "This host has no Decisions endpoint, so questions cannot be scored." There is no chat-completions fallback for a batch, because it would be one call per question.
+- Score values keep the existing convention: the API's score is counted from 0, the app's `value` is `score + 1` (1 to 4 for four tiers).
 
-1. The questions task finishes as today, and the result is shown at once.
-2. If `decision.isReady(settings)`, each question is scored with `Promise.allSettled`, at most 8 calls, with the same `signal`. As each finishes it is reported to the view, so the page does not wait for the slowest.
-3. The final result has `scores: { off: true } | { items: (null | {value, tier})[], failed: number, error?: string }`. All failed gives `error` (first message). Some failed gives `failed` count.
+**`shared/ontology/score.js`** (pure, no `chrome.*`):
 
-`view.js` `renderStudy`: each question shows a small badge `good (3/4)` with `textContent`. All failed: one muted line "Scoring failed: <error>. The questions are shown unscored." Some failed: "N questions could not be scored." Not configured: nothing. Cancel resets the section as before and ignores late scores.
+- `SCORE_TIERS`: four descriptive tiers, lowest first, for example `["Off topic, unclear, or not answerable from these topics", "Related to the topics but vague or too broad", "Relevant and clear, a useful question for studying these topics", "Highly relevant, specific, and clear; it would deepen understanding of these topics"]`. `tierName(value)` maps a value to a short name (`poor`, `fair`, `good`, `excellent`) for display.
+- `buildScoreState(record, keys, now)`: one string of graph data only (the selected topics with definitions, the relations among them, `A uses B (general)` for general ones), ending with the filled `DATE_LINE`. Cut to `MAX_JEV_STATE_CHARS`. No page text, no source URL.
+- `buildScoreQuestions(items)`: for each question, `{ type: "score", instructions: "Rate how relevant and clear this question is for studying the topics in the state: <question>", tiers: SCORE_TIERS }`.
+- `rankQuestions(items, results)`: returns the items with `score` (`{ value, tier }` or `null`) and ordered by `value` descending, ties by original index, unscored last in original order.
 
-Privacy: `reader/ontology.html` Study notice and `docs/security.mdx` say that, with a decision model set, the topics, definitions, relations and each question go to the decision provider; the page does not.
+**`reader/ontology/study.js` `runStudy`** gains `decision = defaultDecision` (`{ isReady: decisionReady, decideMany }`, replaceable in tests). Flow:
+
+1. The questions task finishes as today and the result is shown at once, in model order.
+2. If `decision.isReady(settings)` and there is at least one question, ONE `decideMany` request scores them with the same `signal`. When it returns, the view reorders and shows the scores. The page does not wait for scoring to show questions.
+3. The final result has `scores: { off: true } | { items: ({value, tier} | null)[], unscored: number } | { error }`.
+
+**`view.js` `renderStudy`:** each question shows a small badge `good (3/4)` with `textContent`. Error: one muted line "Scoring failed: <error>. The questions are shown unscored." Some unscored: "N questions could not be scored." Not configured: nothing. Cancel resets the section as before and ignores a late result.
+
+**Prompts and the date line (2.12).** `analyze.js` and `shared/ontology/study.js` system instructions end with `DATE_LINE`. `sendChat` already runs `fillDate` over the system instruction. The scoring state ends with `fillDate(DATE_LINE)`.
+
+**Privacy.** The Study notice in `reader/ontology.html` and `docs/security.mdx` say that, with a decision model set, the topics, definitions, relations and the suggested questions go to the decision provider in one request. The page does not.
 
 ## 3. Glossary
 
@@ -79,5 +91,6 @@ Only prompt text (2.9). The glossary is built from kept topics, so the best plac
 - The model may invent relations. They are only labelled and drawn lighter, and the evidence-less ones say so. Code checks ends and types, not truth.
 - A model may ignore the "no page furniture" nudge.
 - A model may return the relations in an unexpected shape. `readRelations` is tolerant, and a miss gives a graph with no edges, not an error.
-- Scoring makes up to 8 extra decision calls per Study click. The decision provider may cost money or rate-limit. Failures are shown, not hidden.
+- Scoring is one extra decision request per Study click, with up to 8 questions in it. A provider may cost money for the tokens of the questions. A failure is shown, not hidden. The Score response carries a probability per level; the app uses only the position (`score`), not the probabilities.
+- Gemini's `score` request and response shapes follow the owner's example (`criteria`, `legend`, `probabilities`) and the OpenAI shapes follow its reference (`levels`, `probabilities` array). Neither could be run here.
 - The real model, the real decision providers, and the extension in Chrome cannot be run here.

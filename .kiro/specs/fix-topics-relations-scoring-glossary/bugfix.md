@@ -11,7 +11,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 **Chosen direction (user decisions).**
 
 - Relations come from the model, as a general-knowledge judgment. A relation the page does not support is allowed and is labelled **general**. A relation that one page sentence also supports keeps that sentence as evidence and is labelled **page**. The four nearness levels and the **Links** control go away.
-- The decision model (when configured) scores each suggested question. Questions are never removed: each is shown with its score. If no decision model is configured the step is skipped. If it fails, the step is skipped and the failure is shown.
+- The decision model (when configured) scores the suggested questions in **one request**: one `score` question per suggested question, all in the same call (the TypeSafe, Gemini and OpenAI decision APIs all accept several questions per request). Questions are never removed: each is shown with its score, best first. If no decision model is configured the step is skipped. If it fails, the step is skipped and the failure is shown.
 - The scoring call gets the graph data the engine produced (topics, definitions, relations). It never gets the article.
 - The glossary fix is a nudge in the topics prompt, not a filter. No phrase list, no new code path. The result is not guaranteed.
 - One spec, one PR. The five relation types stay as they are.
@@ -21,7 +21,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 - The model returns topics and relations in one call, replacing the earlier rule that the model only names topics. Code still checks everything it returns.
 - When the model gives no usable reply and the engine falls back to code-found topics (`source.mode` is `code`), relations come only from sentences that mention both topics, all labelled **page**. There is no model to ask.
 - Saved records: version 1 relations read as **page**. Version 2 relations at level 2, 3 or 4 are nearness only and are not shown. This is a judgment call, flagged in the PR.
-- Score tiers are four: `poor`, `fair`, `good`, `excellent`, asked as one `score` question about relevance and clarity.
+- Score tiers are four: `poor`, `fair`, `good`, `excellent`, each question rated for relevance and clarity. The tiers are descriptions of situations, not bare labels, because the model judges each level only by its description.
 
 ## Bug Analysis
 
@@ -39,7 +39,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 
 ### Expected Behavior (Correct)
 
-2.1 WHEN the topics call runs THEN the system SHALL ask the model for the topics and for up to 45 relations among them, each as `{ from, to, type }` using the five existing types, and SHALL ask for relations that hold in general knowledge, not only on this page.
+2.1 WHEN the topics call runs THEN the system SHALL ask the model for the topics and for up to 45 relations among them, each as `{ from, to, type }` using the five existing types, listed in the prompt from the `RELATION_TYPES` constant and not typed into the prompt text, so a future configurable list changes the prompt with it, and SHALL ask for relations that hold in general knowledge, not only on this page.
 
 2.2 WHEN the model returns relations THEN the system SHALL keep only those whose two ends are topics that were kept, drop self relations, give an unknown type `related-to`, keep one relation per pair of topics, and keep at most `ONTOLOGY_LIMITS.maxRelations`. Nothing the model returns SHALL be shown without these checks.
 
@@ -51,11 +51,13 @@ Three defects in the Topics page, from the user's review of PR #56.
 
 2.6 WHEN the record is built THEN the system SHALL write version 3, where each relation has `origin` (`page` or `general`) in place of `level`, `evidence` is empty only for `general`, and `validateRecord` SHALL accept versions 1, 2 and 3. A version 1 relation reads as `page`. A version 2 relation at level 1 reads as `page`, and one at level 2, 3 or 4 is left out when the graph is built from the record.
 
-2.7 WHEN Study is run and a decision model is configured (`decisionReady(settings)`) THEN the system SHALL, after the questions are parsed, ask the decision model one `score` question per suggested question (at most `STUDY_LIMITS.maxQuestions`), and SHALL show each question with its score as a tier name and number. The state sent SHALL contain only graph data: the selected topics, their definitions, the relations among them, and the question text. It SHALL NOT contain the page text.
+2.7 WHEN Study is run and a decision model is configured (`decisionReady(settings)`) THEN the system SHALL, after the questions are parsed, score all of them in ONE decision request that carries one `score` question per suggested question (at most `STUDY_LIMITS.maxQuestions`), and SHALL show the questions ordered by score, best first, each with its tier name and number. Ties and unscored questions keep their original order, with unscored ones last. The state sent SHALL contain only graph data: the selected topics, their definitions, and the relations among them. Each question text goes in its own score question, not in the state. The page text SHALL NOT be sent.
 
-2.8 WHEN no decision model is configured THEN the system SHALL skip scoring, show the questions as before, and add no message. WHEN the scoring call fails for all questions THEN the system SHALL keep every question, show them unscored, and show one line saying that scoring failed with the error text (set with `textContent`, no secrets). WHEN it fails for some questions THEN the system SHALL show the others scored and say how many were not scored. Scoring SHALL NOT remove, reorder, or delay showing questions that were parsed, and Cancel SHALL stop it.
+2.8 WHEN no decision model is configured THEN the system SHALL skip scoring, show the questions as before, and add no message. WHEN the scoring request fails THEN the system SHALL keep every question in its original order, show them unscored, and show one line saying that scoring failed with the error text (set with `textContent`, no secrets). WHEN the request succeeds but some questions come back refused or missing THEN the system SHALL show the others scored and say how many were not scored. The system SHALL NOT make one request per question under any circumstance, including the OpenAI-compatible host that has no `/decisions` route: there the scoring SHALL fail with a clear message instead of falling back to many chat calls. Scoring SHALL NOT remove questions or delay showing them, and Cancel SHALL stop it.
 
 2.9 WHEN the topics prompt is written THEN it SHALL tell the model to skip navigation, menus, tables of contents, and other page furniture, and to name only subjects the page is about. This is a prompt nudge only. No phrase list or extra filter SHALL be added for it.
+
+2.12 WHEN any Topics prompt is written (the topics call, the Study questions call, and the scoring request) THEN it SHALL carry the month and year line like the other prompts: `DATE_LINE` ("as of {current_month}, {current_year}") at the end of the system instruction, filled by `fillDate`. The scoring request has no system instruction, so its state SHALL end with the filled line.
 
 2.10 WHEN the work ships THEN the docs SHALL record, with a short note on reasoning, that the five relation types are a fixed set for now and that, as the system is used and the need arises, they may be made a configurable list so the code stays generic. The docs touched are `docs/shared-library.mdx`, `docs/reader/topics.mdx`, `docs/reader/try-it.mdx`, `docs/limits.mdx` (if a limit changes), `USER_MANUAL_READER.md`, `docs/DECISIONS.md`, and the earlier `ontology-topics` and `topics-links-and-study-layout` specs where they now say otherwise. Tests SHALL be updated for the new behavior. No new dependency, no new permission, plain JS, `textContent` only, theme CSS variables only.
 
