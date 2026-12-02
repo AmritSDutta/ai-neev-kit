@@ -12,6 +12,7 @@ import { createGraphView, VIEW } from "./ontology/graph.js";
 import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, renderStudy, renderStudyBusy } from "./ontology/view.js";
 import { runStudy } from "./ontology/study.js";
 import { studyButtonState } from "./ontology/button-state.js";
+import { createSideTabs } from "./ontology/side-tabs.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,6 +41,14 @@ async function main() {
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
   const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null };
+  // the side column: Top terms, Details, and Glossary as tabs; Details first
+  const sideTabs = createSideTabs({
+    list: $("side-tabs"),
+    tabs: [["terms", "tab-terms", "panel-terms"], ["details", "tab-details", "panel-details"], ["glossary", "tab-glossary", "panel-glossary"]]
+      .map(([id, tab, panel]) => ({ id, tab: $(tab), panel: $(panel) })),
+    initial: "details",
+  });
+  let previousKeys = [];
   const selection = createSelection({ onChange: onSelectionChange });
   const chosen = () => new Set(selection.keys);
 
@@ -142,6 +151,9 @@ async function main() {
     state.graphView?.sync(keys);
     // the details show the topic selected last; when it is unselected they fall back to the one before it
     state.focusKey = keys.length ? keys[keys.length - 1] : null;
+    // one topic was just selected (not unselected, not Select all): show its details
+    if (keys.length === previousKeys.length + 1 && !previousKeys.includes(keys[keys.length - 1])) sideTabs.show("details");
+    previousKeys = [...keys];
     drawSide();
   }
 
@@ -184,6 +196,8 @@ async function main() {
     $("glossary-search").value = "";
     selection.clear(); // a new graph keeps no selection
     state.focusKey = null;
+    previousKeys = [];
+    sideTabs.show("details"); // a graph opens on its details
     $("empty").hidden = true;
     $("workspace").hidden = false;
     $("study-section").hidden = false;
