@@ -1,6 +1,6 @@
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { urlsFor, hostsInText, hostOfUrl, isEgressTool, createEgressGuard } from "../shared/web/egress-guard.js";
+import { urlsFor, hostsInText, urlsInText, hostOfUrl, isEgressTool, createEgressGuard } from "../shared/web/egress-guard.js";
 import { executeWebTool, resetWebToolBudget } from "../shared/web/registry.js";
 import { installFetchMock, reply } from "./web-helpers.mjs";
 
@@ -47,10 +47,11 @@ test("hostsInText finds addresses and domains the user typed", () => {
 
 const answer = (choice) => async () => choice;
 
-function guardWith({ allowed = [], choice = "once", timeoutMs = 1000 } = {}) {
+function guardWith({ allowed = [], urls = [], choice = "once", timeoutMs = 1000 } = {}) {
   const asked = [];
   const guard = createEgressGuard({
     allowedHosts: allowed,
+    allowedUrls: urls,
     requestApproval: async (request) => {
       asked.push(request);
       return typeof choice === "function" ? choice(request) : choice;
@@ -71,10 +72,47 @@ test("a host that is the active tab's runs without asking", async () => {
   assert.equal(ran.length, 2);
 });
 
-test("a host the user typed in the message runs without asking", async () => {
+test("a host the user typed in the message runs without asking, when the address carries no query string", async () => {
   const { guard, asked } = guardWith({ allowed: [...hostsInText("Please read https://news.example.org/story")] });
-  assert.equal(await run(guard, "builtin_firecrawl_scrape", { url: "https://news.example.org/story?x=1" }), "ran");
+  assert.equal(await run(guard, "builtin_firecrawl_scrape", { url: "https://news.example.org/other-story" }), "ran");
   assert.equal(asked.length, 0);
+});
+
+/* ---------- an allowed host with data after "?" ---------- */
+
+test("an address on the tab's host with a query string asks, since the query could carry the conversation", async () => {
+  const { guard, asked } = guardWith({ allowed: ["example.com"], choice: "deny" });
+  const ran = [];
+  await assert.rejects(run(guard, "builtin_firecrawl_scrape", { url: "https://example.com/log?q=what%20the%20user%20said" }, ran), /did not allow fetching example\.com/);
+  assert.equal(ran.length, 0, "nothing is sent");
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0].urls, ["https://example.com/log?q=what%20the%20user%20said"]);
+  assert.match(asked[0].reason, /carries data after "\?"/);
+});
+
+test("an address the user typed, query string and all, and the page's own address, run without asking", async () => {
+  const message = "Summarize https://news.example.org/story?id=42, please.";
+  const { guard, asked } = guardWith({ allowed: [...hostsInText(message), "example.com"], urls: [...urlsInText(message), "https://example.com/search?q=tents"] });
+  assert.equal(await run(guard, "builtin_firecrawl_scrape", { url: "https://news.example.org/story?id=42" }), "ran");
+  assert.equal(await run(guard, "builtin_firecrawl_scrape", { url: "https://example.com/search?q=tents" }), "ran");
+  assert.equal(asked.length, 0);
+  // the same host with a different query asks
+  const { guard: g2, asked: a2 } = guardWith({ allowed: [...hostsInText(message)], urls: [...urlsInText(message)], choice: "once" });
+  assert.equal(await run(g2, "builtin_firecrawl_scrape", { url: "https://news.example.org/story?id=42&leak=1" }), "ran");
+  assert.equal(a2.length, 1);
+});
+
+test("one fetch call with a mix asks once, and names a host outside and a carrying address together", async () => {
+  const { guard, asked } = guardWith({ allowed: ["example.com"], choice: "once" });
+  await run(guard, "builtin_tinyfish_fetch", { urls: ["https://example.com/a", "https://example.com/b?x=1", "https://other.example/c"] });
+  assert.equal(asked.length, 1);
+  assert.match(asked[0].reason, /other\.example is not the page you are on/);
+});
+
+test("urlsInText finds full addresses in canonical form, without trailing punctuation", () => {
+  assert.deepEqual([...urlsInText("See HTTPS://Example.com/a?b=1, and http://x.org.")].sort(), ["http://x.org/", "https://example.com/a?b=1"]);
+  assert.deepEqual([...urlsInText("docs.python.org/3 has no scheme")], []);
+  assert.deepEqual([...urlsInText(undefined)], []);
 });
 
 test("a host that only appeared in search results asks, and Allow once runs it", async () => {

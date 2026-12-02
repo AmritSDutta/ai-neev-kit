@@ -47,7 +47,7 @@ Every search query is sent with the current month and year in front of it, so re
 
 ## Approval for fetch and scrape
 
-Search tools run without a prompt. `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first, in both apps, unless every URL's host is the active tab's host or a host you typed in your current message. Hosts that came back in search results never count. The bar offers Allow once and Deny only. No answer in 60 seconds is Deny. A denied call throws `The user did not allow fetching <host>.` before any request is made, and it does not use the per-turn budget. The code is in `shared/web/egress-guard.js`.
+Search tools run without a prompt. `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first, in both apps, unless every URL's host is the active tab's host or a host you typed in your current message. An address on such a host that carries data after `?` (a query string) asks too, unless it is exactly the page's own address or one you typed, because a query string is where text from the conversation would be put. Hosts that came back in search results never count. The bar offers Allow once and Deny only. No answer in 60 seconds is Deny. A denied call throws `The user did not allow fetching <host>.` before any request is made, and it does not use the per-turn budget. The code is in `shared/web/egress-guard.js`.
 
 ## Routing and errors
 
