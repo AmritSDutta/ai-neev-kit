@@ -47,7 +47,7 @@ ai-neev-kit is a public Chrome extension kit with one shared AI library and two 
 
 ## Project status
 
-The shared library, both extensions, the demo site, and the test suite are written. `npm run build`, `npm run check`, and `npm run package` succeed, and the tests pass with no network access. The remaining work needs a person in Chrome: loading both extensions unpacked, checking the console, walking the agent approval flow and the reader flow, and recording the demo video. [Acceptance status](/acceptance) lists every criterion and how far it was verified.
+The shared library, both extensions, the demo site, and the test suite are written. `npm run build`, `npm run check`, and `npm run package` succeed, and the tests pass with no network access. CI runs the build, the checks, and the tests on every pull request. The browser behavior (loading both extensions, the console, the agent approval flow, and the reader flow) is checked by hand in Chrome, with the steps on the try-it pages. [Acceptance status](/acceptance) lists every criterion and how it is checked.
 
 ## License
 

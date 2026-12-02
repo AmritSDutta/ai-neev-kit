@@ -174,7 +174,6 @@ The full folder layout is maintained in one place, [`docs/architecture.mdx`](doc
 
 ## Known limits
 
-- The extensions have not been tested in a real Chrome by the author of this change set. The code was exercised with Node tests and fake pages only. Load them and run the steps above before relying on them.
 - Provider request formats follow `docs/PLAN.md`. The Firecrawl and TinyFish response fields and the model IDs could not be checked against live documentation. If a provider has changed its API, record the change in `docs/DECISIONS.md`.
 - The WebMCP API is young, and how a page tool is invoked is an assumption described in `docs/DECISIONS.md`.
 - The reader and agent manifests each add an `action` key that `docs/PLAN.md` does not list, and the reader adds `https://api.typesafe.ai/*` and optional host permissions for custom endpoints. See `docs/DECISIONS.md`.
