@@ -30,6 +30,27 @@ They are generated from the artwork in `assets/icons/source/` (`reader.png`, `ag
 | `npm start` | Starts `server.js`, the playground server. |
 | `npm run dev` | Same as `npm start`. |
 
+## Try the ontology engine on a real page
+
+`scripts/try-ontology.mjs` is a developer tool for judging the Topics engine (`shared/ontology/`) before the reader has a Topics page. It is not part of either extension and is not run by `npm test`. It needs Node.js and, for a model run, a key, but not `npm install`.
+
+```
+GEMINI_API_KEY=... node scripts/try-ontology.mjs https://example.com/some-article
+OPENAI_API_KEY=... node scripts/try-ontology.mjs ./saved-page.html --provider openai --model gpt-4o-mini
+CUSTOM_API_KEY=... node scripts/try-ontology.mjs ./page.txt --provider custom --base-url http://localhost:11434/v1 --model llama3.2
+node scripts/try-ontology.mjs ./page.html --code-only
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--provider gemini\|openai\|custom` | The model service. Without it, the first of `GEMINI_API_KEY`, `OPENAI_API_KEY`, `CUSTOM_API_KEY` that is set is used. |
+| `--model NAME`, `--base-url URL` | The model, and for `custom` (or `openai`) the service address. A base address must use `https`, or `http` on `localhost`. |
+| `--show-reply` | Prints the model's raw reply to the error stream, so you can see how a model formats its answer. |
+| `--json` | Prints only the record as JSON. |
+| `--code-only` | Skips the model and key. The code finds the topics itself, which is the fallback the engine uses when a reply is unusable. |
+
+Keys come only from the environment. They are never printed or written to a file. The page is fetched, or read from a file, and turned into text with a simple HTML reader, so the text can differ a little from what the extension reads in the browser. For the closest comparison, save the text you want judged to a `.txt` file (the first line is its title) and pass that. The output lists the topics with their counts and a glossary sentence, then the relations with their evidence sentence, then the mode, the model, the time, and how many characters were sent.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request to `main`, on every push to `main`, and by hand. One job on Ubuntu with Node.js 22 runs these commands in order, and the first failure fails the job:
