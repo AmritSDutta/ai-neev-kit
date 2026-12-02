@@ -346,11 +346,11 @@ test("the reader store has its own vault id and defaults", async () => {
 });
 
 test("custom endpoints are the only hosts that need extra permission", () => {
-  assert.deepEqual(hostPatternsFor({ openaiBaseUrl: "https://api.openai.com/v1", customBaseUrl: "" }), []);
-  assert.deepEqual(hostPatternsFor({ openaiBaseUrl: "https://api.openai.com/v1", customBaseUrl: "https://llm.example.com:8443/v1" }), ["https://llm.example.com/*"]);
-  assert.deepEqual(hostPatternsFor({ openaiBaseUrl: "http://localhost:11434/v1", customBaseUrl: "http://127.0.0.1:1234/v1" }), ["http://localhost/*", "http://127.0.0.1/*"]);
+  assert.deepEqual(hostPatternsFor({ customBaseUrl: "" }), []);
+  assert.deepEqual(hostPatternsFor({ customBaseUrl: "https://llm.example.com:8443/v1" }), ["https://llm.example.com/*"]);
+  assert.deepEqual(hostPatternsFor({ customBaseUrl: "http://127.0.0.1:1234/v1" }), ["http://127.0.0.1/*"]);
   assert.deepEqual(hostPatternsFor({ openaiBaseUrl: "https://azure.example.net/openai", customBaseUrl: "https://azure.example.net/other" }), ["https://azure.example.net/*"]);
-  assert.deepEqual(hostPatternsFor({ openaiBaseUrl: "nope", customBaseUrl: "ftp://x" }), []);
+  assert.deepEqual(hostPatternsFor({ customBaseUrl: "ftp://x" }), []);
   assert.deepEqual(hostPatternsFor(undefined), []);
 });
 

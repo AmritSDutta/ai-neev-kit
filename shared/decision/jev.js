@@ -66,3 +66,30 @@ export async function decideWithJev({ settings, state, question }) {
   });
   return { model, ...parseAnswer(question, data?.answers?.decision) };
 }
+
+/**
+ * Several questions about one state in ONE request (`questions: { q0, q1, ... }`). Resolves to `{ model, results }`, one result
+ * per question in order: `{ ok: true, value, ... }`, or `{ ok: false, error }` when that answer is missing or unreadable.
+ * A failed request throws.
+ */
+export async function decideManyJev({ settings, state, questions }) {
+  validateState(state, MAX_JEV_STATE_CHARS);
+  const key = String(settings.jevApiKey ?? "").trim();
+  const model = "jev-latest";
+  const data = await requestJson({
+    provider: LABEL,
+    url: JEV_URL,
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}` },
+    body: { model, state, questions: Object.fromEntries(questions.map((q, i) => [`q${i}`, mapQuestion(q)])) },
+    secrets: [key],
+  });
+  const results = questions.map((q, i) => {
+    try {
+      return { ok: true, ...parseAnswer(q, data?.answers?.[`q${i}`]) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  return { model, results };
+}

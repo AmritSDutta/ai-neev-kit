@@ -49,7 +49,7 @@ test("defaults on empty storage", async () => {
   assert.equal(s.decisionProvider, "none");
   assert.equal(s.decisionAsTool, false);
   assert.equal(s.maxWebResults, 5);
-  assert.equal(s.openaiBaseUrl, "https://api.openai.com/v1");
+  assert.equal("openaiBaseUrl" in s, false, "OpenAI has a fixed address and no setting for it");
   assert.equal(s.jevDecisionModel, "jev-latest");
 });
 
