@@ -221,7 +221,6 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     const openai = panel("OpenAI");
     openai.append(
       field("Model", textInput("openaiModel")),
-      field("Base URL", textInput("openaiBaseUrl", { type: "url" }), "Must use https."),
       secretField("openaiApiKey", "API key"),
     );
     const custom = panel("OpenAI-compatible");
@@ -280,7 +279,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     const openai = panel("OpenAI");
     openai.append(field("Model", textInput("decisionOpenaiModel")));
     const openaiStatus = el(doc, "span", "badge");
-    openai.append(openaiStatus, el(doc, "span", "muted", "Uses the OpenAI key and base URL from the language model section."));
+    openai.append(openaiStatus, el(doc, "span", "muted", "Uses the OpenAI key from the language model section. Decisions always go to api.openai.com."));
     Object.assign(decPanels, { jev, gemini, openai });
     decPanels.geminiStatus = geminiStatus;
     decPanels.openaiStatus = openaiStatus;
@@ -431,14 +430,14 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   /** The values a section's connection test depends on. A change to any of them voids an earlier pass. */
   function testInputs(tab, f) {
     if (tab === 0) {
-      const set = { gemini: ["geminiModel", "geminiApiKey"], openai: ["openaiModel", "openaiBaseUrl", "openaiApiKey"], custom: ["customModel", "customBaseUrl", "customApiKey"] };
+      const set = { gemini: ["geminiModel", "geminiApiKey"], openai: ["openaiModel", "openaiApiKey"], custom: ["customModel", "customBaseUrl", "customApiKey"] };
       return ["llmProvider", ...(set[f.llmProvider] ?? [])].map((k) => f[k]);
     }
     if (tab === 1) {
       const active = activeWebIntegration({ ...f, webSearchEnabled: true });
       return [f.webSearchProvider, active ? f[active.apiKeyKey] : ""];
     }
-    const set = { jev: ["jevApiKey"], gemini: ["decisionGeminiModel", "geminiApiKey"], openai: ["decisionOpenaiModel", "openaiApiKey", "openaiBaseUrl"] };
+    const set = { jev: ["jevApiKey"], gemini: ["decisionGeminiModel", "geminiApiKey"], openai: ["decisionOpenaiModel", "openaiApiKey"] };
     return ["decisionProvider", ...(set[f.decisionProvider] ?? [])].map((k) => f[k]);
   }
   const testSignature = (tab, f) => JSON.stringify(testInputs(tab, f));
@@ -476,7 +475,6 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   /** Returns an error message, or `null` when the form can be saved. */
   function validate(form) {
     const urls = [
-      ["OpenAI base URL", form.openaiBaseUrl, true],
       ["OpenAI-compatible base URL", form.customBaseUrl, false],
     ];
     for (const [label, value, required] of urls) {

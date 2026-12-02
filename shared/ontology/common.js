@@ -17,7 +17,7 @@ export const ONTOLOGY_LIMITS = Object.freeze({
 });
 
 /** A topic is kept when it occurs this many times (or is in the title or a heading, or is one of the model's first few). */
-export const KEEP_RULE = Object.freeze({ minCount: 2, trustedRank: 5, minCodeCount: 3 });
+export const KEEP_RULE = Object.freeze({ minCount: 2, trustedRank: 5 });
 
 /** An error with a fixed, user-readable message. It never carries a model reply or a key. */
 export class OntologyError extends Error {

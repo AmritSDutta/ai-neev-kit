@@ -206,15 +206,8 @@
   stroke-width: 1.5;
 }
 
-/* The weaker the level, the lighter the whole edge (line, arrowhead, and label), so topics that are only near each other do not
-   compete with the ones a sentence links. */
-.edge-level-2 { opacity: 0.85; }
-.edge-level-3 { opacity: 0.65; }
-.edge-level-4 { opacity: 0.45; }
-
-.edge-hidden {
-  display: none;
-}
+/* A relation the page does not state (general knowledge) is drawn lighter, the whole edge: line, arrowhead, and label. */
+.edge-origin-general { opacity: 0.55; }
 
 .arrow {
   overflow: visible;
@@ -438,17 +431,6 @@
   color: var(--muted);
 }
 
-/* ---- the links control ---- */
-
-.links-label {
-  margin-left: 8px;
-  color: var(--muted);
-}
-
-.graph-toolbar #link-level {
-  width: auto;
-}
-
 /* ---- study: a full-width section between the graph and the saved graphs ---- */
 
 .topics-study {
@@ -629,4 +611,24 @@
 
 .empty {
   margin: 4px 0;
+}
+
+/* ---- the rating of the questions ---- */
+
+.study-score {
+  font-size: 0.85em;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.study-score-3,
+.study-score-4 {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.study-scoring-error {
+  color: var(--danger);
 }

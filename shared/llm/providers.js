@@ -1,6 +1,6 @@
 // Chat providers (Gemini and OpenAI-compatible) and the tool loop.
 
-import { PROVIDERS } from "../data/settings.js";
+import { PROVIDERS, OPENAI_BASE_URL } from "../data/settings.js";
 import { fetchText, cancelledError } from "../web/http.js";
 import { DATE_LINE, fillDate } from "./date-suffix.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
@@ -112,7 +112,7 @@ function describeProvider(settings) {
   if (!apiKey) throw new Error("LLM provider is not configured.");
   if (id === "gemini") return { id, label: "Gemini", apiKey, model: settings.geminiModel };
   if (id === "openai") {
-    return { id, label: "OpenAI", apiKey, model: settings.openaiModel, baseUrl: assertSecureBaseUrl(settings.openaiBaseUrl) };
+    return { id, label: "OpenAI", apiKey, model: settings.openaiModel, baseUrl: OPENAI_BASE_URL };
   }
   if (!String(settings.customBaseUrl || "").trim()) throw new Error("LLM provider is not configured.");
   return { id, label: "OpenAI-compatible", apiKey, model: settings.customModel, baseUrl: assertSecureBaseUrl(settings.customBaseUrl) };

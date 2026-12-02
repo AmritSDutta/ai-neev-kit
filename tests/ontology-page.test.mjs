@@ -68,14 +68,14 @@ const panel = read("reader/sidebar.js");
 test("the panel starts an analysis only from a click, and reads the page itself", () => {
   assert.equal([...panel.matchAll(/analyzeTopics\(/g)].length, 2, "the definition and the one click handler");
   assert.match(panel, /topicsButton\.addEventListener\("click", \(\) => analyzeTopics\(\)\)/);
-  assert.match(panel, /analyzePage\(\{ snapshot: \{ title: page\.title, url: page\.url, headings: page\.headings, text: page\.text \}, settings, signal: controller\.signal \}\)/);
+  assert.match(panel, /const \{ record, notes \} = await analyzePage\(\{ snapshot: \{ title: page\.title, url: page\.url, headings: page\.headings, text: page\.text \}, settings, signal: controller\.signal \}\)/);
   assert.match(panel, /const page = \(await refreshSnapshot\(\)\) \?\? snapshot;/);
   assert.match(panel, /if \(isPaused\(\)\) return;/);
 });
 
 test("the draft is saved and the Topics page opened only after a result that was not cancelled, paused, or left behind", () => {
   const body = panel.slice(panel.indexOf("async function analyzeTopics()"), panel.indexOf("topicsButton.addEventListener"));
-  assert.match(body, /if \(controller\.signal\.aborted \|\| forTab !== tabToken \|\| isPaused\(\)\) return;\s*await drafts\.save\(record\);\s*await ontologyTabs\.open\(\)/);
+  assert.match(body, /if \(controller\.signal\.aborted \|\| forTab !== tabToken \|\| isPaused\(\)\) return;\s*await drafts\.save\(record\);\s*for \(const note of notes\) chat\.appendError\(note\);[^\n]*\n\s*await ontologyTabs\.open\(\)/);
   assert.match(body, /if \(!err\?\.cancelled && !controller\.signal\.aborted\) chat\.appendError\(err\?\.message \|\| err\)/);
   assert.match(body, /finally \{\s*analysis = null;\s*showContext\(\);/);
 });

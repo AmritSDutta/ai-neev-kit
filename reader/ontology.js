@@ -12,7 +12,6 @@ import { createGraphView, VIEW } from "./ontology/graph.js";
 import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, renderStudy, renderStudyBusy } from "./ontology/view.js";
 import { runStudy } from "./ontology/study.js";
 import { studyButtonState } from "./ontology/button-state.js";
-import { LINK_LEVELS, loadLevel, saveLevel, readLevel } from "./ontology/links.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,23 +39,7 @@ async function main() {
   }
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
-  // how many levels of relation to draw: a preference of this page, remembered on this device
-  const storage = (() => {
-    try {
-      return window.localStorage;
-    } catch {
-      return null;
-    }
-  })();
-  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, maxLevel: loadLevel(storage) };
-  const levelSelect = $("link-level");
-  levelSelect.replaceChildren(...LINK_LEVELS.map(({ level, label }) => {
-    const option = document.createElement("option");
-    option.value = String(level);
-    option.textContent = label;
-    return option;
-  }));
-  levelSelect.value = String(state.maxLevel);
+  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null };
   const selection = createSelection({ onChange: onSelectionChange });
   const chosen = () => new Set(selection.keys);
 
@@ -79,6 +62,7 @@ async function main() {
   function resetStudy() {
     state.study?.controller.abort();
     state.study = null;
+    state.shown = null; // a rating that arrives later belongs to a result that is gone
     $("study-results").replaceChildren();
   }
 
@@ -106,9 +90,20 @@ async function main() {
       const result = await runStudy({ record: state.record, keys: selection.keys, settings, signal: controller.signal });
       if (controller.signal.aborted || state.study !== mine) return; // cancelled, or another graph was opened meanwhile
       const labels = new Map(state.record.terms.map((t) => [t.key, t.label]));
-      renderStudy(document, $("study-results"), result, labels, {
-        onSelect: (key) => { if (!selection.has(key)) selection.toggle(key); },
-        onCopy: (text) => copy(text),
+      const draw = (shown) => {
+        state.shown = shown;
+        renderStudy(document, $("study-results"), shown, labels, {
+          onSelect: (key) => { if (!selection.has(key)) selection.toggle(key); },
+          onCopy: (text) => copy(text),
+        });
+      };
+      draw(result);
+      // the decision model rates the questions in one request; when it answers, they are shown ranked, unless this result was replaced
+      result.scoring?.then((rated) => {
+        if (state.shown !== result || controller.signal.aborted) return;
+        draw(rated.items
+          ? { ...result, questions: { items: rated.items }, scores: { unscored: rated.unscored }, scoring: null }
+          : { ...result, scores: { error: rated.error }, scoring: null });
       });
     } catch (err) {
       if (!controller.signal.aborted && state.study === mine) {
@@ -138,7 +133,7 @@ async function main() {
     const toggle = (key) => selection.toggle(key);
     renderTopTerms(document, $("top-terms"), state.record, { selected: chosen(), onToggle: toggle });
     renderGlossary(document, $("glossary"), state.record, { query: state.query, selected: chosen(), onToggle: toggle });
-    renderDetails(document, $("details"), state.record, state.focusKey, { maxLevel: state.maxLevel });
+    renderDetails(document, $("details"), state.record, state.focusKey);
     const n = selection.size;
     $("selection-count").textContent = n ? `${n} selected` : "";
   }
@@ -154,7 +149,7 @@ async function main() {
     const graph = buildGraph(state.record);
     const layout = createStaticLayout({ nodes: graph.nodes, edges: graph.edges, width: VIEW.width, height: VIEW.height });
     state.graphView?.destroy();
-    state.graphView = createGraphView({ doc: document, graph, layout, selection, view: VIEW, maxLevel: state.maxLevel });
+    state.graphView = createGraphView({ doc: document, graph, layout, selection, view: VIEW });
     $("graph").replaceChildren(state.graphView.element);
   }
 
@@ -170,7 +165,7 @@ async function main() {
   }
 
   function drawHeader() {
-    if (state.record) renderHeader(document, $("current"), state.record, { saved: state.saved, maxLevel: state.maxLevel });
+    if (state.record) renderHeader(document, $("current"), state.record, { saved: state.saved });
   }
 
   /** The status, the Save button, and the saved list, without touching the graph (so zoom and selection stay). */
@@ -261,13 +256,6 @@ async function main() {
     }
   });
 
-  levelSelect.addEventListener("change", () => {
-    state.maxLevel = readLevel(levelSelect.value);
-    saveLevel(storage, state.maxLevel);
-    state.graphView?.setMaxLevel(state.maxLevel); // only shows and hides: nothing is redrawn, so the view and the selection stay
-    drawHeader();
-    drawSide();
-  });
   $("study").addEventListener("click", () => study());
   $("zoom-in").addEventListener("click", () => state.graphView?.viewport.zoomIn());
   $("zoom-out").addEventListener("click", () => state.graphView?.viewport.zoomOut());

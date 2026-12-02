@@ -118,7 +118,6 @@ const LIMITS = [
   ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxEvidenceChars", /maxEvidenceChars:\s*(\d+)/],
   ["shared/ontology/common.js", "KEEP_RULE.minCount", /minCount:\s*(\d+)/],
   ["shared/ontology/common.js", "KEEP_RULE.trustedRank", /trustedRank:\s*(\d+)/],
-  ["shared/ontology/common.js", "KEEP_RULE.minCodeCount", /minCodeCount:\s*(\d+)/],
   ["shared/ontology/study.js", "STUDY_LIMITS.maxSelected", /maxSelected:\s*(\d+)/],
   ["shared/ontology/study.js", "STUDY_LIMITS.maxQuestions", /maxQuestions:\s*(\d+)/],
   ["shared/ontology/study.js", "STUDY_LIMITS.maxQueries", /maxQueries:\s*(\d+)/],

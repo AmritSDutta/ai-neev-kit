@@ -161,10 +161,11 @@ async function main() {
       const page = (await refreshSnapshot()) ?? snapshot; // the page as it is now; a paused tab is never read
       if (controller.signal.aborted || forTab !== tabToken) return;
       if (!page?.text) throw new Error("No page text could be read from this tab.");
-      const record = await analyzePage({ snapshot: { title: page.title, url: page.url, headings: page.headings, text: page.text }, settings, signal: controller.signal });
+      const { record, notes } = await analyzePage({ snapshot: { title: page.title, url: page.url, headings: page.headings, text: page.text }, settings, signal: controller.signal });
       // a pause, a tab switch, or a cancel while the model was working: the result is thrown away
       if (controller.signal.aborted || forTab !== tabToken || isPaused()) return;
       await drafts.save(record);
+      for (const note of notes) chat.appendError(note); // for example: the quality check failed and the first answer is shown
       await ontologyTabs.open().catch(() => chrome.tabs.create({ url: chrome.runtime.getURL("ontology.html") }));
     } catch (err) {
       if (!err?.cancelled && !controller.signal.aborted) chat.appendError(err?.message || err);

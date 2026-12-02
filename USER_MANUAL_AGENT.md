@@ -260,7 +260,7 @@ A decision model gives a short, structured answer instead of text: yes or no, on
    | --- | --- |
    | **Jev** (by TypeSafe) | A TypeSafe API key from [console.typesafe.ai](https://console.typesafe.ai). Paste the full key, not the masked one shown on the dashboard. |
    | **Gemini** | Nothing extra. Uses the Gemini key from the Language model tab. |
-   | **OpenAI** | Nothing extra. Uses the OpenAI key and base URL from the Language model tab. |
+   | **OpenAI** | Nothing extra. Uses the OpenAI key from the Language model tab. Decisions always go to api.openai.com. |
 
 3. Tick **Expose decision model to the LLM as a tool**. Without this WebMCP Explorer never uses it.
 4. Click **Test connection**. It asks every provider the same question: "Does a clear sky appear blue to human eyes mostly?" A pass looks like `Jev (decision model): OK · 300 ms · answered true`.
@@ -276,7 +276,7 @@ The settings page has three tabs. **Test connection** checks only the tab you ar
 
 | Tab | Setting | Default |
 | --- | --- | --- |
-| Language model | Provider, model, API key, base URL | Google Gemini |
+| Language model | Provider, model, API key, base URL (OpenAI-compatible only) | Google Gemini |
 | Language model | **Include tools from cross-origin frames** | Off |
 | Web search | **Enable web search tools** | Off |
 | Web search | Active provider and its key | None |

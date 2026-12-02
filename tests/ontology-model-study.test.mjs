@@ -8,7 +8,16 @@ import { OntologyError } from "../shared/ontology/common.js";
 import { sessionPage, fakeSend, FIXED } from "./ontology-fixtures.mjs";
 
 const META = { id: "id-1", analyzedAt: "2026-12-02T00:00:00.000Z", provider: "fake", model: "m" };
-const record = () => buildRecord({ candidates: ["session", "session timeout", "idle connection", "load balancer", "cookie", "token refresh", "proxy"], snapshot: sessionPage(), meta: META });
+const PROPOSALS = [
+  { from: "session", to: "cookie", type: "uses" },
+  { from: "session timeout", to: "session", type: "part-of" },
+  { from: "load balancer", to: "proxy", type: "related-to" },
+  { from: "token refresh", to: "session", type: "related-to" },
+  { from: "cookie", to: "proxy", type: "related-to" },
+];
+const record = () => buildRecord({ candidates: ["session", "session timeout", "idle connection", "load balancer", "cookie", "token refresh", "proxy"], relations: PROPOSALS, snapshot: sessionPage(), meta: META });
+/** A relation of the record that has no page sentence behind it. */
+const generalIndex = (r) => r.relations.findIndex((rel) => rel.origin === "general");
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const keyOf = (r, label) => r.terms.find((t) => t.label === label).key;
 
@@ -18,16 +27,21 @@ test("a record the engine builds is valid", () => {
   assert.equal(validateRecord(record()), true);
 });
 
-test("validateRecord refuses anything that is not exactly a version 1 or version 2 record", () => {
+test("validateRecord refuses anything that is not exactly a version 3 record", () => {
   const good = record();
+  assert.ok(generalIndex(good) >= 0 && good.relations.some((r) => r.origin === "page"), "the sample has both kinds of relation");
+  const g = generalIndex(good);
+  const page = good.relations.findIndex((r) => r.origin === "page");
   const tampered = [
-    (r) => { r.version = 3; },
+    (r) => { r.version = 2; },
+    (r) => { r.version = 1; },
+    (r) => { r.version = 4; },
     (r) => { r.version = 0; },
-    (r) => { r.version = "2"; },
+    (r) => { r.version = "3"; },
     (r) => { r.extra = true; },
     (r) => { delete r.dropped; },
     (r) => { r.source.extra = 1; },
-    (r) => { r.source.mode = "other"; },
+    (r) => { r.source.mode = "model"; },
     (r) => { r.source.url = 5; },
     (r) => { r.source.short = true; },
     (r) => { r.terms[0].extra = 1; },
@@ -43,13 +57,13 @@ test("validateRecord refuses anything that is not exactly a version 1 or version
     (r) => { r.relations[0].from = "nope"; },
     (r) => { r.relations[0].to = r.relations[0].from; },
     (r) => { r.relations[0].type = "likes"; },
-    (r) => { r.relations[0].evidence = ""; },
-    (r) => { r.relations[0].weight = 0; },
-    (r) => { delete r.relations[0].level; },
-    (r) => { r.relations[0].level = 0; },
-    (r) => { r.relations[0].level = 5; },
-    (r) => { r.relations[0].level = "1"; },
-    (r) => { r.relations[0].level = 1.5; },
+    (r) => { delete r.relations[0].origin; },
+    (r) => { r.relations[0].origin = "nearby"; },
+    (r) => { r.relations[0].level = 1; },
+    (r) => { r.relations[page].evidence = ""; },
+    (r) => { r.relations[page].weight = 0; },
+    (r) => { r.relations[g].evidence = "A sentence."; },
+    (r) => { r.relations[g].weight = 1; },
     (r) => { r.relations.push({ ...r.relations[0], from: r.relations[0].to, to: r.relations[0].from }); },
     (r) => { r.relations = Array.from({ length: 46 }, () => r.relations[0]); },
   ];
@@ -61,43 +75,25 @@ test("validateRecord refuses anything that is not exactly a version 1 or version
   for (const value of [null, undefined, 5, "x", [], {}]) assert.equal(validateRecord(value), false);
 });
 
-/** The record as version 1 saved it: no `level` on any relation. */
-const asVersion1 = (r) => {
-  const old = clone(r);
-  old.version = 1;
-  for (const rel of old.relations) delete rel.level;
-  return old;
-};
-
-test("a record the engine builds is version 2, and every relation has a level from 1 to 4", () => {
+test("a record the engine builds is version 3 and every relation has an origin", () => {
   const r = record();
-  assert.equal(r.version, 2);
+  assert.equal(r.version, 3);
   assert.ok(r.relations.length > 0);
-  assert.ok(r.relations.every((rel) => [1, 2, 3, 4].includes(rel.level)));
+  assert.ok(r.relations.every((rel) => rel.origin === "page" || rel.origin === "general"));
+  assert.ok(r.relations.every((rel) => (rel.origin === "page" ? rel.evidence.length > 0 && rel.weight >= 1 : rel.evidence === "" && rel.weight === 0)));
   assert.equal(validateRecord(r), true);
 });
 
-test("a version 1 record, saved before relations had a level, is still valid and its relations read as level 1", () => {
-  const old = asVersion1(record());
-  assert.equal(validateRecord(old), true);
-  assert.ok(buildGraph(old).edges.every((e) => e.level === 1));
-  assert.equal(buildGraph(record()).edges[0].level, record().relations[0].level);
-});
-
-test("the two versions are never mixed: a version 1 record may not have a level, and a version 2 record must", () => {
-  const withLevel = asVersion1(record());
-  withLevel.relations[0].level = 1;
-  assert.equal(validateRecord(withLevel), false);
-  const missing = clone(record());
-  delete missing.relations[0].level;
-  assert.equal(validateRecord(missing), false);
-  const upgraded = asVersion1(record());
-  upgraded.version = 2;
-  assert.equal(validateRecord(upgraded), false, "relabelling an old record as version 2 without levels is refused");
+test("an older record is not read: nothing was released with one", () => {
+  for (const version of [1, 2]) {
+    const old = clone(record());
+    old.version = version;
+    assert.equal(validateRecord(old), false);
+  }
 });
 
 test("a short record is valid only when it says it is short", () => {
-  const short = buildRecord({ candidates: ["gamma ray"], snapshot: { title: "", url: "https://x.test/", headings: [], text: "A gamma ray burst. Another gamma ray burst." }, meta: META });
+  const short = buildRecord({ candidates: ["gamma ray"], relations: [], snapshot: { title: "", url: "https://x.test/", headings: [], text: "A gamma ray burst. Another gamma ray burst." }, meta: META });
   assert.equal(short.source.short, true);
   assert.equal(validateRecord(short), true);
   const lie = clone(short);
@@ -123,7 +119,8 @@ test("buildGraph gives nodes with degree and the five best as top, and edges wit
   assert.equal(graph.edges.length, r.relations.length);
   const total = graph.nodes.reduce((n, node) => n + node.degree, 0);
   assert.equal(total, 2 * r.relations.length);
-  assert.ok(graph.edges.every((e) => typeof e.evidence === "string" && e.evidence));
+  assert.ok(graph.edges.every((e) => typeof e.evidence === "string" && e.origin === (e.evidence ? "page" : "general")));
+  assert.ok(graph.edges.every((e) => e.origin === "page" || e.origin === "general"));
   assert.equal(graph.termByKey.get(r.terms[0].key), r.terms[0]);
   assert.deepEqual(buildGraph(null), { nodes: [], edges: [], termByKey: new Map() });
 });
@@ -142,7 +139,7 @@ test("the study prompt holds only the selected topics, their definitions, and th
   assert.match(systemInstruction, /JSON only/);
 });
 
-test("the study prompt uses only relations at level 1 or 2, strongest first, at most 12 of them", () => {
+test("the study prompt lists the relations among the selected topics, page ones first with their sentence, general ones marked, at most 12", () => {
   const r = clone(record());
   r.terms = Array.from({ length: 10 }, (_, i) => ({ ...r.terms[0], key: `topic-${i}`, label: `topic ${i}`, score: 1 - i / 100, definition: `Topic ${i} is a thing.` }));
   const keys = r.terms.map((t) => t.key);
@@ -150,19 +147,21 @@ test("the study prompt uses only relations at level 1 or 2, strongest first, at 
   let n = 0;
   for (let i = 0; i < keys.length; i++) {
     for (let j = i + 1; j < keys.length; j++) {
-      const level = (n % 4) + 1;
-      r.relations.push({ from: keys[i], to: keys[j], type: "related-to", evidence: `Evidence number ${n} at level ${level}.`, weight: 1 + (n % 3), level });
+      const general = n % 2 === 0;
+      r.relations.push({ from: keys[i], to: keys[j], type: "related-to", origin: general ? "general" : "page", evidence: general ? "" : `Evidence number ${n}.`, weight: general ? 0 : 1 + (n % 3) });
       n += 1;
     }
   }
   const { message } = buildStudyPrompt(r, keys);
-  const lines = message.split("\n").filter((l) => /Evidence number \d+ at level \d\./.test(l));
+  const lines = message.split("\n").filter((l) => /^- topic \d+ related-to topic \d+/.test(l));
   assert.equal(lines.length, STUDY_LIMITS.maxRelationLines);
   assert.equal(STUDY_LIMITS.maxRelationLines, 12);
-  assert.ok(lines.every((l) => /at level [12]\./.test(l)), "level 3 and 4 relations are not in the prompt");
-  assert.ok(/at level 1\./.test(lines[0]), "level 1 comes first");
-  const old = asVersion1(record());
-  assert.match(buildStudyPrompt(old, old.terms.map((t) => t.key)).message, /How they connect/, "a version 1 record's relations count as level 1");
+  const firstGeneral = lines.findIndex((l) => /\(general knowledge\)/.test(l));
+  assert.ok(lines.slice(0, firstGeneral < 0 ? lines.length : firstGeneral).every((l) => /Evidence number/.test(l)), "page relations come first");
+  assert.ok(lines.filter((l) => /Evidence number/.test(l)).length === 12 || firstGeneral > 0);
+  const onlyGeneral = clone(r);
+  onlyGeneral.relations = onlyGeneral.relations.filter((x) => x.origin === "general");
+  assert.match(buildStudyPrompt(onlyGeneral, keys).message, /topic 0 related-to topic 1 \(general knowledge\)/);
 });
 
 test("the study prompt needs a selection, ignores unknown keys, and uses at most 10 topics", () => {
@@ -259,11 +258,8 @@ test("normalizeLinks keeps only http and https links, once each, clipped, at mos
 
 /* ---------- a reply that is entirely invented ---------- */
 
-test("a reply whose topics are all off the page is retried once and then built by code", async () => {
+test("a reply whose topics are all off the page is retried once and then fails: no topics are built by code", async () => {
   const send = fakeSend('{"topics": ["quantum entanglement", "blockchain", "metaverse", "synergy", "paradigm"]}');
-  const out = await analyzePage({ snapshot: sessionPage(), settings: {}, send, ...FIXED });
+  await assert.rejects(analyzePage({ snapshot: sessionPage(), settings: {}, send, decision: { isReady: () => false }, ...FIXED }), (e) => e instanceof OntologyError);
   assert.equal(send.calls.length, 2);
-  assert.equal(out.source.mode, "code");
-  assert.ok(validateRecord(out));
-  assert.ok(!out.terms.some((t) => /quantum|blockchain|metaverse/i.test(t.label)));
 });

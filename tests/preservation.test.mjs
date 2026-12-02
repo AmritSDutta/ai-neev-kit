@@ -185,18 +185,18 @@ test("only the selected non-Jev provider is called, with its own key and endpoin
     const provider = pick(["gemini", "openai"]);
     const geminiKey = `G-${word()}`;
     const openaiKey = `O-${word()}`;
-    const base = pick(["https://api.openai.com/v1", `https://${word()}.example.com/v1`]);
     const settings = {
       decisionProvider: provider,
       jevApiKey: `J-${word()}`, geminiApiKey: geminiKey, openaiApiKey: openaiKey,
-      openaiBaseUrl: base, decisionGeminiModel: "gemini-3.8-flash", decisionOpenaiModel: "gpt-6-luna",
+      openaiBaseUrl: `https://${word()}.example.com/v1`, // a stored value from an older build is ignored
+      decisionGeminiModel: "gemini-3.8-flash", decisionOpenaiModel: "gpt-6-luna",
       jevDecisionModel: pick(["jev-1.13", "jev-latest", "junk"]),
     };
     assert.equal(decisionReady(settings), true);
     mock.calls.length = 0;
     mock.queue.push(provider === "gemini"
       ? reply({ answers: { decision: { noul: 0.9 } } })
-      : reply({ answers: [{ type: "predicate", name: "decision", probability: 0.9 }] }));
+      : reply({ answers: [{ type: "predicate", name: "q0", probability: 0.9 }] }));
     const result = await decide({ settings, state: word(), question: yesNo });
     assert.equal(mock.calls.length, 1);
     const [c] = mock.calls;
@@ -206,7 +206,7 @@ test("only the selected non-Jev provider is called, with its own key and endpoin
       assert.equal(c.url, "https://generativelanguage.googleapis.com/v1beta/decisions");
       assert.equal(c.init.headers["x-goog-api-key"], geminiKey);
     } else {
-      assert.equal(c.url, `${base}/decisions`);
+      assert.equal(c.url, "https://api.openai.com/v1/decisions");
       assert.equal(c.init.headers.Authorization, `Bearer ${openaiKey}`);
     }
     assert.ok(!c.url.includes("api.typesafe.ai"));

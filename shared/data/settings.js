@@ -21,6 +21,8 @@ export const GEMINI_MODELS = [
 export const GEMINI_DECISION_MODELS = ["gemini-decision-1"];
 
 export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+/** OpenAI is always reached at this address, for chat and for decisions. Another host uses the OpenAI-compatible provider. */
+export const OPENAI_BASE_URL = "https://api.openai.com/v1";
 
 export const JEV_MODELS = ["jev-latest"];
 
@@ -48,7 +50,6 @@ export const SHARED_DEFAULTS = Object.freeze({
   geminiApiKey: "",
   geminiModel: GEMINI_MODELS[0],
   openaiApiKey: "",
-  openaiBaseUrl: "https://api.openai.com/v1",
   openaiModel: DEFAULT_OPENAI_MODEL,
   customApiKey: "",
   customBaseUrl: "",

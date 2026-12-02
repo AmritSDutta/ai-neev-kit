@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = realFetch; });
 
 const gemini = { llmProvider: "gemini", geminiApiKey: "G-KEY", geminiModel: "gemini-3.8-flash" };
-const openai = { llmProvider: "openai", openaiApiKey: "O-KEY", openaiBaseUrl: "https://api.openai.com/v1", openaiModel: "gpt-6-luna" };
+const openai = { llmProvider: "openai", openaiApiKey: "O-KEY", openaiModel: "gpt-6-luna" };
 const custom = { llmProvider: "custom", customApiKey: "C-KEY", customBaseUrl: "http://localhost:11434/v1/", customModel: "local" };
 const echoTool = { name: "echo", description: "Echo", inputSchema: { type: "object", properties: {} } };
 

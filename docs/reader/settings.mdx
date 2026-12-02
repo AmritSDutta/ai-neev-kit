@@ -17,7 +17,7 @@ The page is the shared settings panel with two reader toggles. The three section
 
 | Section | What you set |
 | --- | --- |
-| Language model | Provider (Gemini, OpenAI, or OpenAI-compatible), model, key, and base URL where needed. The two toggles below it. The theme is not here: use the **Theme** selector in the side panel header. |
+| Language model | Provider (Gemini, OpenAI, or OpenAI-compatible), model, key, and a base URL for OpenAI-compatible only. The two toggles below it. The theme is not here: use the **Theme** selector in the side panel header. |
 | Web search | A master switch, one provider, that provider's key, and results per search. |
 | Decision model | One provider (Jev, Gemini, or OpenAI) and whether to expose it to the model as a tool. |
 
@@ -51,7 +51,7 @@ The full table is on [Settings](/settings).
 
 ## Custom endpoints
 
-If you enter an OpenAI-compatible base URL, or an OpenAI base URL other than `https://api.openai.com/v1`, Chrome asks for access to that host when you press **Save**. The request is limited to that one host. If you decline, calls to that endpoint can fail, and saving again asks again. The rules are on [Permissions and install](/reader/permissions).
+If you enter an OpenAI-compatible base URL, Chrome asks for access to that host when you press **Save**. The request is limited to that one host. If you decline, calls to that endpoint can fail, and saving again asks again. The rules are on [Permissions and install](/reader/permissions).
 
 ## Where things are stored
 

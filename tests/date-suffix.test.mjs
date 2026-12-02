@@ -67,7 +67,7 @@ test("OpenAI-compatible chat: the system message ends with the filled date line"
   const mock = mockFetch([{ choices: [{ message: { role: "assistant", content: "hi" } }] }]);
   try {
     await sendChat({
-      settings: { llmProvider: "openai", openaiApiKey: "K", openaiBaseUrl: "https://api.openai.com/v1", openaiModel: "m" },
+      settings: { llmProvider: "openai", openaiApiKey: "K", openaiModel: "m" },
       message: "hello",
       systemInstruction: readerPrompt({ snapshot: null }),
     });

@@ -73,7 +73,7 @@ test("Test connection (defaultDeps.testDecision) sends one real request carrying
 test("Test connection asks every decision provider the same yes/no sky question", async () => {
   const { DECISION_TEST_QUESTION } = await import("../shared/ui/settings.js");
   assert.equal(DECISION_TEST_QUESTION, "Does a clear sky appear blue to human eyes mostly?");
-  const base = { jevApiKey: "J", geminiApiKey: "G", openaiApiKey: "O", openaiBaseUrl: "https://api.openai.com/v1", jevDecisionModel: "jev-latest", decisionGeminiModel: "gemini-decision-1", decisionOpenaiModel: "gpt-6-luna" };
+  const base = { jevApiKey: "J", geminiApiKey: "G", openaiApiKey: "O", jevDecisionModel: "jev-latest", decisionGeminiModel: "gemini-decision-1", decisionOpenaiModel: "gpt-6-luna" };
   const replies = {
     jev: reply({ answers: { decision: { noul: 0.9 } } }),
     gemini: reply({ answers: { decision: { noul: 0.9 } } }),

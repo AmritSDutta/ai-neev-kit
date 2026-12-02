@@ -73,7 +73,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: false }`. Page tool names are frame-encoded as `_<frameId>_<name>`.
 
 ## Settings defaults
-- Shared: `llmProvider: "gemini"`, `geminiModel` (first `GEMINI_MODELS` entry), `openaiBaseUrl: "https://api.openai.com/v1"`, `openaiModel: "gpt-6-luna"`, `customBaseUrl: ""`, `customModel: "gpt-6-luna"`, `theme: "aurora"`, `webSearchEnabled: false`, `webSearchProvider: "none"`, `decisionProvider: "none"`, `jevDecisionModel: "jev-latest"`, `decisionGeminiModel: "gemini-decision-1"` (`GEMINI_DECISION_MODELS`), `decisionOpenaiModel: "gpt-6-luna"`, `decisionAsTool: false`, `maxWebResults: 5`.
+- Shared: `llmProvider: "gemini"`, `geminiModel` (first `GEMINI_MODELS` entry), `openaiModel: "gpt-6-luna"`, `customBaseUrl: ""`, `customModel: "gpt-6-luna"`, `theme: "aurora"`, `webSearchEnabled: false`, `webSearchProvider: "none"`, `decisionProvider: "none"`, `jevDecisionModel: "jev-latest"`, `decisionGeminiModel: "gemini-decision-1"` (`GEMINI_DECISION_MODELS`), `decisionOpenaiModel: "gpt-6-luna"`, `decisionAsTool: false`, `maxWebResults: 5`.
 - `agent`: `confirmToolCalls: true`, `includeCrossOriginTools: false`.
 - `reader`: `includeSelection: true`, `decisionRouting: false`.
 - Encrypted keys: `geminiApiKey`, `openaiApiKey`, `customApiKey`, `tavilyApiKey`, `firecrawlApiKey`, `tinyfishApiKey`, `jevApiKey`.
@@ -81,7 +81,7 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 ## Endpoints
 - Gemini: `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, key in the `x-goog-api-key` header only.
 - OpenAI-compatible chat: `POST <baseUrl>/chat/completions`, `Authorization: Bearer <key>`.
-- OpenAI decision model: `POST <openaiBaseUrl>/decisions` (OpenAI Decisions API, body `{ model, input, questions: [predicate | choice | score] }`) for yes_no, choice, and score. Score levels count from 0 on the API and from 1 in the app. Falls back to chat completions on 404 or 405.
+- OpenAI decision model: `POST https://api.openai.com/v1/decisions` (fixed address, no setting) (OpenAI Decisions API, body `{ model, input, questions: [predicate | choice | score] }`) for yes_no, choice, and score. Score levels count from 0 on the API and from 1 in the app.
 - Tavily: `POST https://api.tavily.com/search`, Bearer header when a key is set. With an empty key, the header `X-Tavily-Access-Mode: keyless` instead and no `Authorization`. Never both.
 - Firecrawl: `POST https://api.firecrawl.dev/v2/search` and `POST https://api.firecrawl.dev/v2/scrape`, Bearer header.
 - TinyFish search: `GET https://api.search.tinyfish.ai?query=...&domain_type=...`, `X-API-Key` header.

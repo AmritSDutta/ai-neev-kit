@@ -74,7 +74,7 @@ The Reader does not ask to read all your websites. It can see a page only after 
 
 **Save only unlocks after a passing test.** Whenever you change a provider, model, base URL, or key, Save is disabled until **Test connection** passes for that tab. A note next to Save names the tabs still to test. Changing only a checkbox does not need a test.
 
-**Custom services:** if you enter a base URL that is not OpenAI's, Chrome asks you to allow access to that one site when you click **Save**. Accept it, or calls to that service will fail. Clicking Save again asks again.
+**Custom services:** if you use an OpenAI-compatible service, Chrome asks you to allow access to that one site when you click **Save**. Accept it, or calls to that service will fail. Clicking Save again asks again.
 
 Your keys are encrypted and stored only on this computer. The Reader and the Agent keep separate settings, so set up each one separately.
 
@@ -197,13 +197,13 @@ The answer cites your selection as `[selection]`. Select the text **before** you
 
 Topics is optional and off at first. Turn it on in the settings (**Show Topics (analyze the page into a glossary and graph)**), then click **🗺 Analyze topics** at the top of the side panel.
 
-- **What it makes.** The 5 to 10 main topics of the page, one sentence from the page for each (the glossary), and a graph of how they relate (is a, part of, causes, uses, or just related). Each relation shows the sentence from the page that supports it. A new browser tab named **Topics** shows the result.
-- **What is sent.** The page text goes to your AI provider, once, only when you click. The button is greyed out, with the reason as its tooltip, when the tab is paused, no page text was read, or no AI model is set up. **✕** cancels while it works.
+- **What it makes.** The 5 to 10 main topics of the page, one sentence from the page for each (the glossary), and a graph of how they relate (is a, part of, causes, uses, or just related). The AI proposes the relations, the way the concepts are related in general. A relation the page states is drawn solid and shows its sentence. One the page does not state is drawn lighter and marked as general knowledge, and it can be wrong. A new browser tab named **Topics** shows the result.
+- **What is sent.** The page text goes to your AI provider, once, only when you click (a second time if the first answer cannot be used, or if a decision model is set and rates it low). With a decision model set, the topics, definitions, and relations (never the page) go to it in one request to check the answer. If the answer still cannot be used, you see `The model's answer could not be used. Try again.` The button is greyed out, with the reason as its tooltip, when the tab is paused, no page text was read, or no AI model is set up. **✕** cancels while it works.
 - **Explore.** Drag the background to pan. Use the wheel, the **+** and **−** buttons, or the keyboard to zoom. Click a circle, a top term, or a glossary entry to select it and see its details. Drag a circle to move it. **Select all** and **Clear selection** are there too.
-- **Study.** Select some topics (**Select all** works) and click **Suggest questions and reading**. You get up to 8 questions to explore, each with a **Copy** button, and, if web search is on, links to read about each topic (up to 3 topics, 5 links each). The questions come from the AI, and the links come only from your search provider. Nothing is saved, and clicking a question does nothing but let you copy it. The names of the selected topics are sent to your AI provider and to your search provider.
+- **Study.** Select some topics (**Select all** works) and click **Suggest questions and reading**. You get up to 8 questions to explore, each with a **Copy** button (with a decision model set, they are rated for relevance and clarity in one request and shown best first, each with a rating like `good (3/4)`; without one, a grey line says how to set it up), and, if web search is on, links to read about each topic (up to 3 topics, 5 links each). The questions come from the AI, and the links come only from your search provider. Nothing is saved, and clicking a question does nothing but let you copy it. The names of the selected topics are sent to your AI provider and to your search provider.
 - **Save.** Click **Save** to keep the graph. Nothing is saved on its own. Saving the same page again replaces the earlier graph. You can keep up to 100 graphs, and **Delete** or **Delete all** removes them.
 - **Privacy.** Saved graphs stay on this device, **unencrypted**. They hold the page title, its address, and sentences from the page, so delete the graph of a private page.
-- **Its limits.** The glossary and the relations are worked out by rules, not by the AI, so they are plain and can miss links between sentences. Most links say only that two topics are "related": the page has to use words like "is a" or "causes" between them for a more exact type. A topic that no sentence links is joined to one in the same or the next paragraph. A topic with nothing near it stays alone, and the page says if no links were found at all. Relation types are only detected in English. If the AI's answer cannot be used, the topics are found without it, and the page says so.
+- **Its limits.** The glossary sentences come from the page, but the AI chooses the topics and the relations, so it can name something that is not really a subject (a table of contents, say) or propose a relation that is wrong. The page type words ("is a", "causes") are only detected in English. The page says if no relations were found.
 
 ### Word meanings
 
@@ -262,7 +262,7 @@ The check also says no when your question needs current or outside facts, or whe
    | --- | --- |
    | **Jev** (by TypeSafe) | A TypeSafe API key from [console.typesafe.ai](https://console.typesafe.ai). Paste the full key, not the masked one shown on the dashboard. |
    | **Gemini** | Nothing extra. Uses the Gemini key from the Language model tab. |
-   | **OpenAI** | Nothing extra. Uses the OpenAI key and base URL from the Language model tab. |
+   | **OpenAI** | Nothing extra. Uses the OpenAI key from the Language model tab. Decisions always go to api.openai.com. |
 
 2. Click **Test connection**. It asks the question "Does a clear sky appear blue to human eyes mostly?" A pass looks like `Jev (decision model): OK · 300 ms · answered true`.
 3. Click **Save**.
@@ -317,7 +317,7 @@ The settings page has three tabs. **Test connection** checks only the tab you ar
 
 | Tab | Setting | Default |
 | --- | --- | --- |
-| Language model | Provider, model, API key, base URL | Google Gemini |
+| Language model | Provider, model, API key, base URL (OpenAI-compatible only) | Google Gemini |
 | Language model | **Include the text I select on the page** | On |
 | Language model | **Route questions with the decision model** | Off |
 | Web search | **Enable web search tools** | Off |

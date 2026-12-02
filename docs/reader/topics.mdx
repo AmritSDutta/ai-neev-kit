@@ -22,10 +22,10 @@ The button is off, with the reason in its tooltip, when the tab is paused, no pa
 
 | Part | What it shows |
 | --- | --- |
-| Header | The page title and address, whether the graph is saved, and notes: `Built without the model` when the model's reply could not be used, `fewer than 5 topics`, a cut page, and topics the model named that are not on the page. |
+| Header | The page title and address, whether the graph is saved, and notes: `fewer than 5 topics`, a cut page, no relation found, and topics the model named that are not on the page. |
 | Top terms | The 5 to 10 topics, most important first, with how often each occurs. Click one to select it. |
-| Graph | One circle per topic. The size follows how often it occurs, the five best are filled, and each relation is an arrow with a label. |
-| Details | The selected topic's definition and each relation it takes part in, with the sentence from the page that shows it. |
+| Graph | One circle per topic. The size follows how often it occurs, the five best are filled, and each relation is an arrow with a label. A relation the page states is drawn solid. One the page does not state (general knowledge) is drawn lighter. |
+| Details | The selected topic's definition and each relation it takes part in, with the sentence from the page that shows it, or `General knowledge, not stated on this page.` |
 | Glossary | Every topic in alphabetical order with a sentence from the page, a search box, and a mark saying whether the sentence is `from the page` or `from the model`. |
 | Saved graphs | The graphs you saved, newest first. |
 
@@ -58,10 +58,11 @@ The **Study** section is full width, between the graph and **Saved graphs**. Que
 Select the topics you want to dig into (a circle, a top term, a glossary entry, or **Select all**) and click **Suggest questions and reading** in the **Study** box.
 
 - **Questions.** The model suggests up to 8 questions about the selected topics. Each shows the selected topics it mentions as small buttons (a click selects that topic) and a **Copy** button. Clicking a question does nothing else: it is not sent to the chat.
+- **Ranking.** When a decision model is set in the settings, all the questions are rated in one request (relevance and clarity, on four levels: poor, fair, good, excellent), and they are then shown best first, each with its rating, for example `good (3/4)`. Nothing is removed. If no decision model is set, a grey line says `Set a decision model in Settings to rank these questions.` If the rating fails, the questions stay as they were and a line says `Scoring failed: <reason>.` If only some could not be rated, a line says how many.
 - **Further reading.** When web search is on in the settings, each of the first 3 selected topics (the best scored) is searched by name, and up to 5 links from each search are shown with their title, address, and a snippet. The links come only from your search provider, never from the model. They open in a new tab when you click them, and nothing fetches, opens, or previews them for you. Only `http` and `https` links are shown.
 - **When something fails.** The questions and the links are separate. If one fails, its error is shown in plain text and the other still appears. A failed search for one topic does not hide the others. With web search off, the questions still come, and the box says `Web search is off. Turn it on in Settings to see reading links.`
 - **Cancel.** The button becomes **Cancel** while Study works, and takes effect at once.
-- **What is sent.** The names of the selected topics, with their definitions and the sentences that link them (never the page), go to your language model. If web search is on, each topic's name goes to your search provider, with the date the reader adds to every search. The box says so.
+- **What is sent.** The names of the selected topics, with their definitions and the relations among them (never the page), go to your language model. With a decision model set, the same graph data and the suggested questions go to your decision provider, in one request. If web search is on, each topic's name goes to your search provider, with the date the reader adds to every search. The box says so.
 - **Nothing is saved.** The results are gone when you open another graph or reload the page. Click again for new ones.
 - **The button is off,** with the reason beside it, until a graph is open, a language model is set up, and at least one topic is selected.
 
@@ -77,13 +78,18 @@ Click **Save** to keep the graph on this device. Saving is never automatic.
 
 ## How the graph is made
 
-The model has one job: to name the page's main topics. Everything else is worked out by code from the page text, so the same page and the same reply always give the same graph. See [Ontology engine](/shared-library#ontology-engine) for the rules, and [Limits](/limits) for the numbers.
+The model names the page's main topics and proposes the relations between them in one answer. Code checks everything it returns: a topic must be on the page, a relation must join two kept topics, a relation type must be one of five. Nothing is created by code from word counts or nearness, and the same page and the same answer always give the same graph. See [Ontology engine](/shared-library#ontology-engine) for the rules, and [Limits](/limits) for the numbers.
+
+Why a relation is drawn: the model says the two concepts are related in general. If one sentence on the page also mentions both, the relation is drawn solid, it takes its type from the cue words of that sentence, and the sentence is its evidence. If no sentence does, it is drawn lighter and marked as general knowledge. A general relation can be wrong, because the code only checks that both ends exist and the type is valid.
+
+If the model's answer cannot be used, it is asked once more. If that also fails, the analysis stops with `The model's answer could not be used. Try again.` No topics are made up by code. With a decision model set, the graph is also rated in one request (are these the main subjects of the page, and do the relations hold). A rating below `good` asks the model one more time, and the second answer is shown whatever it is. If the second answer cannot be used, the first is shown. If the check fails, the first answer is shown and the side panel says so.
+
+The five relation types are a fixed list for now. As the system is used and a need appears, the list can become configurable, so the code stays generic. The prompt already builds its list of types from the one constant.
 
 ## Limits
 
-- The glossary and the relations are rule-based and coarse. They never invent anything, but they can miss a relation that spans several sentences, and they can mistake an adjective for a noun.
-- The cue words that give a relation its type are English. On a page in another language every relation is `related`.
-- Plain prose rarely has cue words, so most relations are `related`. The engine records every pair of topics that are near each other, at four levels (same sentence, same paragraph, neighbouring paragraphs, same section). The **Links** control above the graph chooses how many levels to draw. The default is **Plus neighbouring paragraphs**, and your choice is remembered on this device. Weaker levels are drawn lighter, and the graph does not move when you change the level. A topic with nothing near it stays alone, and when no relation is found at all the header says so.
+- The glossary and the relations are coarse. A glossary sentence is always a sentence of the page, but the model can still name a page element as a topic (for example a table of contents), though the prompt tells it not to.
+- The cue words that give a page relation its type are English. On a page in another language a page relation keeps the type the model gave.
 - Straight edges can pass behind other circles. Dragging a circle clears it.
 - The graph is drawn at a fixed size and scaled to the window, so on a narrow window the labels get small. Zoom in with **+**.
 - Only the top frame of a page is read, and only the first 40,000 characters. The model is sent at most 12,000.

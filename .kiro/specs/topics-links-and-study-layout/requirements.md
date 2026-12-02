@@ -1,5 +1,7 @@
 # Requirements: Topics, denser graph and a full-width Study section
 
+> **Superseded in part by `.kiro/specs/fix-topics-relations-scoring-glossary/`.** Relations now come from the model (`origin` page or general) and the nearness levels and the Links control were removed; the record is version 3; there is no code fallback for topics.
+
 ## Introduction
 
 The maintainer tried the Topics page on real pages. The topics, the glossary, and the suggested questions were good. Three things need to change:
