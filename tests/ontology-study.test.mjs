@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runStudy, defaultWeb, WEB_OFF_MESSAGE, NO_QUESTIONS_MESSAGE } from "../reader/ontology/study.js";
-import { renderStudy, renderStudyBusy } from "../reader/ontology/view.js";
+import { runStudy, defaultWeb, WEB_OFF_MESSAGE, NO_QUESTIONS_MESSAGE, NO_DECISION_MESSAGE } from "../reader/ontology/study.js";
+import { renderStudy, renderStudyBusy, scoringNote } from "../reader/ontology/view.js";
 import { studyButtonState, STUDY_LABEL, STUDY_CANCEL_LABEL } from "../reader/ontology/button-state.js";
 import { STUDY_LIMITS } from "../shared/ontology/study.js";
 import { OntologyError } from "../shared/ontology/common.js";
@@ -11,7 +11,8 @@ import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
 import { sessionPage, fakeSend } from "./ontology-fixtures.mjs";
 
 const NAMES = ["session", "session timeout", "idle connection", "load balancer", "cookie", "token refresh", "proxy"];
-const record = () => buildRecord({ candidates: NAMES, snapshot: sessionPage(), meta: { id: "id-1", analyzedAt: "2026-12-02T00:00:00.000Z", provider: "p", model: "m" } });
+const PROPOSALS = [{ from: "session", to: "cookie", type: "uses" }, { from: "session timeout", to: "session", type: "part-of" }, { from: "load balancer", to: "proxy", type: "related-to" }];
+const record = () => buildRecord({ candidates: NAMES, relations: PROPOSALS, snapshot: sessionPage(), meta: { id: "id-1", analyzedAt: "2026-12-02T00:00:00.000Z", provider: "p", model: "m" } });
 const keyOf = (rec, label) => rec.terms.find((t) => t.label === label).key;
 const ALL = (rec) => rec.terms.map((t) => t.key);
 
@@ -34,9 +35,25 @@ function fakeWeb({ ready = true, tool = "builtin_tavily_search", results = (q) =
   };
 }
 
+const NO_DECISION = { isReady: () => false, decideMany: async () => { throw new Error("must not be called"); } };
+/** A decision stand-in. `values` are the score values for the questions, in order; null is a refusal. */
+function fakeDecision(values, { fail = null, never = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    isReady: () => true,
+    async decideMany(args) {
+      calls.push(args);
+      if (never) return new Promise(() => {});
+      if (fail) throw fail;
+      return { results: args.questions.map((_, i) => (values[i] === null ? { ok: false, error: "refused" } : { ok: true, value: values[i] })) };
+    },
+  };
+}
+
 const run = (overrides = {}) => {
   const rec = overrides.record ?? record();
-  return runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: {}, send: fakeSend(QUESTIONS), web: fakeWeb(), ...overrides });
+  return runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: {}, send: fakeSend(QUESTIONS), web: fakeWeb(), decision: NO_DECISION, ...overrides });
 };
 
 /* ---------- runStudy ---------- */
@@ -45,7 +62,7 @@ test("Study gives questions linked to the selected topics, and links from the se
   const rec = record();
   const web = fakeWeb();
   const send = fakeSend(QUESTIONS);
-  const out = await runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: { x: 1 }, send, web });
+  const out = await runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: { x: 1 }, send, web, decision: NO_DECISION });
   assert.equal(out.capped, false);
   assert.deepEqual(out.keys.sort(), [keyOf(rec, "cookie"), keyOf(rec, "session")].sort());
   assert.deepEqual(out.questions.items.map((q) => q.question), ["How does a session timeout work?", "What is a cookie used for?", "Why does a proxy close idle connections?"]);
@@ -63,7 +80,7 @@ test("Study gives questions linked to the selected topics, and links from the se
 test("the model gets only the selected topics and their sentences, never the page", async () => {
   const rec = record();
   const send = fakeSend(QUESTIONS);
-  await runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: {}, send, web: fakeWeb() });
+  await runStudy({ record: rec, keys: [keyOf(rec, "session"), keyOf(rec, "cookie")], settings: {}, send, web: fakeWeb(), decision: NO_DECISION });
   const message = send.calls[0].message;
   assert.match(message, /session/);
   assert.match(message, /cookie/i);
@@ -288,7 +305,7 @@ test("Study keeps nothing: it writes to no storage, and nothing in it fetches, o
 });
 
 test("the stylesheet styles every class Study creates, with theme variables only", () => {
-  for (const c of ["study-question", "study-question-text", "study-question-meta", "study-copy", "study-link-title", "study-link-host", "study-link-snippet", "study-error", "study-notice", "study-heading", "chip-small", "study-copy-all", "study-columns", "study-column-head", "topics-study"]) {
+  for (const c of ["study-question", "study-question-text", "study-question-meta", "study-copy", "study-link-title", "study-link-host", "study-link-snippet", "study-error", "study-notice", "study-heading", "chip-small", "study-copy-all", "study-columns", "study-column-head", "topics-study", "study-score", "study-scoring-error"]) {
     assert.match(css, new RegExp(`\\.${c}\\b`), `.${c} has no rule`);
   }
   const study = css.slice(css.indexOf("/* ---- study"), css.indexOf("/* ---- saved graphs ---- */"));
@@ -387,46 +404,127 @@ test("Copy all says Copied. on success and the plain refusal message otherwise, 
   assert.match(script, /onCopy: \(text\) => copy\(text\)/);
 });
 
-test("the details at a level show only the relations at that level, and say how many are hidden", () => {
+test("the details show each relation with its origin: the page sentence, or general knowledge with no sentence", () => {
   const rec = record();
   const doc = new FakeDocument();
   const c = doc.createElement("div");
-  const key = rec.relations[0].from;
-  const mine = rec.relations.filter((r) => r.from === key || r.to === key);
-  renderDetails(doc, c, rec, key, { maxLevel: 4 });
-  assert.equal(byClass(c, "relation-item").length, mine.length);
-  assert.equal(byClass(c, "details-hidden").length, 0);
-  const weak = { ...rec, relations: [...rec.relations, { from: key, to: rec.terms.find((t) => t.key !== key && !mine.some((m) => m.from === t.key || m.to === t.key))?.key ?? rec.terms[1].key, type: "related-to", evidence: "A … B.", weight: 1, level: 4 }] };
-  const total = weak.relations.filter((r) => r.from === key || r.to === key).length;
-  renderDetails(doc, c, weak, key, { maxLevel: 3 });
-  assert.equal(byClass(c, "relation-item").length, total - 1);
-  assert.match(c.textContent, /1 more relation is hidden at this level\. Choose a wider level in the Links control above the graph\./);
-  renderDetails(doc, c, weak, key, { maxLevel: 4 });
-  assert.equal(byClass(c, "relation-item").length, total);
+  const general = rec.relations.find((r) => r.origin === "general");
+  const page = rec.relations.find((r) => r.origin === "page");
+  assert.ok(general && page);
+  renderDetails(doc, c, rec, page.from);
+  assert.ok(byClass(c, "relation-evidence").length >= 1);
+  assert.ok(c.textContent.includes(page.evidence));
+  renderDetails(doc, c, rec, general.from);
+  assert.match(c.textContent, /General knowledge, not stated on this page\./);
+  assert.ok(byClass(c, "relation-general").length >= 1);
+  assert.doesNotMatch(c.textContent, /Links control|hidden at this level/);
 });
 
-test("a topic whose relations are all hidden at the chosen level says so", () => {
+test("the header says when no relation was found, and has no note about code or a Links control", () => {
   const rec = record();
-  const key = rec.terms[0].key;
-  const other = rec.terms[1].key;
-  const only = { ...rec, relations: [{ from: key, to: other, type: "related-to", evidence: "A … B.", weight: 1, level: 4 }] };
-  const doc = new FakeDocument();
-  const c = doc.createElement("div");
-  renderDetails(doc, c, only, key, { maxLevel: 2 });
-  assert.match(c.textContent, /No relations at this level\./);
-  assert.match(c.textContent, /1 more relation is hidden/);
-});
-
-test("the header says so when the chosen level hides every relation, and not otherwise", () => {
-  const rec = record();
-  const weak = { ...rec, relations: rec.relations.map((r) => ({ ...r, level: 4 })) };
-  assert.match(notesFor(weak, { maxLevel: 3 }).join(" "), /Every relation of this graph is hidden by the Links control/);
-  assert.ok(!notesFor(weak, { maxLevel: 4 }).join(" ").includes("hidden by the Links control"));
-  assert.ok(!notesFor(rec, { maxLevel: 4 }).join(" ").includes("hidden by the Links control"));
+  assert.ok(!notesFor(rec).join(" ").includes("No relations were found"));
   const none = { ...rec, relations: [] };
-  assert.ok(!notesFor(none, { maxLevel: 1 }).join(" ").includes("hidden by the Links control"), "no relations at all is a different note");
+  assert.match(notesFor(none).join(" "), /No relations were found between these topics, so the graph shows only the topics\./);
+  assert.ok(!notesFor(none).join(" ").includes("Built without the model"));
+});
+
+test("the page has no Links control, and the legend explains the lighter edges", () => {
+  assert.doesNotMatch(page, /link-level|Links<\/label>/);
+  assert.doesNotMatch(script, /LINK_LEVELS|loadLevel|saveLevel|maxLevel|ontologyLinkLevel|links\.js/);
+  assert.doesNotMatch(css, /edge-level|edge-hidden|links-label|link-level/);
+  assert.match(css, /\.edge-origin-general \{ opacity: [0-9.]+; \}/);
+  assert.match(page, /lighter: general knowledge, not on this page/);
+});
+
+/* ---------- rating the questions with the decision model: one request ---------- */
+
+const QUESTIONS_ARR = ["How does a session timeout work?", "What is a cookie used for?", "Why does a proxy close idle connections?"];
+
+test("without a decision model the questions come as before, with no rating and no request", async () => {
+  const out = await run();
+  assert.deepEqual(out.scores, { off: true });
+  assert.equal(out.scoring, null);
+  assert.deepEqual(out.questions.items.map((q) => q.question), QUESTIONS_ARR);
+});
+
+test("with a decision model ALL the questions are rated in ONE request, on graph data only", async () => {
+  const decision = fakeDecision([2, 4, 3]);
+  const out = await run({ decision });
+  assert.deepEqual(out.scores, { pending: true });
+  assert.deepEqual(out.questions.items.map((q) => q.question), QUESTIONS_ARR, "shown in the model's order first");
+  const rated = await out.scoring;
+  assert.equal(decision.calls.length, 1, "never one request per question");
+  const [call] = decision.calls;
+  assert.equal(call.questions.length, 3);
+  assert.ok(call.questions.every((q, i) => q.type === "score" && q.tiers.length === 4 && q.instructions.endsWith(QUESTIONS_ARR[i])));
+  assert.match(call.state, /^Topics:/);
+  assert.ok(!call.state.includes(sessionPage().text), "the page text is not sent");
+  assert.ok(!QUESTIONS_ARR.some((q) => call.state.includes(q)), "the question texts are in the questions, not in the state");
+  assert.deepEqual(rated.items.map((q) => q.question), [QUESTIONS_ARR[1], QUESTIONS_ARR[2], QUESTIONS_ARR[0]], "best first");
+  assert.deepEqual(rated.items.map((q) => q.score.name), ["excellent", "good", "fair"]);
+  assert.equal(rated.unscored, 0);
+});
+
+test("equal scores keep the model's order, and a refused question goes last without a score", async () => {
+  const out = await run({ decision: fakeDecision([3, null, 3]) });
+  const rated = await out.scoring;
+  assert.deepEqual(rated.items.map((q) => q.question), [QUESTIONS_ARR[0], QUESTIONS_ARR[2], QUESTIONS_ARR[1]]);
+  assert.equal(rated.items[2].score, null);
+  assert.equal(rated.unscored, 1);
+});
+
+test("a failing rating is an error line, never a rejection, and never loses a question", async () => {
+  const out = await run({ decision: fakeDecision([], { fail: new Error("OpenAI 401 Unauthorized: bad key") }) });
+  assert.deepEqual(out.questions.items.map((q) => q.question), QUESTIONS_ARR);
+  assert.deepEqual(await out.scoring, { error: "OpenAI 401 Unauthorized: bad key" });
+});
+
+test("the result does not wait for the rating: a rating that never answers still lets Study finish", async () => {
+  const out = await run({ decision: fakeDecision([], { never: true }) });
+  assert.deepEqual(out.scores, { pending: true });
+  assert.equal(out.questions.items.length, 3);
+});
+
+test("no rating is requested when there are no questions", async () => {
+  const decision = fakeDecision([]);
+  const out = await run({ decision, send: fakeSend('{"questions": []}') });
+  assert.equal(decision.calls.length, 0);
+  assert.equal(out.scoring, null);
+});
+
+test("the line under the questions says how the rating went", () => {
+  const some = [{ question: "A?", keys: [] }];
+  assert.equal(scoringNote({ off: true }, some), NO_DECISION_MESSAGE);
+  assert.equal(NO_DECISION_MESSAGE, "Set a decision model in Settings to rank these questions.");
+  assert.equal(scoringNote({ off: true }, []), null, "nothing to rank, nothing to say");
+  assert.equal(scoringNote({ pending: true }, some), "Rating the questions…");
+  assert.equal(scoringNote({ error: "boom" }, some), "Scoring failed: boom. The questions are shown unscored.");
+  assert.equal(scoringNote({ unscored: 1 }, some), "1 question could not be scored.");
+  assert.equal(scoringNote({ unscored: 2 }, some), "2 questions could not be scored.");
+  assert.equal(scoringNote({ unscored: 0 }, some), null);
+  assert.equal(scoringNote({ none: true }, some), null);
+});
+
+test("each rated question shows its tier name and number, as text; unrated ones show none", () => {
   const doc = new FakeDocument();
   const c = doc.createElement("div");
-  renderHeader(doc, c, weak, { saved: false, maxLevel: 2 });
-  assert.match(c.textContent, /hidden by the Links control/);
+  const items = [
+    { question: "Best?", keys: [], score: { value: 3.6, tier: 4, name: "excellent", outOf: 4 } },
+    { question: "<img src=x onerror=alert(1)>?", keys: [], score: { value: 2.1, tier: 2, name: "fair", outOf: 4 } },
+    { question: "Unrated?", keys: [], score: null },
+  ];
+  renderStudy(doc, c, { keys: [], capped: false, questions: { items }, links: { off: true }, scores: { unscored: 1 } }, labelsOf(record()));
+  assert.deepEqual(byClass(c, "study-score").map((n) => n.textContent), ["excellent (4/4)", "fair (2/4)"]);
+  assert.match(c.textContent, /1 question could not be scored\./);
+  assert.deepEqual(findAll(c, (n) => n.tagName === "IMG"), []);
+  renderStudy(doc, c, { keys: [], capped: false, questions: { items: [{ question: "Q?", keys: [] }] }, links: { off: true }, scores: { off: true } }, labelsOf(record()));
+  assert.match(c.textContent, /Set a decision model in Settings to rank these questions\./);
+  assert.equal(byClass(c, "study-score").length, 0);
+});
+
+test("the page redraws the questions when the rating arrives, unless that result was replaced or cancelled", () => {
+  assert.match(script, /result\.scoring\?\.then\(\(rated\) => \{\s*if \(state\.shown !== result \|\| controller\.signal\.aborted\) return;/);
+  assert.match(script, /state\.shown = null; \/\/ a rating that arrives later belongs to a result that is gone/);
+  assert.match(page, /If a decision model is set, the selected topics, their definitions, the relations among them, and the suggested questions go to your decision provider in one request/);
+  assert.match(page, /The page text is never sent\./);
 });

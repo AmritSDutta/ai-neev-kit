@@ -10,7 +10,7 @@ const NAMES = ["session", "session timeout", "idle connection", "load balancer",
 let n = 0;
 /** A valid record for the given address. */
 function recordFor(url, id = `id-${++n}`, title = "A page") {
-  return buildRecord({ candidates: NAMES, snapshot: sessionPage({ url, title }), meta: { id, analyzedAt: "2026-12-02T00:00:00.000Z", provider: "p", model: "m" } });
+  return buildRecord({ candidates: NAMES, relations: [{ from: "session", to: "cookie", type: "uses" }, { from: "proxy", to: "load balancer", type: "related-to" }], snapshot: sessionPage({ url, title }), meta: { id, analyzedAt: "2026-12-02T00:00:00.000Z", provider: "p", model: "m" } });
 }
 
 const clock = (...times) => { let i = 0; return () => new Date(times[Math.min(i++, times.length - 1)]); };
@@ -74,16 +74,13 @@ test("a record that is not valid is refused on save", async () => {
   assert.equal(await store.count(), 0);
 });
 
-test("a graph saved before relations had a level (version 1) still opens", async () => {
+test("a record of another version is refused when saving, and a stored one reads as no record", async () => {
   const store = createGraphStore({ backend: createMemoryBackend() });
   const old = recordFor("https://a.example/old", "id-old");
-  old.version = 1;
-  for (const rel of old.relations) delete rel.level;
-  await store.put(old);
-  const opened = await store.get("id-old");
-  assert.equal(opened.version, 1);
-  assert.deepEqual(opened, old);
-  assert.equal((await store.list()).length, 1);
+  old.version = 2;
+  for (const rel of old.relations) { delete rel.origin; rel.level = 1; }
+  await assert.rejects(store.put(old), /not valid/);
+  assert.equal(await store.count(), 0);
 });
 
 test("a stored record that no longer validates is ignored with a warning, and the others still load", async () => {
@@ -92,7 +89,7 @@ test("a stored record that no longer validates is ignored with a warning, and th
   const store = createGraphStore({ backend, warn: (m) => warnings.push(m) });
   await store.put(recordFor("https://a.example/good", "id-good"));
   const broken = recordFor("https://a.example/broken", "id-broken");
-  broken.version = 3;
+  broken.version = 2;
   await backend.put({ urlKey: "https://a.example/broken", savedAt: "2026-12-02T00:00:00.000Z", record: broken });
   await backend.put({ urlKey: "https://a.example/junk", savedAt: "2026-12-02T00:00:00.000Z", record: { hello: "world" } });
   await backend.put({ urlKey: "https://a.example/nodate", record: recordFor("https://a.example/nodate") });
