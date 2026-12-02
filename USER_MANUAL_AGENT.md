@@ -228,7 +228,7 @@ Good to know:
 
 ### Fetching a web address
 
-If web search is on and the assistant wants to download a specific web address you did not mention, the same bar asks first, with **Allow once** and **Deny**. Addresses on the current page's site, or ones you typed in your message, do not ask.
+If web search is on and the assistant wants to download a specific web address you did not mention, the same bar asks first, with **Allow once** and **Deny**. Addresses on the current page's site, or ones you typed in your message, do not ask, unless the address has a `?` part (data added to the address) that is not the page's own address or one you typed.
 
 ---
 
@@ -324,6 +324,8 @@ When you switch to another web page:
 - Any **Always allow** choices are forgotten.
 - A reply still being written is stopped.
 - An open approval bar is closed and its request denied.
+
+The same happens when the tab goes to a **different website**, so the new site never gets what you said on the last one. Reloading the same site keeps the conversation.
 
 Switching to the **Settings** tab is the exception. Your conversation stays, and it is still there when you go back. (If you open settings some other way, for example from `chrome://extensions`, switch to it only after it has finished loading.)
 

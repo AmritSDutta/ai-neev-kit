@@ -33,6 +33,8 @@ const allCode = sourceFiles.map(read).join("\n");
 const LIMITS = [
   ["shared/llm/schema.js", "TOOL_LIMITS.maxDescriptionChars", /maxDescriptionChars:\s*(\d+)/],
   ["shared/llm/schema.js", "TOOL_LIMITS.maxSchemaChars", /maxSchemaChars:\s*(\d+)/],
+  ["shared/webmcp/protocol.js", "MAX_PAGE_SCHEMA_CHARS", /MAX_PAGE_SCHEMA_CHARS\s*=\s*(\d+)/],
+  ["shared/webmcp/protocol.js", "MAX_PAGE_RESULT_CHARS", /MAX_PAGE_RESULT_CHARS\s*=\s*(\d+)/],
   ["shared/llm/schema.js", "TOOL_BUDGETS.page.maxTools", /page:\s*Object\.freeze\(\{\s*maxTools:\s*(\d+)/],
   ["shared/llm/schema.js", "TOOL_BUDGETS.page.maxTotalChars", /page:\s*Object\.freeze\(\{[^}]*maxTotalChars:\s*(\d+)/],
   ["shared/llm/schema.js", "TOOL_BUDGETS.builtin.maxTools", /builtin:\s*Object\.freeze\(\{\s*maxTools:\s*(\d+)/],

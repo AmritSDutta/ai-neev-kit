@@ -14,7 +14,7 @@ import { accessBannerText } from "../shared/ui/access-banner.js";
 import { createPageBanner } from "../shared/ui/page-banner.js";
 import { createPauseStore, mountPauseButton, renderPausedNotice } from "../shared/ui/pause.js";
 import { createApprovalBar } from "../shared/ui/approval.js";
-import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
+import { createEgressGuard, hostsInText, urlsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
@@ -326,6 +326,7 @@ async function main() {
       // A fetch or scrape the model chose asks first, unless the address is the page's own host or one the user typed.
       const egress = createEgressGuard({
         allowedHosts: () => [paused ? null : hostOfUrl(current?.url), ...hostsInText(text)],
+        allowedUrls: () => [paused ? null : current?.url, ...urlsInText(text)].filter(Boolean),
         requestApproval: approval.request,
       });
       if (!gate.isCurrent(turn)) return;

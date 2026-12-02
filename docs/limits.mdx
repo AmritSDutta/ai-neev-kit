@@ -17,6 +17,8 @@ A row with no constant comes from a literal in the code, named in the last colum
 | Characters per tool schema | 8,000 | `TOOL_LIMITS.maxSchemaChars` |
 | Agent: page tools, count | 15 | `TOOL_BUDGETS.page.maxTools` |
 | Agent: page tools, total characters | 32,000 | `TOOL_BUDGETS.page.maxTotalChars` |
+| Agent: a page tool's schema, cut in the content script (a larger one becomes an open object schema) | 8,000 characters | `MAX_PAGE_SCHEMA_CHARS` |
+| Agent: a page tool's result, cut in the content script | 32,000 characters | `MAX_PAGE_RESULT_CHARS` |
 | Built-in tools (page read, dictionary, math, web, and decision), both apps, count | 8 | `TOOL_BUDGETS.builtin.maxTools` |
 | Built-in tools, total characters | 12,000 | `TOOL_BUDGETS.builtin.maxTotalChars` |
 | All tools sent to the model | 23 tools and 44,000 characters: the two budgets together | `TOOL_LIMITS` |

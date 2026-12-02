@@ -140,6 +140,8 @@ The agent keeps a separate session for each tab you work in, and clears it when 
 | An approval bar that is open | Closed. The call on screen and any call queued behind it are denied. |
 
 
+**Another site in the same tab.** When the tab goes to a page on another origin, the chat history and the window, the "Always allow" origins, a turn in progress, and an open approval bar are cleared as on a tab switch, and the status line says `New site in this tab: the conversation was cleared.` A reload of the same site keeps them.
+
 **Settings is not a tab switch.** The options page opens in a tab, but activating it does not count as a switch. The conversation, the history, and a running turn stay as they were, and they are still there when you go back to the page. **Settings** focuses the options tab if it is already open, and opens one otherwise. An options tab opened another way, for example from `chrome://extensions`, is recognized once its page has loaded.
 
 The history sent to the model holds at most 30 entries, which is 15 exchanges. Older entries drop off.

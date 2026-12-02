@@ -2,7 +2,7 @@
 // No extension APIs here: `sendToBackground` is supplied by the app.
 
 import {
-  CHANNEL, DIRECTIONS, MESSAGE_TYPES, createEnvelope, isEnvelope, sanitizeTool, targetOriginFor,
+  CHANNEL, DIRECTIONS, MESSAGE_TYPES, capPageResult, createEnvelope, isEnvelope, sanitizeTool, targetOriginFor,
 } from "./protocol.js";
 
 export const LIST_TIMEOUT_MS = 8000;
@@ -79,7 +79,8 @@ export function createContentClient({
   function executeTool(name, args, { expectReadOnly = false, frameId = 0, fromOrigins } = {}) {
     const payload = { name, args: args ?? {}, expectReadOnly: expectReadOnly === true, frameId };
     if (fromOrigins) payload.fromOrigins = fromOrigins;
-    return request(MESSAGE_TYPES.EXECUTE_TOOL, payload, executeTimeoutMs, "execute");
+    // the page controls the result: one too large is cut here, before it leaves the content script
+    return request(MESSAGE_TYPES.EXECUTE_TOOL, payload, executeTimeoutMs, "execute").then(capPageResult);
   }
 
   /** Removes the listener, clears timers, and rejects every pending request. */

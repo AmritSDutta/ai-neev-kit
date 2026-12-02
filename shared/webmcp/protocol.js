@@ -21,6 +21,10 @@ const TYPE_DIRECTION = {
 
 export const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 export const MAX_DESCRIPTION_CHARS = 2000;
+/** A tool's `inputSchema` longer than this (serialized) is replaced by an open object schema before it leaves the content script. */
+export const MAX_PAGE_SCHEMA_CHARS = 8000;
+/** A tool result longer than this (serialized) is cut before it leaves the content script. */
+export const MAX_PAGE_RESULT_CHARS = 32000;
 
 /**
  * Builds a message. Requests (`LIST_TOOLS`, `EXECUTE_TOOL`) go to the page and carry an `id`.
@@ -72,7 +76,9 @@ export function sanitizeTool(tool) {
   if (!tool || typeof tool !== "object") return null;
   const name = tool.name;
   if (typeof name !== "string" || !TOOL_NAME_PATTERN.test(name)) return null;
-  const schema = toPlainJson(tool.inputSchema, null);
+  let schema = toPlainJson(tool.inputSchema, null);
+  // the page controls the schema: one too large to send is replaced, here in the content script, before it goes anywhere
+  if (schema !== null && JSON.stringify(schema).length > MAX_PAGE_SCHEMA_CHARS) schema = null;
   const frameId = Number.isInteger(tool.frameId) && tool.frameId >= 0 ? tool.frameId : 0;
   const annotations = tool.annotations && typeof tool.annotations === "object" ? tool.annotations : {};
   return {
@@ -85,6 +91,21 @@ export function sanitizeTool(tool) {
     },
     frameId,
   };
+}
+
+/**
+ * A tool result, cut at the source: a result longer than `MAX_PAGE_RESULT_CHARS` once serialized becomes its first
+ * `MAX_PAGE_RESULT_CHARS` characters and a `[truncated N chars]` marker. A shorter result is returned unchanged.
+ */
+export function capPageResult(result) {
+  let text;
+  try {
+    text = typeof result === "string" ? result : JSON.stringify(result);
+  } catch {
+    return result;
+  }
+  if (typeof text !== "string" || text.length <= MAX_PAGE_RESULT_CHARS) return result;
+  return `${text.slice(0, MAX_PAGE_RESULT_CHARS)}[truncated ${text.length - MAX_PAGE_RESULT_CHARS} chars]`;
 }
 
 /** What a frame with no named origin (a sandboxed frame, for example) reports. Many frames can share it. */

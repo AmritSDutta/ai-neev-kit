@@ -21,7 +21,7 @@ import { createOptionsTabs, filterActivations } from "../shared/ui/options-tab.j
 import { accessBannerText } from "../shared/ui/access-banner.js";
 import { createPageBanner } from "../shared/ui/page-banner.js";
 import { createPauseStore, mountPauseButton, renderPausedNotice } from "../shared/ui/pause.js";
-import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
+import { createEgressGuard, hostsInText, urlsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { renderToolList } from "./tool-list.js";
 import { pageReadResult, PAGE_READ_PAUSED_ERROR } from "./page-read.js";
 import { extractPage } from "../shared/page/extract.js";
@@ -171,7 +171,17 @@ async function main() {
         canReadPage = frames.length > 0;
         if (frames.length) pageBanner.show(tabId, top);
         else pageBanner.hide();
+        // another site in the same tab: the next site must not get what was said on the last one
+        const moved = session.changeOrigin(top);
+        if (moved) {
+          gate.cancel(); // a turn started on the last site stops
+          approval.cancelAll(); // and so does any approval it was waiting for
+          chat.clear();
+          chat.hideThinking();
+          chat.setSendEnabled(true);
+        }
         session.setTopHost(hostOfUrl(top)); // fetches of this host need no approval
+        session.setTopUrl(frames.find((f) => f.frameId === 0)?.url);
         const all = collectPageTools(frames);
         const { visible, hidden } = visiblePageTools(all, { top, includeCrossOrigin: settings.includeCrossOriginTools === true });
         session.setTools(visible);
@@ -182,7 +192,7 @@ async function main() {
             ? SCAN_MESSAGES.loading
             : unavailable || "This page has not registered any tools.",
         });
-        setStatus(top ? `Tab origin: ${top}` : "Tab origin unknown.");
+        setStatus(top ? (moved ? `New site in this tab: the conversation was cleared. Tab origin: ${top}` : `Tab origin: ${top}`) : "Tab origin unknown.");
       } while (refreshAgain);
     } catch (err) {
       canReadPage = false;
@@ -242,8 +252,10 @@ async function main() {
     });
     // A fetch or scrape the model chose asks first, unless the address is the tab's own host or one the user typed.
     const messageHosts = hostsInText(text);
+    const messageUrls = urlsInText(text);
     const egress = createEgressGuard({
       allowedHosts: () => [session.topHost, ...messageHosts],
+      allowedUrls: () => [session.topUrl, ...messageUrls].filter(Boolean),
       requestApproval: approval.request,
     });
     // builtin_read_page: the same extraction the reader uses, in the top frame of the tab this turn started in.

@@ -95,7 +95,7 @@ For that reason, a page's own "read-only" label is the weakest link. The approva
 
 ## A fetch the model chose
 
-A separate prompt covers `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch`. It uses the same bar with two buttons only. It lists the tool, the full addresses, and why you are asked, and offers **Allow once** and **Deny**. It appears unless every address is on the tab's own host or a host you typed in the message. See [Tools and prompt](/agent/tools-and-prompt) for the rule, and [Security](/security) for the reason.
+A separate prompt covers `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch`. It uses the same bar with two buttons only. It lists the tool, the full addresses, and why you are asked, and offers **Allow once** and **Deny**. It appears unless every address is on the tab's own host or a host you typed in the message. An address on those hosts with a query string (`?…`) asks too, unless it is the page's own address or one you typed. See [Tools and prompt](/agent/tools-and-prompt) for the rule, and [Security](/security) for the reason.
 
 ## The `confirmToolCalls` setting
 

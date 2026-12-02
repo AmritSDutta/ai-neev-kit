@@ -242,7 +242,7 @@ Only one provider is active at a time. Keys you entered for the others are kept 
 
 Searching never asks. But if the Reader wants to **download a specific web address** you did not mention, an approval bar shows the address with **Allow once** and **Deny**.
 
-- Addresses on the site you are reading, or ones you typed in your question, do not ask.
+- Addresses on the site you are reading, or ones you typed in your question, do not ask, unless the address has a `?` part (data added to the address) that is not the page's own address or one you typed.
 - No answer in 60 seconds counts as Deny.
 - A denied download sends nothing.
 

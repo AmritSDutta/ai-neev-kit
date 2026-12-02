@@ -1,5 +1,7 @@
 // A model-chosen fetch or scrape can carry the conversation to any host, so it needs the user's approval
 // unless every address is on the page the user is reading, or in the message the user just typed.
+// An address on such a host that carries data after "?" also asks, unless it is exactly the page's address or one
+// the user typed: a query string is where text from the conversation would be put.
 // Search tools are not gated: their query goes to the search vendor, and the attacker cannot read it.
 //
 // Hosts that came back in search results never count as allowed. An injection usually arrives through a result,
@@ -45,6 +47,34 @@ const URL_IN_TEXT = /https?:\/\/[^\s<>"'`)\]}]+/gi;
 const DOMAIN_IN_TEXT = /(?<![\w@.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})(?![\w-])/gi;
 const IPV4_IN_TEXT = /(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?!\w|\.\w)/g;
 
+/** The address in a canonical form (`new URL(...).href`), or `null` when it is not an http or https address. */
+function canonicalUrl(value) {
+  try {
+    const url = new URL(String(value).trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const hasQuery = (value) => {
+  try {
+    return new URL(String(value).trim()).search.length > 1;
+  } catch {
+    return false;
+  }
+};
+
+/** Full http(s) addresses the user typed in a message, in canonical form. */
+export function urlsInText(message) {
+  const urls = new Set();
+  for (const match of String(message ?? "").matchAll(URL_IN_TEXT)) {
+    const url = canonicalUrl(match[0].replace(/[.,;:!?]+$/, ""));
+    if (url) urls.add(url);
+  }
+  return urls;
+}
+
 /** Hosts the user typed in a message: full http(s) addresses, bare domains such as `example.com/page`, and IPv4 addresses. */
 export function hostsInText(message) {
   const hosts = new Set();
@@ -65,13 +95,18 @@ export function hostsInText(message) {
 /**
  * @param {object} options
  * @param {Iterable<string> | (() => Iterable<string>)} options.allowedHosts hosts that need no approval (the active tab's host plus the hosts in the user's message)
+ * @param {Iterable<string> | (() => Iterable<string>)} [options.allowedUrls] exact addresses that need no approval even with a query string (the page's own address and the addresses in the user's message)
  * @param {(request: object) => Promise<string>} options.requestApproval shows the approval bar
  * @param {number} [options.timeoutMs] defaults to 60,000
  */
-export function createEgressGuard({ allowedHosts, requestApproval, timeoutMs = APPROVAL_TIMEOUT_MS }) {
+export function createEgressGuard({ allowedHosts, allowedUrls = [], requestApproval, timeoutMs = APPROVAL_TIMEOUT_MS }) {
   const allowed = () => {
     const list = typeof allowedHosts === "function" ? allowedHosts() : allowedHosts;
     return new Set([...(list ?? [])].map(normalizeHost).filter(Boolean));
+  };
+  const exact = () => {
+    const list = typeof allowedUrls === "function" ? allowedUrls() : allowedUrls;
+    return new Set([...(list ?? [])].map(canonicalUrl).filter(Boolean));
   };
 
   return {
@@ -84,13 +119,21 @@ export function createEgressGuard({ allowedHosts, requestApproval, timeoutMs = A
       const urls = urlsFor(toolName, args);
       if (urls === null) return execute();
       const known = allowed();
+      const typed = exact();
       const outside = [...new Set(urls.map(hostOfUrl).filter((h) => h !== null && !known.has(h)))];
-      if (!outside.length) return execute();
+      // on an allowed host, an address with a query string asks too, unless it is exactly one the page or the user gave
+      const carrying = urls.filter((u) => {
+        const host = hostOfUrl(u);
+        return host !== null && known.has(host) && hasQuery(u) && !typed.has(canonicalUrl(u));
+      });
+      if (!outside.length && !carrying.length) return execute();
 
-      const hostList = outside.join(", ");
-      const reason = outside.length === 1
-        ? `${hostList} is not the page you are on, and you did not type it in your message.`
-        : `${hostList} are not the page you are on, and you did not type them in your message.`;
+      const hostList = [...new Set([...outside, ...carrying.map(hostOfUrl)])].join(", ");
+      const reason = outside.length
+        ? (outside.length === 1
+          ? `${outside.join(", ")} is not the page you are on, and you did not type it in your message.`
+          : `${outside.join(", ")} are not the page you are on, and you did not type them in your message.`)
+        : "The address carries data after \"?\", and it is not the page's address or one you typed.";
       const { choice, timedOut } = await askWithTimeout({
         requestApproval,
         request: { kind: "egress", tool: { name: toolName }, urls, reason },
