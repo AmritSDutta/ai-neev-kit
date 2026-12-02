@@ -8,7 +8,8 @@ import { READER_DEFAULTS } from "../reader/store.js";
 import { RELATION_TYPES } from "../shared/ontology/common.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
+// line endings are normalized, so a Windows checkout with CRLF reads the same as a Linux one
+const read = (p) => readFileSync(resolve(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 /* ---------- the setting ---------- */
@@ -200,12 +201,12 @@ test("every import in the page's code resolves to a file that exports the names 
   for (const file of files) {
     const text = stripComments(read(file));
     for (const m of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g)) {
-      const target = resolve(dirname(resolve(ROOT, file)), m[2]);
+      const target = resolve(dirname(resolve(ROOT, file)), m[2]).replaceAll("\\", "/"); // forward slashes on every platform
       assert.ok(existsSync(target), `${file} imports ${m[2]}, which does not exist`);
       if (/reader\/ontology\.js$|reader\/sidebar\.js$/.test(target)) continue; // those start the page when imported
-      if (!/\/(shared\/ui\/(theme|options-tab|dom|chat|approval|pause|turn|page-banner|access-banner)|shared\/(llm|web|decision|dictionary|math|ontology|data|page)\/)/.test(target.replaceAll("\\", "/")) && !target.includes("/reader/")) continue;
+      if (!/\/(shared\/ui\/(theme|options-tab|dom|chat|approval|pause|turn|page-banner|access-banner)|shared\/(llm|web|decision|dictionary|math|ontology|data|page)\/)/.test(target) && !target.includes("/reader/")) continue;
       // modules that touch the browser when imported are checked by name only
-      const source = readFileSync(target, "utf8");
+      const source = readFileSync(target, "utf8").replace(/\r\n/g, "\n");
       for (const raw of m[1].split(",")) {
         const name = raw.trim().split(/\s+as\s+/)[0];
         if (!name) continue;

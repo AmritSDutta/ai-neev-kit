@@ -272,7 +272,7 @@ test("hostile text from a model or a search is shown as text, never as markup", 
 
 /* ---------- the page ---------- */
 
-const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const page = read("reader/ontology.html");
 const script = read("reader/ontology.js");
 const css = read("reader/ontology.css");
