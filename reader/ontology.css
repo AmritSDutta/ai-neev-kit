@@ -98,32 +98,70 @@
   }
 }
 
-/* The side column can be long (details, study results, glossary). The graph stays in view beside it. */
+/* The side column can be long (details, study results, glossary). The graph stays in view beside it, and the side panel
+   stays within the height of the window, so a long glossary scrolls inside its tab. */
 @media (min-width: 901px) {
   .topics-graph {
     position: sticky;
     top: 16px;
   }
+
+  .topics-side {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+  }
 }
 
-.topics-main h2,
 .topics-saved h2 {
   margin: 0 0 8px;
   font-size: 15px;
 }
 
+/* The side column is one panel with three tabs (Top terms, Details, Glossary), one shown at a time. */
 .topics-side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   min-width: 0;
 }
 
-.topics-side > section {
+.side-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.side-tab {
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.side-tab[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.side-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.side-panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
   padding: 12px;
+  min-height: 0;
+  overflow: auto;
 }
 
 .graph-toolbar {
@@ -393,8 +431,7 @@
 }
 
 .glossary {
-  max-height: 340px;
-  overflow: auto;
+  min-width: 0;
 }
 
 .glossary-button {

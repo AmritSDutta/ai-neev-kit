@@ -43,16 +43,18 @@
         </section>
 
         <aside class="topics-side">
-          <section aria-label="Top terms">
-            <h2>Top terms</h2>
+          <div id="side-tabs" class="side-tabs" role="tablist" aria-label="Topic panels">
+            <button id="tab-terms" class="side-tab" type="button">Top terms</button>
+            <button id="tab-details" class="side-tab" type="button">Details</button>
+            <button id="tab-glossary" class="side-tab" type="button">Glossary</button>
+          </div>
+          <section id="panel-terms" class="side-panel">
             <div id="top-terms" class="chips"></div>
           </section>
-          <section aria-label="Details">
-            <h2>Details</h2>
+          <section id="panel-details" class="side-panel">
             <div id="details" class="details"></div>
           </section>
-          <section aria-label="Glossary">
-            <h2>Glossary</h2>
+          <section id="panel-glossary" class="side-panel">
             <label class="visually-hidden" for="glossary-search">Search the glossary</label>
             <input id="glossary-search" type="text" placeholder="Search the glossary" autocomplete="off" />
             <div id="glossary" class="glossary"></div>

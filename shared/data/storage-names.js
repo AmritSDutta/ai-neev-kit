@@ -1,4 +1,4 @@
-// Stored names: every value an app keeps in chrome.storage starts with its storage name and an underscore, so each app owns
+// Stored names: every value an app keeps in extension storage starts with its storage name and an underscore, so each app owns
 // its keys by name (the Reader stores as "reader", the Agent, WebMCP Explorer, as "explorer"). Each extension's storage is
 // already private to it; this is a naming rule, not extra protection. Pure: no extension API.
 
