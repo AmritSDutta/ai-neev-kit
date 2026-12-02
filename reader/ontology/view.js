@@ -20,6 +20,7 @@ export function notesFor(record) {
   if (record.source.mode === "code") notes.push("Built without the model: the model's reply could not be used, so the topics were found by code.");
   if (record.source.short) notes.push("This page had fewer than 5 topics.");
   if (record.source.truncated) notes.push(`Only the first ${record.source.analyzedChars.toLocaleString("en-US")} characters of the page were sent to the model. Counts use the whole page text.`);
+  if (!record.relations.length) notes.push("No relations were found between these topics on this page, so the graph shows only the topics. Topics that never appear close together on the page are not linked.");
   if (record.dropped > 0) notes.push(`${record.dropped} suggested ${record.dropped === 1 ? "topic was" : "topics were"} left out because ${record.dropped === 1 ? "it is" : "they are"} not on the page.`);
   return notes;
 }
@@ -128,4 +129,80 @@ export function renderSaved(doc, container, items, { currentId = null, onOpen = 
     list.append(row);
   }
   container.replaceChildren(list);
+}
+
+/** What Study is doing, shown while it works. */
+export function renderStudyBusy(doc, container) {
+  container.replaceChildren(el(doc, "p", "empty muted", "Asking the model for questions…"));
+}
+
+/**
+ * The result of a Study run: the questions, each with the topics it is about and a Copy button, and the reading links grouped by
+ * the topic searched for. Links are plain anchors to `http` and `https` addresses that the search provider returned; they open in a
+ * new tab and are never fetched here.
+ * @param {object} result from `runStudy`
+ * @param {Map<string, string>} labels topic key -> label
+ * @param {{ onSelect?: (key: string) => void, onCopy?: (text: string) => void }} [handlers]
+ */
+export function renderStudy(doc, container, result, labels, { onSelect = () => {}, onCopy = () => {} } = {}) {
+  const parts = [];
+  if (result.capped) parts.push(el(doc, "p", "study-note muted", "Study used the 10 most frequent of the selected topics."));
+
+  const qHead = el(doc, "h3", "study-heading", "Questions to explore");
+  parts.push(qHead);
+  if (result.questions.error) {
+    parts.push(el(doc, "p", "study-error", `Could not get questions: ${result.questions.error}`));
+  } else if (!result.questions.items.length) {
+    parts.push(el(doc, "p", "empty muted", "The model did not suggest any usable questions. Try again."));
+  } else {
+    const list = el(doc, "ol", "study-questions");
+    for (const item of result.questions.items) {
+      const row = el(doc, "li", "study-question");
+      row.append(el(doc, "p", "study-question-text", item.question));
+      const meta = el(doc, "div", "study-question-meta");
+      for (const key of item.keys) {
+        const chip = el(doc, "button", "chip chip-small", labels.get(key) ?? key);
+        chip.type = "button";
+        chip.setAttribute("aria-label", `Select the topic ${labels.get(key) ?? key}`);
+        chip.addEventListener("click", () => onSelect(key));
+        meta.append(chip);
+      }
+      const copy = el(doc, "button", "study-copy", "Copy");
+      copy.type = "button";
+      copy.setAttribute("aria-label", `Copy the question: ${item.question}`);
+      copy.addEventListener("click", () => onCopy(item.question));
+      meta.append(copy);
+      row.append(meta);
+      list.append(row);
+    }
+    parts.push(list);
+  }
+
+  parts.push(el(doc, "h3", "study-heading", "Further reading"));
+  if (result.links.off) {
+    parts.push(el(doc, "p", "empty muted", "Web search is off. Turn it on in Settings to see reading links."));
+  } else if (result.links.error) {
+    parts.push(el(doc, "p", "study-error", `Could not search: ${result.links.error}`));
+  } else {
+    for (const group of result.links.groups) {
+      parts.push(el(doc, "h4", "study-query", `About ${group.query}`));
+      if (group.error) parts.push(el(doc, "p", "study-error", `The search failed: ${group.error}`));
+      else if (!group.links.length) parts.push(el(doc, "p", "empty muted", "No links were found."));
+      else {
+        const list = el(doc, "ul", "study-links");
+        for (const link of group.links) {
+          const item = el(doc, "li", "study-link");
+          const a = el(doc, "a", "study-link-title", link.title);
+          a.setAttribute("href", link.url);
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener noreferrer");
+          item.append(a, el(doc, "span", "study-link-host muted", link.host));
+          if (link.snippet) item.append(el(doc, "p", "study-link-snippet muted", link.snippet));
+          list.append(item);
+        }
+        parts.push(list);
+      }
+    }
+  }
+  container.replaceChildren(...parts);
 }

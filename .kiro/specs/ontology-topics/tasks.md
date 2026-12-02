@@ -30,12 +30,14 @@ Each phase is one pull request. A phase is done when its tasks are checked, `npm
 
 ## Phase 2.1: Study (mandatory)
 
-- [ ] S.1 Study button states and the 10-term cap; **Select all** and **Clear selection** reuse the interaction layer. _S1, S2_
-- [ ] S.2 The model call and the web searches in parallel with `Promise.allSettled`, the budget reset, cancel. _S2, S6, S9_
-- [ ] S.3 Render questions (terms clickable, Copy) and links (grouped, `noopener noreferrer`, never fetched), web-search-off message, the privacy notice. _S3 to S5, S7_
-- [ ] S.4 Clear on opening another graph, nothing saved. _S8_
-- [ ] S.5 Tests as in S10.
-- [ ] S.6 Docs: the Topics page doc, the user manual, the demo test plan, `docs/limits.mdx`, `docs/DECISIONS.md`. _A7_
+- [x] S.1 Study button states and the 10-term cap; **Select all** and **Clear selection** reuse the interaction layer. _S1, S2_
+- [x] S.2 The model call and the web searches in parallel with `Promise.allSettled`, the budget reset, cancel. _S2, S6, S9_
+- [x] S.3 Render questions (terms clickable, Copy) and links (grouped, `noopener noreferrer`, never fetched), web-search-off message, the privacy notice. _S3 to S5, S7_
+- [x] S.4 Clear on opening another graph, nothing saved. _S8_
+- [x] S.5 Tests as in S10.
+- [x] S.6 Docs: the Topics page doc, the user manual, the demo test plan, `docs/limits.mdx`, `docs/DECISIONS.md`. _A7_
+- [x] S.7 **Found while building it:** a refusal was accepted as a question (a question must now look like one), and Cancel waited for the searches to finish (it is now immediate). Both fixed with tests. _S3, S9_
+- [x] S.8 **Edges.** A real run showed circles without edges: a page whose topics never share a sentence had no relation. Relations now also come from nearness (one paragraph, neighbouring paragraphs), only for topics no sentence links. See `docs/DECISIONS.md`. _1.8_
 
 ## Phase 3: `d3-force` layout (conditional)
 

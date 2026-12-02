@@ -172,6 +172,11 @@ test("a focused node shows a ring on its circle for keyboard focus, and no brows
   assert.match(css, /\.graph:focus-visible \{\s*outline: 2px solid var\(--accent\)/);
 });
 
+test("on a wide window the graph stays in view while the side column is scrolled, and on a narrow one it does not", () => {
+  assert.match(css, /@media \(min-width: 901px\) \{\s*\.topics-graph \{\s*position: sticky;\s*top: 16px;/);
+  assert.doesNotMatch(css.replace(/@media \(min-width: 901px\) \{[\s\S]*?\n\}\n/, ""), /position: sticky/);
+});
+
 test("motion respects prefers-reduced-motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.node-circle \{\s*transition/);
   assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/, ""), /transition|animation/);

@@ -254,12 +254,17 @@ test("a cue word right after a negation is not used", () => {
 });
 
 test("a title or heading line names things but does not relate them", () => {
-  const filler = "Gamma gamma. Delta delta. Epsilon epsilon. Zeta zeta.";
   const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
-  const onlyHeading = pageOf(["Alpha and Beta", "Alpha is here. Beta is there. Alpha again. Beta again.", filler], { headings: ["Alpha and Beta"], title: "Alpha and Beta" });
-  assert.equal(build(names, onlyHeading).relations.length, 0);
-  const withSentence = pageOf(["Alpha and Beta", "Alpha and beta meet here. Alpha again. Beta again.", filler], { headings: ["Alpha and Beta"] });
-  assert.equal(build(names, withSentence).relations[0].weight, 1);
+  const far = ["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."]; // alpha and beta are four paragraphs apart
+  const onlyHeading = pageOf(["Alpha and Beta", ...far], { headings: ["Alpha and Beta"], title: "Alpha and Beta" });
+  const record = build(names, onlyHeading);
+  const key = (label) => term(record, label).key;
+  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === [key("alpha"), key("beta")].sort().join()), "the heading alone does not link alpha and beta");
+  const withSentence = pageOf(["Alpha and Beta", "Alpha and beta meet here.", ...far.slice(1)], { headings: ["Alpha and Beta"] });
+  const linked = build(names, withSentence);
+  const relation = linked.relations.find((r) => [r.from, r.to].includes(term(linked, "alpha").key) && [r.from, r.to].includes(term(linked, "beta").key));
+  assert.equal(relation.weight, 1);
+  assert.equal(relation.evidence, "Alpha and beta meet here.", "the evidence is the sentence of the page, not the heading");
 });
 
 test("a cue word outside the stretch between the two topics is not used", () => {
@@ -289,9 +294,107 @@ test("a topic and the longer topic that contains it are never related to each ot
   assert.equal(record.relations.length, 0);
 });
 
-test("relations are never invented between topics that do not share a sentence", () => {
-  const page = pageOf(["Alpha one. Alpha two.", "Beta one. Beta two."]);
-  assert.equal(build(["alpha", "beta"], page).relations.length, 0);
+test("topics that are far apart on the page are never related", () => {
+  const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
+  const page = pageOf(["Alpha one. Alpha two.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one. Beta two."]);
+  const record = build(names, page);
+  const pair = [term(record, "alpha").key, term(record, "beta").key].sort().join();
+  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === pair), "alpha and beta have three paragraphs between them");
+});
+
+/* ---------- relations by how close the topics are ---------- */
+
+const FIVE = ["alpha", "beta", "gamma", "delta", "epsilon"];
+const SPACER = ["Gamma gamma.", "Delta delta.", "Epsilon epsilon."];
+const pairOf = (record, a, b) => record.relations.find((r) => [r.from, r.to].includes(term(record, a).key) && [r.from, r.to].includes(term(record, b).key));
+
+test("two topics in one paragraph but different sentences are related, with both sentences as the evidence", () => {
+  const record = build(FIVE, pageOf(["Alpha opens the paragraph. Some other words here. Beta closes it.", ...SPACER]));
+  const relation = pairOf(record, "alpha", "beta");
+  assert.equal(relation.type, "related-to");
+  assert.equal(relation.weight, 1);
+  assert.equal(relation.evidence, "Alpha opens the paragraph. … Beta closes it.");
+  assert.equal(relation.from, term(record, "alpha").key, "the earlier one is the source");
+  assert.ok(validateRecord(record));
+});
+
+test("the weight of a paragraph-level relation counts the paragraphs where the two appear", () => {
+  const record = build(FIVE, pageOf(["Alpha first. Beta second.", ...SPACER, "Beta first. Alpha second.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon."]));
+  const relation = pairOf(record, "alpha", "beta");
+  assert.equal(relation.weight, 2);
+  assert.equal(relation.from, term(record, "alpha").key, "the first time they appear sets the direction");
+});
+
+test("topics in neighbouring paragraphs are related, and a heading between them breaks the neighbourhood", () => {
+  const near = build(FIVE, pageOf(["Alpha here.", "Beta here.", ...SPACER]));
+  const link = pairOf(near, "alpha", "beta");
+  assert.equal(link.type, "related-to");
+  assert.equal(link.evidence, "Alpha here. … Beta here.");
+  const split = build(FIVE, pageOf(["Alpha here.", "Next section", "Beta here.", ...SPACER], { headings: ["Next section"] }));
+  assert.equal(pairOf(split, "alpha", "beta"), undefined, "a heading line lies between the two paragraphs");
+});
+
+test("a link from nearness alone only connects a topic that no sentence links", () => {
+  const page = pageOf([
+    "Alpha uses beta here.", // alpha and beta: one sentence, so both are linked
+    "Gamma sits in this paragraph. Delta also does.", // gamma and delta: one paragraph, and nothing else links them
+    "Epsilon is alone here.", // epsilon is next to gamma and delta
+  ]);
+  const record = build(FIVE, page);
+  const sentence = pairOf(record, "alpha", "beta");
+  assert.equal(sentence.type, "uses");
+  assert.equal(sentence.weight, 1);
+  assert.equal(record.relations[0], sentence, "a sentence-level relation is listed first");
+  assert.ok(pairOf(record, "gamma", "delta"), "two topics in one paragraph are connected");
+  const epsilon = term(record, "epsilon").key;
+  assert.equal(record.relations.filter((r) => r.from === epsilon || r.to === epsilon).length, 1, "a neighbour gets only its strongest link");
+  assert.equal(record.relations.length, 3, "alpha and beta are already linked, so nearness adds nothing for them");
+  assert.ok(!pairOf(record, "alpha", "gamma") && !pairOf(record, "beta", "delta"));
+});
+
+test("an isolated topic gets its single strongest link, not one for every neighbour", () => {
+  const record = build(FIVE, pageOf(["Alpha one.", "Beta one. Gamma one.", ...SPACER.slice(1)]));
+  assert.ok(pairOf(record, "alpha", "beta"));
+  assert.ok(pairOf(record, "beta", "gamma"), "beta and gamma share a paragraph");
+  assert.equal(pairOf(record, "alpha", "gamma"), undefined, "alpha is connected already, so its neighbour gamma adds no second link");
+});
+
+test("a sentence-level relation is always kept, whatever nearness would add", () => {
+  const page = pageOf(["Alpha uses beta here.", "Alpha and gamma meet here.", "Beta and delta meet here.", "Epsilon here."]);
+  const record = build(FIVE, page);
+  assert.equal(pairOf(record, "alpha", "beta").type, "uses");
+  assert.ok(pairOf(record, "alpha", "gamma") && pairOf(record, "beta", "delta"), "each sentence that holds two topics gives a relation");
+});
+
+test("a pair already linked inside one sentence is not linked again for the same paragraph", () => {
+  const record = build(FIVE, pageOf(["Alpha and beta are here. Alpha again. Beta again.", ...SPACER]));
+  const relation = pairOf(record, "alpha", "beta");
+  assert.equal(relation.weight, 1, "one sentence, and the paragraph adds nothing");
+  assert.equal(relation.evidence, "Alpha and beta are here.");
+});
+
+test("the evidence of a paragraph-level relation stays within 300 characters", () => {
+  const long = `${"word ".repeat(80)}`;
+  const record = build(FIVE, pageOf([`Alpha ${long}. Beta ${long}.`, ...SPACER]));
+  const relation = pairOf(record, "alpha", "beta");
+  assert.ok(relation.evidence.length <= 300);
+  assert.ok(validateRecord(record));
+});
+
+test("a short opinion piece, where no two topics share a sentence, still gets relations", () => {
+  const page = pageOf([
+    "Productivity",
+    "Companies that trialled a four-day week reported steady output.",
+    "Managers expected output to fall, yet meetings got shorter and focus improved.",
+    "Wellbeing",
+    "Workers said burnout dropped and sick days fell.",
+    "Retention improved at most firms, and hiring got easier.",
+    "Critics worry about customer service coverage and about industries with fixed schedules.",
+  ], { title: "The case for four-day weeks", headings: ["Productivity", "Wellbeing"] });
+  const record = build(["four-day week", "productivity", "burnout", "retention", "customer service"], page);
+  assert.ok(record.relations.length >= 2, `got ${record.relations.length}`);
+  assert.ok(pairOf(record, "burnout", "retention"));
+  assert.ok(pairOf(record, "retention", "customer service"));
 });
 
 test("at most 20 relations are kept, heaviest first", () => {
