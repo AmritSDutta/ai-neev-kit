@@ -111,7 +111,7 @@ test("S1: the reader's approval bar is only for a fetch the model chose", () => 
   assert.match(runTurn, /createEgressGuard\(/);
   assert.match(runTurn, /allowedHosts: \(\) => \[paused \? null : hostOfUrl\(current\?\.url\), \.\.\.hostsInText\(text\)\]/);
   assert.match(runTurn, /requestApproval: approval\.request/);
-  assert.match(runTurn, /executeReaderTool\(\{ tool, args, settings, egress \}\)/);
+  assert.match(runTurn, /executeReaderTool\(\{\s*tool, args, settings, egress,/);
   assert.match(functionBody(sidebar, "setTab"), /approval\.cancelAll\(\)/);
   assert.ok(!/kind: "page-tool"|origin:|always/i.test(sidebar.replace(/\/\/.*$/gm, "")), "the reader never asks about a page tool");
   const html = read("reader/sidebar.html");

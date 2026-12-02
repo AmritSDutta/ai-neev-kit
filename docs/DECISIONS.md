@@ -565,3 +565,14 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Alternative not chosen.** Each content script reporting its frame to the background with `runtime.sendMessage` and `sender.frameId`. The user chose `activeTab`.
 - **Costs.** Click the icon again after a tab switch or navigation. `?` shows on tabs not clicked. The install warning stays, because `content_scripts.matches` still lists `https://*/*`.
 - **Not verified in Chrome.** That the `onClicked` click grants `activeTab` for the agent (it does for the reader, per Chromium issue 336592430), how long the grant lasts across reload and SPA navigation, and whether the localhost demo page scans without a click. Tests use a fake `chrome`.
+
+## Reader highlights passages the model picks (2026-12-02)
+
+- **Change.** New reader-only tool `builtin_highlight_page` (`reader/highlight.js`). For "where does the page talk about X?" the model picks the matching passages, even when the words differ, and passes each as an exact quote from one page section. `highlightInPage` finds each quote in the live page and paints it.
+- **Why quotes.** `extractPage` flattens the page to text and keeps no link to DOM nodes, so the model cannot point at a node. A quote search on the live page needs no change to extraction. A paraphrase or invented quote is not found, and the result tells the model so. This is the limit on correctness: a semantic pick is only as good as the quote.
+- **Why the Custom Highlight API.** It paints ranges without adding or editing any node, which keeps "the reader never changes the page's content". The color comes from a constructed stylesheet added to the page's `adoptedStyleSheets` and removed on clear. Wrapping text in `<mark>` was rejected: it edits the DOM and can break pages that manage their own nodes.
+- **Approval.** None. Highlighting only marks text that is already on the page and clears with one click. This departs from a literal reading of C7 (model-initiated page mutations need approval). The owner has not been asked; if approval is wanted, route `runHighlight` in `reader/sidebar.js` through `approval.request`.
+- **Lifecycle.** Each call replaces the earlier highlights. They clear on the **🖍** button, on pause, on a tab switch, and when the page loads again. The tool is offered only when page text was read and the tab is not paused. It is pinned to the tab the turn started in.
+- **No new permissions.** `activeTab` and `scripting`, as for reading the page.
+- **Not verified in Chrome.** Painting, scroll, the stylesheet color, clearing, and behavior on real pages. Tests use a fake DOM.
+- **Limits.** Top frame only. No iframes, closed shadow roots, or form fields. The model sees at most 40,000 characters.

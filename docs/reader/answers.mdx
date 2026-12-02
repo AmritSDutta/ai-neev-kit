@@ -74,9 +74,23 @@ Last, the date line `as of {current_month}, {current_year}`. Just before the pro
 | `builtin_define_word` | Always. It needs no key. See [Dictionary](/dictionary). |
 | `builtin_calculate` | Always. It needs no key. See [Math](/math). |
 | The active web provider's `builtin_` tools | Web search is on, one provider is chosen, and its key is set |
+| `builtin_highlight_page` | The page text was read and the tab is not paused. See [Highlighting passages](#highlighting-passages). |
 | `builtin_decide` | A decision provider is ready and **Expose decision model to the LLM as a tool** is on |
 
-No page tools are ever included. The list is capped like any other tool list. See [Limits and timeouts](/limits). A turn allows at most 8 model steps, 10 web calls with 60,000 returned characters, and 10 decision calls. The counters reset with every message.
+No page tools are ever included. `builtin_highlight_page` is the reader's own tool and is not a page tool: the page declares nothing. The list is capped like any other tool list. See [Limits and timeouts](/limits). A turn allows at most 8 model steps, 10 web calls with 60,000 returned characters, and 10 decision calls. The counters reset with every message.
+
+## Highlighting passages
+
+Source: `reader/highlight.js`, `reader/tools.js`, `reader/prompt.js`, `reader/sidebar.js`.
+
+Ask where the page talks about something, for example "where does it talk about session disconnects?" or "where does it mention Company A?". The model decides which passages mean that, including ones that use other words, and calls `builtin_highlight_page` with each passage as an exact quote copied from one section.
+
+- **Finding.** The reader looks for each quote in the live page, ignoring case, extra whitespace, curly versus straight quotes, and soft hyphens. A quote may span several elements. At most 10 quotes per call, 12 to 400 characters each, 5 matches per quote, and 50 highlights in total.
+- **Not found.** A paraphrased or invented quote highlights nothing and is reported back to the model as not found, and the answer says so.
+- **Painting.** It uses the browser's CSS Custom Highlight API. This paints over the text and adds, removes, or edits no part of the page. The page scrolls to the first highlight.
+- **Clearing.** Each call replaces the earlier highlights. The **🖍** button in the panel header clears them. They also clear when you pause the tab, switch to another tab, or the page loads again.
+- **Scope.** Top frame only, open text only: text in iframes, closed shadow roots, form fields, and images is not found. The model sees at most the first 40,000 characters of the page, so passages beyond that cannot be picked.
+- **Permissions.** None added. It uses `activeTab` and `scripting`, like reading the page.
 
 ## Routing with a decision model
 
