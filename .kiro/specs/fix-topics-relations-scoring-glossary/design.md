@@ -27,17 +27,7 @@ The prompt adds: relate topics the way they are related in general, not only whe
 
 `analyzePage` passes `readRelations(reply.text)` through. A model that returns topics but no relations gives a valid graph with no edges (3.4). The retry rule is unchanged: it depends on topics only.
 
-**Record version 3 (`model.js`).** `RECORD_VERSION = 3`. A relation has `from, to, type, origin, evidence, weight`. Validation by version:
-
-| Version | Relation keys | Notes |
-| --- | --- | --- |
-| 1 | `from, to, type, evidence, weight` | reads as `page` |
-| 2 | v1 plus `level` (1 to 4) | level 1 reads as `page`, level 2 to 4 is not shown |
-| 3 | `from, to, type, origin, evidence, weight` | `origin` is `page` or `general`; `evidence` is 1 to `maxEvidenceChars` for `page`, and `""` for `general` |
-
-`RELATION_LEVELS`, `RELATION_KEYS_V2` stay for reading v2 only. `buildGraph` returns edges with `origin` and drops v2 relations at level 2 to 4. `degree` and `top` are computed from the edges that remain.
-
-Judgment call: a saved v2 graph loses its nearness edges when opened. The alternative is to show them as `page`, which keeps the meaningless edges the user complained about. Saved data on disk is not rewritten; re-analyzing replaces it.
+**Record version 3 (`model.js`).** `RECORD_VERSION = 3` and it is the only version `validateRecord` accepts. Nothing is released, so there is no reading of older records and no migration. A relation has `from, to, type, origin, evidence, weight`. `origin` is `page` or `general`. `evidence` is 1 to `maxEvidenceChars` for `page` and `""` for `general`. `RELATION_LEVELS` and `RELATION_KEYS_V2` are deleted. `buildGraph` returns edges with `origin`.
 
 **View.**
 
@@ -46,7 +36,7 @@ Judgment call: a saved v2 graph loses its nearness edges when opened. The altern
 - `ontology.html`/`ontology.css`/`ontology.js`: remove the Links label and select, `links.js`, the level state and handler, `.edge-level-*`, `.edge-hidden`, `.links-label`, `#link-level`. The legend entry becomes "lighter: general knowledge, not on this page".
 - `study.js` (shared) `buildStudyPrompt`: relations among the selected topics, `page` first, at most `maxRelationLines`. A `general` line has no evidence, so it reads `- A uses B (general)`.
 
-Tests that change on purpose: `ontology-build` (levels, section, nearness), `ontology-links` (deleted), `ontology-model-study` (v3, tamper cases for `origin`), `ontology-store` (v1 and v2 still open), `ontology-analyze` (relations in the reply, none in the reply), `ontology-study` (details, no Links control), `docs-drift` and `docs/limits.mdx` if a limit changes.
+Tests that change on purpose: `ontology-build` (levels, section, nearness), `ontology-links` (deleted), `ontology-model-study` (v3, tamper cases for `origin`), `ontology-store` (a record of another version is refused), `ontology-analyze` (relations in the reply, none in the reply), `ontology-study` (details, no Links control), `docs-drift` and `docs/limits.mdx` if a limit changes.
 
 ## 2. Scoring questions with the decision model: one request
 

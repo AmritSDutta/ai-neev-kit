@@ -20,7 +20,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 
 - The model returns topics and relations in one call, replacing the earlier rule that the model only names topics. Code still checks everything it returns.
 - When the model gives no usable reply and the engine falls back to code-found topics (`source.mode` is `code`), relations come only from sentences that mention both topics, all labelled **page**. There is no model to ask.
-- Saved records: version 1 relations read as **page**. Version 2 relations at level 2, 3 or 4 are nearness only and are not shown. This is a judgment call, flagged in the PR.
+- No backward compatibility: nothing has been released, so there are no old saved graphs to keep. The record has one shape (version 3) and `validateRecord` accepts only it.
 - Score tiers are four: `poor`, `fair`, `good`, `excellent`, each question rated for relevance and clarity. The tiers are descriptions of situations, not bare labels, because the model judges each level only by its description.
 
 ## Bug Analysis
@@ -49,7 +49,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 
 2.5 WHEN the graph is drawn THEN **general** relations SHALL be drawn lighter than **page** relations, the legend SHALL say so ("lighter: general knowledge, not on this page"), and the Details panel SHALL name the origin of each relation. The **Links** control, `reader/ontology/links.js`, the `edge-level-*` and `edge-hidden` styles, and the `ontologyLinkLevel` storage key SHALL be removed. Layout SHALL still use all relations.
 
-2.6 WHEN the record is built THEN the system SHALL write version 3, where each relation has `origin` (`page` or `general`) in place of `level`, `evidence` is empty only for `general`, and `validateRecord` SHALL accept versions 1, 2 and 3. A version 1 relation reads as `page`. A version 2 relation at level 1 reads as `page`, and one at level 2, 3 or 4 is left out when the graph is built from the record.
+2.6 WHEN the record is built THEN the system SHALL write version 3 and `validateRecord` SHALL accept only version 3. Each relation has `origin` (`page` or `general`) and no `level`; `evidence` is empty only for `general`. The version 1 and 2 reading code, `RELATION_LEVELS`, and `RELATION_KEYS_V2` SHALL be deleted. A stored record of any other version reads as no record, the same way an invalid one does today.
 
 2.7 WHEN Study is run and a decision model is configured (`decisionReady(settings)`) THEN the system SHALL, after the questions are parsed, score all of them in ONE decision request that carries one `score` question per suggested question (at most `STUDY_LIMITS.maxQuestions`), and SHALL show the questions ordered by score, best first, each with its tier name and number. Ties and unscored questions keep their original order, with unscored ones last. The state sent SHALL contain only graph data: the selected topics, their definitions, and the relations among them. Each question text goes in its own score question, not in the state. The page text SHALL NOT be sent.
 
@@ -69,7 +69,7 @@ Three defects in the Topics page, from the user's review of PR #56.
 
 3.2 WHEN Study runs without a decision model THEN the system SHALL CONTINUE TO show questions, per-question Copy, Copy all, and web links exactly as in PR #56, in the full-width section.
 
-3.3 WHEN a graph is saved, opened, replaced by URL, or deleted THEN the system SHALL CONTINUE TO behave as before, and a saved version 1 or 2 graph SHALL CONTINUE TO open.
+3.3 WHEN a graph is saved, opened, replaced by URL, or deleted THEN the system SHALL CONTINUE TO behave as before, and a saved version 3 graph SHALL CONTINUE TO open. No older version is supported.
 
 3.4 WHEN the model is the only thing that fails to relate topics (it returns no relations) THEN the system SHALL CONTINUE TO show a valid graph of circles and the existing note that no relation was found.
 
