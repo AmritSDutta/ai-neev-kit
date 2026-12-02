@@ -15,7 +15,7 @@ restrictStorageAccess(chrome);
 const timers = new Map();
 const lastLimitedScan = new Map(); // tabId -> time of the last scan started by a message from the page
 // The same paused-tab list the side panel writes. A paused tab is not scanned and shows the pause badge.
-const pauses = createPauseStore({ area: chrome.storage.session, app: "agent", changes: chrome.storage.onChanged });
+const pauses = createPauseStore({ area: chrome.storage.session, app: "explorer", changes: chrome.storage.onChanged });
 const pausesReady = pauses.load().catch(() => {});
 
 async function updateBadge(tabId) {

@@ -1,7 +1,9 @@
-// The single most recent tool check result, kept in the extension's local storage under "agentToolCheck".
+// The single most recent tool check result, kept in the extension's local storage under "explorer_toolCheck".
 // `storage` has promise get/set like the Chrome storage.local area. Pure: no extension API call here.
 
-export const TOOL_CHECK_KEY = "agentToolCheck";
+import { storedName } from "../../shared/data/storage-names.js";
+
+export const TOOL_CHECK_KEY = storedName("explorer", "toolCheck");
 /** The section of the agent's settings page that shows the full result. */
 export const TOOL_CHECK_HASH = "#tool-check";
 

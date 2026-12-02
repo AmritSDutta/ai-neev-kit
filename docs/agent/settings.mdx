@@ -51,7 +51,7 @@ The full table is on [Settings](/settings).
 
 ## Where keys live
 
-The agent has its own encrypted store. Its vault is named `ai_neev_kit_agent`, with one non-extractable AES-GCM key in IndexedDB. Encrypted values in `chrome.storage.local` start with `enc:v1:`.
+The agent has its own encrypted store. Its vault is named `ai_neev_kit_agent`, with one non-extractable AES-GCM key in IndexedDB. Every setting is stored as `explorer_<name>` (for example `explorer_openaiApiKey`). Encrypted values in `chrome.storage.local` start with `enc:v1:`.
 
 The reader keeps a separate vault and separate settings. Entering a key in one extension does not set it in the other.
 

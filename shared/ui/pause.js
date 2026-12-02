@@ -1,15 +1,17 @@
 // "Pause this tab": the per-tab switch that stops an app seeing a tab, the header button, and the paused notice.
 // No extension APIs are used directly: the storage area and its change events are passed in.
 
+import { storedName } from "../data/storage-names.js";
+
 /** The storage key for one app's paused tabs. Kept in storage.session: it survives closing the panel, not a restart. */
-export const pauseKey = (app) => `${app}PausedTabs`;
+export const pauseKey = (app) => storedName(app, "pausedTabs");
 
 const cleanIds = (value) => (Array.isArray(value) ? value.filter((id) => Number.isInteger(id) && id >= 0) : []);
 
 /**
  * @param {object} options
  * @param {{ get(keys: string[]): Promise<object>, set(items: object): Promise<void> }} options.area storage.session
- * @param {"reader" | "agent"} options.app
+ * @param {"reader" | "explorer"} options.app the app's storage name
  * @param {{ addListener(fn): void, removeListener?(fn): void }} [options.changes] storage.onChanged
  */
 export function createPauseStore({ area, app, changes }) {

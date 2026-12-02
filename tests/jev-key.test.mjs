@@ -123,13 +123,13 @@ test("Bug condition: a missing jevDecisionModel is sent as jev-latest", async ()
 });
 
 test("Bug condition: the Jev settings panel has no Model select and shows no stale value", async () => {
-  const data = { jevDecisionModel: "jev-1.13" };
+  const data = { reader_jevDecisionModel: "jev-1.13" };
   const storage = {
     async get(keys) { return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])); },
     async set(obj) { Object.assign(data, obj); },
   };
   const encryption = createVault({ dbName: `jev_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
-  const store = createSettingsStore({ encryption, storage });
+  const store = createSettingsStore({ app: "reader", encryption, storage });
   const doc = new FakeDocument();
   const container = doc.createElement("div");
   await mountSettings({ container, store, deps: {}, config: { title: "T", legalNotice: "n", toggles: [], webIntegrations: WEB_INTEGRATIONS } });

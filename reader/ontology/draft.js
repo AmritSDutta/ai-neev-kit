@@ -1,9 +1,10 @@
 // The unsaved analysis. The side panel writes it and the Topics page reads it. It lives in `chrome.storage.session`, which is
 // kept in memory and cleared when the browser restarts, so an analysis you did not save never reaches the disk.
 
+import { storedName } from "../../shared/data/storage-names.js";
 import { validateRecord } from "../../shared/ontology/model.js";
 
-export const DRAFT_KEY = "ontologyDraft";
+export const DRAFT_KEY = storedName("reader", "ontologyDraft");
 
 /**
  * @param {object} options

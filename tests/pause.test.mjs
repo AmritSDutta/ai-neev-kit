@@ -41,7 +41,7 @@ function sessionArea(initial = {}) {
 test("pause store: per tab and per app, kept in storage.session, read back by a new store", async () => {
   const area = sessionArea();
   const reader = createPauseStore({ area, app: "reader" });
-  const agent = createPauseStore({ area, app: "agent" });
+  const agent = createPauseStore({ area, app: "explorer" });
   await reader.load(); await agent.load();
   assert.equal(reader.isPaused(5), false);
   await reader.setPaused(5, true);
@@ -49,6 +49,8 @@ test("pause store: per tab and per app, kept in storage.session, read back by a 
   assert.equal(reader.isPaused(6), false, "other tabs are not paused");
   assert.equal(agent.isPaused(5), false, "pausing the Reader does not pause the Agent");
   assert.deepEqual(area.data[pauseKey("reader")], [5]);
+  assert.equal(pauseKey("reader"), "reader_pausedTabs");
+  assert.equal(pauseKey("explorer"), "explorer_pausedTabs");
   const reopened = createPauseStore({ area, app: "reader" });
   await reopened.load();
   assert.equal(reopened.isPaused(5), true, "survives closing and reopening the panel");
@@ -58,7 +60,7 @@ test("pause store: per tab and per app, kept in storage.session, read back by a 
 });
 
 test("pause store: forget drops a closed tab; changes from elsewhere are followed; junk is ignored", async () => {
-  const area = sessionArea({ readerPausedTabs: [3, "x", -1, 4.5, 8] });
+  const area = sessionArea({ reader_pausedTabs: [3, "x", -1, 4.5, 8] });
   const a = createPauseStore({ area, app: "reader", changes: area.changes });
   const b = createPauseStore({ area, app: "reader", changes: area.changes });
   await a.load(); await b.load();
@@ -179,7 +181,7 @@ test("agent badge: ⏸ on a paused tab, which is not scanned, and redrawn when t
   const update = body(bg, "updateBadge");
   assert.ok(update.indexOf("pauses.isPaused(tabId)") < update.indexOf("listFrameTools("), "no scan for a paused tab");
   assert.match(update, /setBadgeText\(\{ tabId, text: PAUSED_BADGE \}\)/);
-  assert.match(bg, /createPauseStore\(\{ area: chrome\.storage\.session, app: "agent", changes: chrome\.storage\.onChanged \}\)/);
+  assert.match(bg, /createPauseStore\(\{ area: chrome\.storage\.session, app: "explorer", changes: chrome\.storage\.onChanged \}\)/);
   assert.match(bg, /pauses\.onChanged\(/);
   assert.match(bg, /chrome\.tabs\.onRemoved\.addListener\(\(tabId\) => pauses\.forget\(tabId\)/);
 });

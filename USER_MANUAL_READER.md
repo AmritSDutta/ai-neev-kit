@@ -72,6 +72,8 @@ The Reader does not ask to read all your websites. It can see a page only after 
 4. Click **Test connection**. Wait for a line such as `Google Gemini: OK · 420 ms`.
 5. Click **Save**.
 
+**After updating to this version:** settings are now stored under the app's own names, so enter your keys once again. Nothing else changes.
+
 **Save only unlocks after a passing test.** Whenever you change a provider, model, base URL, or key, Save is disabled until **Test connection** passes for that tab. A note next to Save names the tabs still to test. Changing only a checkbox does not need a test.
 
 **Custom services:** if you use an OpenAI-compatible service, Chrome asks you to allow access to that one site when you click **Save**. Accept it, or calls to that service will fail. Clicking Save again asks again.

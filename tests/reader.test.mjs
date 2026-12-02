@@ -286,13 +286,13 @@ function memStorage(initial = {}) {
   return { data, get: async (keys) => Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])), set: async (o) => Object.assign(data, o) };
 }
 
-test("a saved note has title, url, answer, and createdAt, and is stored under readerNotes", async () => {
+test("a saved note has title, url, answer, and createdAt, and is stored under reader_notes", async () => {
   const storage = memStorage();
   const notes = createNotes({ storage, now: () => "2026-11-30T10:00:00.000Z" });
   const note = await notes.add({ title: "T", url: "https://e.com", answer: "A [p1]" });
   assert.deepEqual(note, { title: "T", url: "https://e.com", answer: "A [p1]", createdAt: "2026-11-30T10:00:00.000Z" });
   assert.deepEqual(storage.data[NOTES_KEY], [note]);
-  assert.equal(NOTES_KEY, "readerNotes");
+  assert.equal(NOTES_KEY, "reader_notes");
   assert.equal(await notes.add({ title: "T", url: "u", answer: "   " }), null);
   assert.equal(storage.data[NOTES_KEY].length, 1);
 });
@@ -342,7 +342,8 @@ test("the reader store has its own vault id and defaults", async () => {
   assert.equal("confirmToolCalls" in s, false);
   await store.saveSettings({ includeSelection: false, geminiApiKey: "K" });
   assert.equal((await store.loadSettings()).includeSelection, false);
-  assert.match(data.geminiApiKey, /^enc:v1:/);
+  assert.match(data.reader_geminiApiKey, /^enc:v1:/);
+  assert.ok(Object.keys(data).every((k) => k.startsWith("reader_")), "every stored name has the reader_ prefix");
 });
 
 test("custom endpoints are the only hosts that need extra permission", () => {

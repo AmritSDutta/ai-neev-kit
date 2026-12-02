@@ -15,6 +15,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - C4: Extension pages obey the manifest CSP: no inline `<script>`, no inline `style=`, no remote resources.
 - C5: Every value from a page, a bridge, or a web API is rendered with `textContent`. Never `innerHTML`.
 - C6: All API keys are encrypted at rest with AES-GCM-256 using a non-extractable key in IndexedDB before being written to `chrome.storage.local`.
+- Stored names: every value an app stores starts with `reader_` (Reader) or `explorer_` (Agent). Use `storedName(app, name)` from `shared/data/storage-names.js`; the settings store maps setting names itself.
 - C7: Model-initiated page mutations require explicit user approval. Built-in web and decision tools never change a page and may run without approval, except a model-chosen fetch or scrape of an address the user did not choose, which asks first (see the web provider rules).
 - C8: All external HTTP calls use `https`. `http` is allowed only for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) in custom LLM base URLs.
 - C9: The repository must be public with an MIT `LICENSE`, and `.kiro/` must be committed (never gitignored).

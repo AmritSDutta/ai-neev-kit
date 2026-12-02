@@ -47,7 +47,7 @@ async function main() {
   const store = createAgentStore();
   const session = createTabSession();
   // Tabs the user paused: kept in storage.session, so they stay paused when the panel closes, until a restart.
-  const pauses = createPauseStore({ area: chrome.storage.session, app: "agent", changes: chrome.storage.onChanged });
+  const pauses = createPauseStore({ area: chrome.storage.session, app: "explorer", changes: chrome.storage.onChanged });
   await pauses.load();
   const isPaused = () => pauses.isPaused(session.tabId);
   let settings = await store.loadSettings();
