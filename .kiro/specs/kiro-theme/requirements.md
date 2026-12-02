@@ -14,6 +14,4 @@ User decisions: rename Mono to Kiro; accent `#7c3aed`. Assumptions: the theme st
 4. WHEN a stored theme is `mono` THEN it SHALL read as the default theme (`aurora`), as any unknown theme does today. No migration.
 5. WHEN the work ships THEN the docs that name the themes (`docs/settings.mdx`, `docs/DECISIONS.md`) SHALL say Kiro instead of Mono, and the tests that use `mono` SHALL use `kiro`. Only theme variables in the stylesheet; no new dependency or permission.
 
-## Known limit (to raise with the user)
-
-`#7c3aed` is a deep purple. On the dark background it reaches about 3.4:1, under the 4.5:1 that normal text needs. It is fine for buttons, borders, focus rings and graph fills. Where the accent is a text color (links in replies, the saved-note star, Study and Check tools links) it is harder to read. A lighter tint of the same purple for those uses (for example `#a78bfa`, 7.2:1) would need one more theme variable, which is a larger change. Not done unless the user asks.
+6. WHEN the accent is used as a text color (links in replies, the saved-note star, link buttons, Study and Check tools links) THEN the system SHALL use a new theme variable `--link`. Kiro SHALL set it to `#a78bfa` (at least 4.5:1 on every Kiro surface); every other theme SHALL set it to its own accent, so they look the same as before. Fills, borders, focus rings and graph arrows SHALL keep `--accent`. (Added after the owner chose the lighter links from a side-by-side sample.)

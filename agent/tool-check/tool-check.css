@@ -81,7 +81,7 @@
 }
 
 .tool-check a {
-  color: var(--accent);
+  color: var(--link);
 }
 
 /* A button styled as a link, used for "Open the full analysis" / "See this result on the settings page". */
@@ -91,7 +91,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
   cursor: pointer;
   font-size: inherit;

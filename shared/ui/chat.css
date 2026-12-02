@@ -87,7 +87,7 @@
 .msg-text.md th,
 .msg-text.md td { padding: 3px 8px; border: 1px solid var(--border); text-align: left; }
 .msg-text.md hr { border: 0; border-top: 1px solid var(--border); }
-.msg-text.md a { color: var(--accent); }
+.msg-text.md a { color: var(--link); }
 
 .msg-user {
   align-self: flex-end;
@@ -181,7 +181,7 @@
 }
 
 .msg-star.is-saved {
-  color: var(--accent);
+  color: var(--link);
 }
 
 .msg-star:focus-visible {

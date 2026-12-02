@@ -47,3 +47,33 @@ test("a stored mono reads as the default theme: no migration", async () => {
   assert.equal(applyTheme(doc, "mono"), DEFAULT_THEME);
   assert.equal(applyTheme(doc, "kiro"), "kiro");
 });
+
+test("every theme defines --link; in Kiro it is a lighter purple that reads as text, elsewhere it equals the accent", () => {
+  const blocks = [...css.matchAll(/\[data-theme="([a-z]+)"\] \{([^}]*)\}/g)].filter((m) => /--accent:/.test(m[2]));
+  assert.ok(blocks.length >= THEMES.length - 1);
+  for (const [, id, body] of blocks) {
+    const link = body.match(/--link:\s*(#[0-9a-fA-F]{6});/)?.[1];
+    const accent = body.match(/--accent:\s*(#[0-9a-fA-F]{6});/)?.[1];
+    assert.ok(link, `${id} defines --link`);
+    if (id === "kiro") {
+      assert.equal(link.toLowerCase(), "#a78bfa");
+      for (const bg of ["bg", "surface", "surface-2"]) assert.ok(contrast(link, token(bg)) >= 4.5, `kiro link on ${bg}`);
+    } else {
+      assert.equal(link.toLowerCase(), accent.toLowerCase(), `${id} looks the same as before`);
+    }
+  }
+});
+
+test("accent-colored text uses --link; fills, borders, and graph arrows keep --accent", () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  assert.match(read("shared/ui/chat.css"), /\.msg-text\.md a \{ color: var\(--link\); \}/);
+  assert.match(read("shared/ui/chat.css"), /\.msg-star\.is-saved \{\s*color: var\(--link\);/);
+  assert.match(read("shared/ui/theme.css"), /\.link-button \{[^}]*color: var\(--link\);/);
+  assert.match(read("reader/ontology.css"), /\.study-link-title \{\s*color: var\(--link\);/);
+  const tc = read("agent/tool-check/tool-check.css");
+  assert.match(tc, /\.tool-check a \{\s*color: var\(--link\);/);
+  assert.match(tc, /\.tool-check-link \{[^}]*color: var\(--link\);/);
+  for (const f of ["shared/ui/chat.css", "shared/ui/theme.css", "reader/ontology.css", "agent/tool-check/tool-check.css"]) {
+    assert.doesNotMatch(read(f).replace(/border-color: var\(--accent\)/g, "").replace(/\.arrow-is-a \{ color: var\(--accent\); \}/, ""), /(^|[^-])color: var\(--accent\)/m, f);
+  }
+});

@@ -5,3 +5,4 @@
 - [x] 3. Tests: `mono` becomes `kiro`; a test for the palette, its contrast, and that a stored `mono` falls back.
 - [x] 4. Docs: settings, DECISIONS.
 - [x] 5. Browser check of the theme; `npm test`; PR; CI.
+- [x] 6. `--link` in every theme (Kiro `#a78bfa`, others equal to their accent); accent-colored text uses it. Tests.
