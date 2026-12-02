@@ -80,6 +80,17 @@ The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one 
 
 This also removes the open question about sending a proxy's key to OpenAI: the OpenAI key now has one destination.
 
+## Analysis flow without a code fallback (2.15)
+
+`analyzePage` becomes:
+
+1. `reply1 = send(topics prompt)`; `list1 = readTopics`, `rel1 = readRelations`. `usable = grounded count > 0`.
+2. If `!usable(list1)`: `reply2 = send(REMINDER)` (as today), then `usable(list2)` or throw `OntologyError("The model's answer could not be used. Try again.")`. No quality check on a reply that was already a retry.
+3. If `usable(list1)` and `decisionReady(settings)`: build `record1`, then `decideMany` once with two score questions over `buildScoreState(record1, allKeys)` (the same graph-data builder as question scoring), tiers from `SCORE_TIERS`. If `min(value) < 3` (below `good`, a constant `RETRY_BELOW`), `reply2 = send(RATED_LOW note, history)`. If `list2` is usable, build and return `record2`; otherwise return `record1`.
+4. A decision failure is caught, the first record is returned, and a note `Quality check failed: <error>. The first answer is shown.` is returned with it. `analyzePage` returns `{ record, notes }`; `reader/sidebar.js` shows the notes in the status line.
+
+Deleted: `codeCandidates`, the `mode` argument and field (`source.mode` leaves `SOURCE_KEYS`, `validateRecord`, `buildRecord`), the "fewer than the minimum, add code topics" block in `buildRecord`, the code-mode relation rule, and the view note. A page whose model topics are fewer than 5 is a short graph, as the `short` flag already says. Tests for code mode and `codeCandidates` go; new tests cover: usable first reply, unusable twice (error), poor then better, poor then unusable (first shown), decision off, decision fails, at most two chat calls.
+
 ## 3. Glossary
 
 Only prompt text (2.9). The glossary is built from kept topics, so the best place is where topics are named. No filter is added: the user asked not to try hard, and a phrase list would be English-only and would never end. If "Table of contents" still appears in real runs, the next step is a small generic rule (a topic whose only mentions are in a list of short link-like lines), to be decided from a real example.
@@ -93,6 +104,6 @@ Only prompt text (2.9). The glossary is built from kept topics, so the best plac
 - The model may invent relations. They are only labelled and drawn lighter, and the evidence-less ones say so. Code checks ends and types, not truth.
 - A model may ignore the "no page furniture" nudge.
 - A model may return the relations in an unexpected shape. `readRelations` is tolerant, and a miss gives a graph with no edges, not an error.
-- Scoring is one extra decision request per Study click, with up to 8 questions in it. A provider may cost money for the tokens of the questions. A failure is shown, not hidden. The Score response carries a probability per level; the app uses only the position (`score`), not the probabilities.
+- The quality check is one extra decision request per analysis and may add one chat call. Scoring is one extra decision request per Study click, with up to 8 questions in it. A provider may cost money for the tokens of the questions. A failure is shown, not hidden. The Score response carries a probability per level; the app uses only the position (`score`), not the probabilities.
 - Gemini's `score` request and response shapes follow the owner's example (`criteria`, `legend`, `probabilities`) and the OpenAI shapes follow its reference (`levels`, `probabilities` array). Neither could be run here.
 - The real model, the real decision providers, and the extension in Chrome cannot be run here.

@@ -6,6 +6,7 @@
   - [ ] 1.3 `analyze.js`: new prompt (relations, general knowledge, no page furniture), pass relations through, retry unchanged.
   - [ ] 1.4 `model.js`: version 3 only, `origin`, delete the v1/v2 code. Tamper tests.
   - [ ] 1.5 `study.js` (shared): relation lines for the Study prompt with `general` lines.
+- [ ] 1.6 `analyze.js`: the flow in design (retry, quality check with one decision request, error when unusable, notes). Delete `codeCandidates`, `mode`, the code-topics block in `buildRecord`, the view note. Needs 3.1 and 3.2 first.
 - [ ] 2. Page: drop the Links control
   - [ ] 2.1 Delete `reader/ontology/links.js` and its test. Remove the select, label, level state, handler, `edge-level-*`, `edge-hidden`.
   - [ ] 2.2 `graph.js`, `view.js`, `ontology.css`, legend: `edge-origin-general` lighter, origin text in Details.
