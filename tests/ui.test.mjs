@@ -696,32 +696,32 @@ test("API key fields are password inputs with a Show/Hide button", async () => {
   assert.equal(key.type, "password");
 });
 
-test("save validates base URLs and persists nothing when one is insecure", async () => {
+test("save validates the OpenAI-compatible base URL and persists nothing when it is insecure", async () => {
   const { container, storage, click, status, type, saved } = await settingsSetup();
   type("Base URL", "http://example.com/v1", 0);
   click("Save");
   await flush();
-  assert.match(status().textContent, /OpenAI base URL: Base URL must use https/);
+  assert.match(status().textContent, /OpenAI-compatible base URL: Base URL must use https/);
   assert.ok(status().className.includes("status-error"));
   assert.deepEqual(storage.data, {});
   assert.equal(saved.length, 0);
-  type("Base URL", "https://api.openai.com/v1", 0);
-  type("Base URL", "ftp://bad", 1);
+  type("Base URL", "ftp://bad", 0);
   click("Save");
   await flush();
   assert.match(status().textContent, /OpenAI-compatible base URL/);
   assert.deepEqual(storage.data, {});
-  type("Base URL", "", 0);
-  click("Save");
-  await flush();
-  assert.match(status().textContent, /OpenAI base URL is required/);
-  assert.deepEqual(storage.data, {});
   void container;
+});
+
+test("OpenAI has a fixed address: there is only one Base URL field, and it belongs to the OpenAI-compatible provider", async () => {
+  const { container } = await settingsSetup();
+  const labels = findAll(container, (n) => n.tagName === "LABEL" && n.textContent.startsWith("Base URL"));
+  assert.equal(labels.length, 1);
 });
 
 test("loopback http base URLs are accepted", async () => {
   const { storage, click, status, type, saved } = await settingsSetup();
-  type("Base URL", "http://localhost:11434/v1", 1);
+  type("Base URL", "http://localhost:11434/v1", 0);
   click("Save");
   await flush();
   assert.equal(status().textContent, "Saved.");
