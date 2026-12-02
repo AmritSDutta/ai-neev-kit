@@ -10,6 +10,7 @@
   --border: #2b3b4e;
   --accent: #4fd1c5;
   --accent-text: #06201d;
+  --link: #4fd1c5;
   --danger: #ff6b6b;
   --ok: #5fd38d;
   --warn: #f2c14e;
@@ -23,6 +24,7 @@
   --border: #29345c;
   --accent: #7c9cff;
   --accent-text: #0a1233;
+  --link: #7c9cff;
   --danger: #ff7a90;
   --ok: #62d6a0;
   --warn: #f0c36a;
@@ -36,6 +38,7 @@
   --border: #4a3128;
   --accent: #ff9f5a;
   --accent-text: #2a1204;
+  --link: #ff9f5a;
   --danger: #ff6b6b;
   --ok: #8fd694;
   --warn: #f2c14e;
@@ -49,6 +52,7 @@
   --border: #2a4533;
   --accent: #7bd88f;
   --accent-text: #08210f;
+  --link: #7bd88f;
   --danger: #ff7b7b;
   --ok: #7bd88f;
   --warn: #e8c75a;
@@ -62,22 +66,26 @@
   --border: #d8d3c5;
   --accent: #2f6fed;
   --accent-text: #ffffff;
+  --link: #2f6fed;
   --danger: #c0392b;
   --ok: #1f8a4c;
   --warn: #a96a00;
 }
-[data-theme="mono"] {
-  --bg: #111111;
-  --surface: #1a1a1a;
-  --surface-2: #242424;
-  --text: #f0f0f0;
-  --muted: #a0a0a0;
-  --border: #3a3a3a;
-  --accent: #ffffff;
-  --accent-text: #111111;
-  --danger: #ff8a8a;
-  --ok: #b5e8b5;
-  --warn: #e8d9a0;
+/* Kiro: a dark violet palette around Kiro's brand purple, #7c3aed. */
+[data-theme="kiro"] {
+  --bg: #0d0a14;
+  --surface: #15111f;
+  --surface-2: #1e1830;
+  --text: #ede9fe;
+  --muted: #a59fbd;
+  --border: #2e2645;
+  --accent: #7c3aed;
+  --accent-text: #ffffff;
+  /* links and other accent-colored text; lighter than the accent where the accent is too dark to read as text */
+  --link: #a78bfa;
+  --danger: #ff8a9a;
+  --ok: #86efac;
+  --warn: #fcd34d;
 }
 
 :root,
@@ -85,7 +93,7 @@
 [data-theme="midnight"],
 [data-theme="ember"],
 [data-theme="forest"],
-[data-theme="mono"] {
+[data-theme="kiro"] {
   /* Native controls (the open list of a select, scrollbars) follow this. Without it Chrome draws the open
      list of a select on white, and the light option text becomes invisible. */
   color-scheme: dark;
@@ -284,7 +292,7 @@ summary:focus-visible {
   background: none;
   border: none;
   padding: 0;
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
   cursor: pointer;
 }

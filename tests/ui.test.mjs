@@ -48,8 +48,8 @@ test("applyTheme sets data-theme on html and body and falls back for unknown ids
   assert.equal(applyTheme(doc, "nope"), "aurora");
   assert.equal(doc.body.getAttribute("data-theme"), "aurora");
   const child = doc.createElement("div");
-  assert.equal(applyTheme(child, "mono"), "mono");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), "mono");
+  assert.equal(applyTheme(child, "kiro"), "kiro");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "kiro");
   assert.equal(UI_THEMES, THEMES);
   assert.equal(THEMES.length, 6);
 });
@@ -139,11 +139,11 @@ test("theme selector: after a failed save, the next successful choice is remembe
   await choose("ember");
   assert.equal(select.value, "aurora");
   fail = false;
-  await choose("mono");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), "mono");
+  await choose("kiro");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "kiro");
   fail = true;
   await choose("paper");
-  assert.equal(select.value, "mono", "falls back to the last theme that was really saved");
+  assert.equal(select.value, "kiro", "falls back to the last theme that was really saved");
   assert.equal(errors.length, 2);
 });
 
@@ -160,7 +160,7 @@ test("theme selector: a theme changed elsewhere (the options page) updates the s
 test("theme selector: a failed save after a sync falls back to the synced theme", async () => {
   const { select, selector, errors } = selectorSetup({ value: "aurora", save: async () => { throw new Error("no"); } });
   selector.sync("forest");
-  select.value = "mono";
+  select.value = "kiro";
   select.fire("change");
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(select.value, "forest");
@@ -170,14 +170,14 @@ test("theme selector: a failed save after a sync falls back to the synced theme"
 test("theme selector: destroy stops it reacting, and no error handler is required", async () => {
   const { doc, select, selector, saved } = selectorSetup({ value: "aurora" });
   selector.destroy();
-  select.value = "mono";
+  select.value = "kiro";
   select.fire("change");
   assert.deepEqual(saved, []);
   assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
   const bare = new FakeDocument();
   const s2 = bare.createElement("select");
   mountThemeSelector({ select: s2, document: bare, value: "aurora", save: async () => { throw new Error("x"); } });
-  s2.value = "mono";
+  s2.value = "kiro";
   assert.doesNotThrow(() => s2.fire("change"));
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(s2.value, "aurora");
@@ -814,7 +814,7 @@ test("each theme tells the browser whether it is dark or light, and options have
   const css = readFileSync(new URL("../shared/ui/theme.css", import.meta.url), "utf8");
   const dark = /([^{}]*)\{\s*\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/\s*color-scheme: dark;/.exec(css);
   assert.ok(dark, "a color-scheme: dark rule exists");
-  for (const id of ["aurora", "midnight", "ember", "forest", "mono"]) assert.ok(dark[1].includes(`[data-theme="${id}"]`), id);
+  for (const id of ["aurora", "midnight", "ember", "forest", "kiro"]) assert.ok(dark[1].includes(`[data-theme="${id}"]`), id);
   assert.match(css, /\[data-theme="paper"\] \{\s*color-scheme: light;/);
   assert.match(css, /option,\s*optgroup \{\s*background-color: var\(--surface\);\s*color: var\(--text\);/);
 });

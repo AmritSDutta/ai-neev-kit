@@ -1,5 +1,5 @@
 /* The Topics page. Every color comes from the theme variables in dist/theme.css (--bg, --surface, --surface-2, --text, --muted,
-   --border, --accent, --accent-text, --ok, --warn, --danger), so a theme change recolors the page and the graph with no redraw.
+   --border, --accent, --accent-text, --link, --ok, --warn, --danger), so a theme change recolors the page and the graph with no redraw.
    There are no color values in this file. Relation types differ by line style and arrowhead shape as well as color. */
 
 .topics-app {
@@ -574,7 +574,7 @@
 }
 
 .study-link-title {
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

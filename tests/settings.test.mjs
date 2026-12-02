@@ -90,12 +90,12 @@ test("empty sensitive values are stored as empty strings", async () => {
 test("unknown keys are ignored on save and load", async () => {
   const storage = fakeStorage({ bogus: "x" });
   const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
-  await store.saveSettings({ evil: "y", theme: "mono" });
+  await store.saveSettings({ evil: "y", theme: "kiro" });
   assert.ok(!("evil" in storage.data));
   const s = await store.loadSettings();
   assert.ok(!("bogus" in s));
   assert.ok(!("evil" in s));
-  assert.equal(s.theme, "mono");
+  assert.equal(s.theme, "kiro");
 });
 
 test("values of the wrong type fall back to defaults", async () => {

@@ -34,7 +34,7 @@ export const THEMES = [
   { id: "ember", label: "Ember" },
   { id: "forest", label: "Forest" },
   { id: "paper", label: "Paper" },
-  { id: "mono", label: "Mono" },
+  { id: "kiro", label: "Kiro" },
 ];
 
 export const SENSITIVE_KEYS = [
