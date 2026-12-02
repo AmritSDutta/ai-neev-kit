@@ -2,6 +2,18 @@
 
 This is a factual account of the workflow. Where something could not be checked, it says so.
 
+## Kiro features at a glance
+
+| Feature | How it was used here |
+| --- | --- |
+| Kiro apps | **Kiro Web**, in vibe mode, for the milestones (section 2) and the later features and bug fixes (section 8), and **Kiro CLI**. Every change went out as a pull request that the owner reviewed and merged. |
+| Specs | About 30 specs in `.kiro/specs/`: the original build spec, then one per later feature (requirements-first) or bug fix (bug analysis first). See sections 1 and 8. |
+| Steering | One file, `.kiro/steering/project.md`. It started as the plan's constraints and grew a rule each time the owner corrected the same kind of mistake twice. See sections 3 and 8. |
+| Hooks | `build.json` (rebuild when `shared/` changes) and `test.json` (run the tests when the agent stops). See section 4. |
+| Powers and MCP | The **Playwright** power (an MCP server) drove a real Chromium page with the extension's own page scripts and stylesheets, so layout and interaction were checked on the real DOM. The **GitHub CLI** power opened and updated the pull requests and read the CI runs. See section 8. |
+| Property-style tests | The bug-fix specs name two properties: the bug condition (fails before the fix) and preservation (passes before and after). Their tests run each property over many generated inputs from a seeded generator, for example `tests/preservation.test.mjs`. No property-testing library is used, because the project keeps one runtime dependency (C3). |
+| Learnings | Owner feedback that applies beyond this repository was saved as Kiro learnings, for example "check the CI run before reporting a pull request as done" and "no exact counts in docs". Rules for this repository went into steering. |
+
 ## 1. The spec
 
 - `docs/PLAN.md` is the single source of truth. It holds the outcome, the constraints C1 to C13, the repository layout, the contracts for every module, and the acceptance criteria.
@@ -74,3 +86,15 @@ These were problems in code Kiro had written in earlier milestones. Tests writte
 ## 7. How it is verified
 
 CI builds both extensions, runs the static checks, and runs the test suite on every pull request (`.github/workflows/ci.yml`). The tests use mocked services and fake pages. The browser behavior (`activeTab`, the side panel, optional host permissions, the approval flow) is checked by hand in Chrome with the try-it steps. A few things rest on assumptions about outside services: the Firecrawl and TinyFish response fields and the WebMCP invocation shape. `docs/acceptance.mdx` lists every acceptance criterion and how it is checked.
+
+## 8. After the milestones: one spec per change, and the owner in the loop
+
+Once the skeleton and both apps worked, the owner used them in Chrome and every request after that started from what they saw. Each request became a spec first, in the same Kiro Web chat, and code came only after the owner agreed with it.
+
+- **Feature specs** (requirements-first): `requirements.md` with numbered requirements, `design.md`, and `tasks.md`. Examples: the Topics feature in phases (`ontology-topics`, `topics-links-and-study-layout`, `topics-side-tabs`), the dictionary and math tools, Check tools.
+- **Bug-fix specs**: `bugfix.md` with *Current behavior*, *Expected behavior*, and *Unchanged behavior* (regression prevention), then `design.md` and `tasks.md`. When the cause was not certain, the spec said so and put a **confirmation step** before the fix, for example `fix-agent-tab-scan-active-tab` (a console check that proves the missing host access) and `fix-app-prefixed-storage-keys` (a two-tab check for lost settings).
+- **Deliberate, then ask.** For larger changes Kiro wrote the options with trade-offs and asked before building. In `fix-topics-relations-scoring-glossary` the owner rejected the first design (one decision call per question) in favor of one batched request, removed a code fallback in favor of a decision-model quality check with one retry, and extended a URL fix to both apps. Each answer went into the spec before any code.
+- **Steering from feedback.** When the owner corrected a kind of mistake, the rule went into `.kiro/steering/project.md` so later work followed it: every stored value has an app prefix (`reader_`, `explorer_`), the docs say how each check is done instead of who did or did not run it, and the docs use approximate counts instead of exact totals that go stale.
+- **Checks in a real page.** With the Playwright power, Kiro loaded the extension pages (the Topics page, the options pages) in Chromium with the real page script and stylesheet, a stand-in for the `chrome` APIs, and canned network replies. That caught layout problems the Node tests could not see, such as a toolbar control that wrapped to its own line. The owner then checked the extensions in Chrome.
+- **Pull requests and CI.** The GitHub CLI power opened about 60 pull requests from this repository's branches, with a description that says what was checked and what was not. After a change once reached `main` with a failing CI step, the rule became: read the CI run for the branch before reporting a pull request as done.
+- **What the owner caught.** Sparse graph edges and then edges with no meaning (which led to relations proposed by the model and labelled *page* or *general*), OpenAI settings that seemed to get lost (which led to app-prefixed storage names), Windows line endings that broke two tests, a comment that failed the `shared/` check in CI, and docs that claimed nothing had been tested in Chrome. Each became a spec or a fix with a test.
