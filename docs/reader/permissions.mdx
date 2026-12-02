@@ -71,7 +71,7 @@ The reader treats `http`, `https`, and `file` addresses as readable. Anything el
 
 ## Custom endpoints
 
-An OpenAI-compatible base URL, or an OpenAI base URL other than `api.openai.com`, is not known in advance. The manifest lists three optional host patterns for this case.
+An OpenAI-compatible base URL is not known in advance. OpenAI itself always uses `api.openai.com`, which is in the manifest. The manifest lists three optional host patterns for this case.
 
 1. You enter a custom URL in Settings and choose **Save**.
 2. The options page works out the host pattern, in the form `https://host/*`, or `http://host/*` for a loopback address.

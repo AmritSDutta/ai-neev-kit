@@ -1,5 +1,7 @@
 # Requirements: Ontology (Topics)
 
+> **Superseded in part by `.kiro/specs/fix-topics-relations-scoring-glossary/`.** Relations now come from the model (`origin` page or general) and the nearness levels and the Links control were removed; the record is version 3; there is no code fallback for topics.
+
 ## Introduction
 
 One button in the reader turns the page the user is reading into a small ontology: the page's 5 to 10 most important topics, a one-line glossary entry for each, and a graph of typed relations between them, each relation backed by an exact quote from the page. The user can save a graph, come back to it later, and ask for further questions and reading links about the terms they select.

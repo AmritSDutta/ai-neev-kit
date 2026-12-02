@@ -230,7 +230,7 @@ Shared defaults (all apps):
 {
   llmProvider: "gemini",
   geminiApiKey: "", geminiModel: "<first GEMINI_MODELS entry>",
-  openaiApiKey: "", openaiBaseUrl: "https://api.openai.com/v1", openaiModel: "gpt-6-luna",
+  openaiApiKey: "", openaiModel: "gpt-6-luna",
   customApiKey: "", customBaseUrl: "", customModel: "gpt-6-luna",
   theme: "aurora",
   webSearchEnabled: false,          // master include flag; false = no web tools at all
