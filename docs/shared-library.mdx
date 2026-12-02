@@ -22,6 +22,7 @@ Start with the module table to find the folder you need. The key functions below
 | `shared/data/` | `crypto.js`, `settings.js` | AES-GCM vault and the settings store. See [Settings](/settings). |
 | `shared/ui/` | `chat.js`, `settings.js`, `theme.js`, `dom.js`, `approval.js`, `turn.js`, `theme.css`, `chat.css`, `settings.css`, `approval.css` | Chat window, settings panel, themes, a small DOM helper, the approval bar, the turn gate, and shared styles. |
 | `shared/approval/` | `ask.js` | `askWithTimeout` and the 60-second approval time limit. |
+| `shared/ontology/` | `analyze.js`, `build.js`, `read.js`, `text.js`, `model.js`, `study.js`, `common.js` | The ontology engine: the page's 5 to 10 topics, a glossary, and typed relations. No UI, no storage, no `chrome.*`. See [Ontology engine](#ontology-engine). |
 
 ## Built-in tools
 
@@ -61,6 +62,24 @@ Only one web provider's tools are declared at a time. Together the built-ins hav
 - `mountSettings({ container, store, config })` renders the settings panel. See [Settings](/settings).
 - `applyTheme(document, id)` and `mountThemePicker(select, { value, onChange })` apply and pick a theme.
 - `mountThemeSelector({ select, document, value, save, onSaveError })` is the side panel's header selector. It shows the saved theme (`aurora` if the value is not one of the six), applies a choice at once, and calls `save(id)`. If `save` fails, it goes back to the last saved theme and calls `onSaveError`. `sync(id)` follows a change made elsewhere.
+
+## Ontology engine
+
+Source: `shared/ontology/`. Nothing in the apps calls it yet. It is the base for the Topics feature (see `.kiro/specs/ontology-topics/`).
+
+The model has one small job: name the page's most important topics, as the simplest JSON (`{"topics": ["…"]}`). Code does everything else, so the result is the same for the same page and the same reply, and a weak model gives a thinner graph, never a broken one.
+
+- `analyzePage({ snapshot, settings, signal, send, now, makeId })` returns a record, or throws an `OntologyError` with a fixed message. `snapshot` is what `extractPage` returns. `send` defaults to `sendChat` with no tools.
+  - **The model call.** It receives the title, the headings, and at most 12,000 characters of text, and is asked for 5 to 10 topics. A reply with no topic that is on the page is retried once. If it is still unusable, the code finds the topics itself and the record says `source.mode: "code"`. An error from the provider or the network is thrown as it is and never replaced by this fallback.
+  - **Reading the reply.** `readTopics` accepts a clean object, a bare array, bullets, a numbered list, a comma list, JSON in a code fence or inside prose, any key names, objects, extra fields, trailing commas, and single quotes. Chatter is ignored.
+  - **Grounding.** A topic is kept only if it occurs on the page, ignoring case, spacing, curly quotes and dashes, soft hyphens, and a plural `s` or `es`. Code counts the occurrences. The model's numbers, quotes, and keys are never used.
+  - **Choosing 5 to 10.** Each topic gets a fixed score from its place in the model's list, its count, and whether it is in the title or a heading. A topic is kept if it occurs at least twice, or is in the title or a heading, or is one of the model's first five. At most 10 are kept. Fewer than 5 are topped up with grounded topics the code finds itself. A page with fewer than 5 returns fewer, marked `short`. Nothing that is not on the page is ever added.
+  - **Glossary.** One sentence from the page for each topic: a defining sentence ("X is", "X means", "X consists of", …) if there is one, otherwise the first sentence that says something about it. A heading that is only the term uses the sentence after it.
+  - **Relations.** Two topics are related when one sentence mentions both. The type comes from fixed English cue words between the two mentions (`is-a`, `part-of`, `causes`, `uses`; anything else is `related-to`), ignoring a cue right after a negation. The evidence is that sentence. At most 20 are kept, the heaviest first. A title or heading line does not create a relation.
+- `validateRecord(value)` is true only for a version 1 record with exactly the expected fields and every limit respected. `urlKey(url)` is the address without its `#hash`. `buildGraph(record)` returns `{ nodes, edges, termByKey }` for a view.
+- `buildStudyPrompt(record, keys)`, `parseStudy(reply, record, keys)`, `studyQueries(record, keys)`, and `normalizeLinks(results)` support the Study button: further questions (linked by code to the topics they mention) and safe `http` and `https` links from a web search. The model never writes a link. Limits are in [Limits](/limits).
+
+Known limits. The glossary and the relations are rule-based and coarse: they never invent anything, but they miss relations that span several sentences, and they can mistake an adjective for a noun ("the keepers are a small, quiet experiment" reads as `is-a`). The cue words are English, so on a page in another language every relation is `related-to`. The fallback finds frequent common words as often as real topics.
 
 ## Chat window
 

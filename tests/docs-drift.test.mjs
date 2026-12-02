@@ -108,6 +108,20 @@ const LIMITS = [
   ["shared/approval/ask.js", "APPROVAL_TIMEOUT_MS", /APPROVAL_TIMEOUT_MS\s*=\s*(\d+)/],
   ["shared/ui/page-banner.js", "BANNER_RENEW_MS", /BANNER_RENEW_MS\s*=\s*(\d+)/],
   ["shared/ui/page-banner.js", "BANNER_TTL_MS", /BANNER_TTL_MS\s*=\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.minTerms", /minTerms:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxTerms", /maxTerms:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxCandidates", /maxCandidates:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxRelations", /maxRelations:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxInputChars", /maxInputChars:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxDefinitionChars", /maxDefinitionChars:\s*(\d+)/],
+  ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxEvidenceChars", /maxEvidenceChars:\s*(\d+)/],
+  ["shared/ontology/common.js", "KEEP_RULE.minCount", /minCount:\s*(\d+)/],
+  ["shared/ontology/common.js", "KEEP_RULE.trustedRank", /trustedRank:\s*(\d+)/],
+  ["shared/ontology/common.js", "KEEP_RULE.minCodeCount", /minCodeCount:\s*(\d+)/],
+  ["shared/ontology/study.js", "STUDY_LIMITS.maxSelected", /maxSelected:\s*(\d+)/],
+  ["shared/ontology/study.js", "STUDY_LIMITS.maxQuestions", /maxQuestions:\s*(\d+)/],
+  ["shared/ontology/study.js", "STUDY_LIMITS.maxQueries", /maxQueries:\s*(\d+)/],
+  ["shared/ontology/study.js", "STUDY_LIMITS.maxLinksPerQuery", /maxLinksPerQuery:\s*(\d+)/],
 ];
 
 /** The ways a number can be written on the page: 12000, 12,000, 15 s or 15 seconds, 1,500 ms. */
