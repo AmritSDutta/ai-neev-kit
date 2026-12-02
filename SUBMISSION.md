@@ -1,7 +1,7 @@
 # Submission
 
 **Project:** ai-neev-kit
-**Category:** Best Skeleton Crew
+**Category:** Skeleton Crew
 **Repository:** https://github.com/AmritSDutta/ai-neev-kit (public, MIT license)
 **Demo video:** *Not recorded yet. Add the link here before submitting.* The video must run under 3 minutes and show both extensions and the integration toggles (see the script below).
 
@@ -9,12 +9,15 @@
 
 A skeleton you can build on: one shared AI library (`shared/`) and two Chrome extensions that use it (`agent/` and `reader/`). The library covers language models, web research, decision models, encrypted settings, WebMCP page-tool discovery, and a chat and settings UI. The extensions differ in permissions, features, and layout. They are not re-skins of each other.
 
-- **agent** finds tools a page registers through WebMCP, lets a model use them, and asks for approval before any tool changes the page.
-- **reader** answers questions about the page you are reading with citations, optionally searches the web, and never changes the page.
+- **agent (WebMCP Explorer)** finds the tools a page registers through WebMCP, lets a model use them, and asks for approval before any tool changes the page. **Check tools** has a model review the page's tools against the current WebMCP standard. The badge shows how many tools a tab offers, and a tab can be paused.
+- **reader (Site Reader Assistant)** answers questions about the page you are reading with `[p1]` citations, can search the web, routes a question to the page or the web with a decision model, highlights the passages it talks about, and saves answers as notes. It never changes the page's content.
+- **Topics** (in the reader) turns a page into a glossary and a graph of how its main topics relate. The model proposes the relations, and each one is marked as stated on the page or as general knowledge. **Study** suggests questions about the selected topics, ranked by a decision model, and reading links from a web search.
+
+**Why it is a skeleton.** Both apps get their features from the same `shared/` library: the language models (Gemini, OpenAI, OpenAI-compatible), web research (Tavily, Firecrawl, TinyFish), decision models (Jev, Gemini, OpenAI), the dictionary and calculator tools, encrypted settings with one settings page, the chat UI with an approval bar, and page reading. One app acts on a page and the other only reads it, so they differ in permissions, prompts, and layout, not only in look. A third app needs a folder, a manifest, and a few lines of wiring: see [Add a third app on the skeleton](docs/contributing.mdx#add-a-third-app-on-the-skeleton).
 
 ## How it uses Kiro
 
-Steering (`.kiro/steering/project.md`), one spec (`.kiro/specs/ai-neev-kit/`), and two hooks (`.kiro/hooks/build.json` and `test.json`) are committed. See [`KIRO_USAGE.md`](KIRO_USAGE.md) for how they were used and [`DISCLOSURE.md`](DISCLOSURE.md) for what was written by AI and what third-party services are involved.
+Built with Kiro Web and Kiro CLI. `.kiro/` holds the steering file (`.kiro/steering/project.md`), about 30 specs (the original build spec, then one per feature or bug fix, in `.kiro/specs/`), and two hooks (`.kiro/hooks/build.json` and `test.json`). The Playwright and GitHub CLI powers were used to check pages in a real Chromium page and to run the pull requests. See [`KIRO_USAGE.md`](KIRO_USAGE.md) for how they were used and [`DISCLOSURE.md`](DISCLOSURE.md) for what was written by AI and what third-party services are involved.
 
 ## Test it
 
@@ -40,6 +43,6 @@ You need Chrome 116 or later, Node.js 21 or later, and an API key for Gemini or 
 
 - [x] Public repository with an MIT license, `agent/`, `reader/`, and `.kiro/`.
 - [x] `README.md`, `KIRO_USAGE.md`, `DISCLOSURE.md`, and this file.
-- [ ] `npm run build` runs cleanly (`dist/` is gitignored, so judges build it in step 1 above).
+- [x] `npm run build`, `npm run check`, and `npm test` pass in CI on every pull request (`dist/` is gitignored, so judges build it in step 1 above).
 - [ ] Both extensions loaded in Chrome with no console errors.
 - [ ] Demo video recorded and linked above.

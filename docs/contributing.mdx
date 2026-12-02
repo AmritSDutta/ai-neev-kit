@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: How to change the code in this repository: the edit loop, the three common changes, and what a pull request needs.
+description: How to change the code in this repository: the edit loop, adding an app on the skeleton, the common changes, and what a pull request needs.
 ---
 
 # Contributing
@@ -18,6 +18,21 @@ This page covers what the other pages do not: how to make a change. It points to
 ## The edit loop
 
 The extensions load from `dist/`, so rebuild after every change, then reload the extension on `chrome://extensions`. The commands are in [Build and test](/build-and-test). If a change has no effect, see [Troubleshooting](/troubleshooting). How the tests work, and how to run a single file, is in [Testing](/testing).
+
+## Add a third app on the skeleton
+
+The agent and the reader are two different apps on the same `shared/` library: one acts on a page through its tools, the other reads a page and never changes it. A third app follows the same pattern. Use `reader/` as the model, since it has fewer permissions.
+
+1. **Folder and manifest.** Create `<app>/` with `manifest.json` (Manifest V3, `minimum_chrome_version` 116, a `script-src 'self'` policy, only the permissions the app needs), `sidebar.html`, `options.html`, `app.css`, and `icons/`. Pages load their scripts from `dist/`.
+2. **Build entries.** Add the app to `APPS` in `scripts/build.mjs` (and `EXTRA_PAGES` for any extra page). `npm run build`, `npm run check`, and `npm run package` then cover it.
+3. **Storage name.** Add the app's storage name to `STORAGE_APPS` in `shared/data/storage-names.js`. Every value the app stores is then `<app>_<name>`.
+4. **Settings store.** Write `<app>/store.js` like `reader/store.js`: `createSettingsStore({ app, encryption: createVault({ dbName: "ai_neev_kit_<app>", ... }), defaults })`. API keys are encrypted with the app's own vault.
+5. **Settings page.** In `<app>/options.js`, call `mountSettings` from `shared/ui/settings.js` with the app's toggles and `WEB_INTEGRATIONS`. The language model, web search, and decision model sections, the connection tests, and the save gate come with it.
+6. **Side panel.** In `<app>/sidebar.js`, mount the chat with `mountChat` (`shared/ui/chat.js`), send turns with `sendChat` (`shared/llm/providers.js`), and use a turn gate (`shared/ui/turn.js`) so a tab switch cancels a turn. Add the tools the app needs: web research (`shared/web/registry.js`), decisions (`shared/decision/`), the dictionary and the calculator (`shared/dictionary/`, `shared/math/`), page text (`shared/page/extract.js`), or page tools (`shared/webmcp/`). Anything that can change a page goes through an approval bar (`shared/ui/approval.js`).
+7. **Optional parts.** The pause per tab (`shared/ui/pause.js`), the access banner (`shared/ui/access-banner.js`), and the Topics engine (`shared/ontology/`) are ready to reuse.
+8. **Tests.** Add the app to the app contract test in `tests/hermetic-e2e.test.mjs` (E2E-6), which checks each manifest's permission profile and that every import resolves into `shared/` or the app's own folder.
+
+`shared/` never imports from an app and never uses `chrome.*`, so nothing in it changes for a new app apart from the storage name in step 3. [Architecture](/architecture) shows how the pieces connect, and [Shared library](/shared-library) lists every module.
 
 ## Add a built-in tool
 
