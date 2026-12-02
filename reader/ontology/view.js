@@ -4,7 +4,6 @@
 import { el } from "../../shared/ui/dom.js";
 import { normalizeForMatch } from "../../shared/ontology/text.js";
 import { relationLabel } from "./graph.js";
-import { visibleRelations, hiddenCount } from "./links.js";
 
 const byLabel = (a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }) || (a.key < b.key ? -1 : 1);
 
@@ -15,30 +14,23 @@ export function formatDate(iso) {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-/**
- * Notes about how the graph was built, as plain sentences. `maxLevel` is how many levels of relation the page shows (1 to 4), so the
- * note can say when relations exist but the chosen level hides every one of them.
- */
-export function notesFor(record, { maxLevel = 4 } = {}) {
+/** Notes about how the graph was built, as plain sentences. */
+export function notesFor(record) {
   const notes = [];
-  if (record.source.mode === "code") notes.push("Built without the model: the model's reply could not be used, so the topics were found by code.");
   if (record.source.short) notes.push("This page had fewer than 5 topics.");
   if (record.source.truncated) notes.push(`Only the first ${record.source.analyzedChars.toLocaleString("en-US")} characters of the page were sent to the model. Counts use the whole page text.`);
-  if (!record.relations.length) notes.push("No relations were found between these topics on this page, so the graph shows only the topics. Topics that never appear close together on the page are not linked.");
-  if (record.relations.length && !visibleRelations(record.relations, maxLevel).length) {
-    notes.push("Every relation of this graph is hidden by the Links control. Choose a wider level above the graph to see them.");
-  }
+  if (!record.relations.length) notes.push("No relations were found between these topics, so the graph shows only the topics.");
   if (record.dropped > 0) notes.push(`${record.dropped} suggested ${record.dropped === 1 ? "topic was" : "topics were"} left out because ${record.dropped === 1 ? "it is" : "they are"} not on the page.`);
   return notes;
 }
 
 /** The page title, its address, and the notes. */
-export function renderHeader(doc, container, record, { saved, maxLevel = 4 }) {
+export function renderHeader(doc, container, record, { saved }) {
   const title = el(doc, "h2", "graph-title", record.source.title || "(untitled page)");
   const address = el(doc, "p", "graph-address muted", record.source.url);
   const status = el(doc, "p", "graph-status", saved ? "Saved on this device." : "Not saved yet. Click Save to keep it.");
   const list = el(doc, "ul", "graph-notes");
-  for (const note of notesFor(record, { maxLevel })) list.append(el(doc, "li", "", note));
+  for (const note of notesFor(record)) list.append(el(doc, "li", "", note));
   container.replaceChildren(title, address, status, ...(list.children.length ? [list] : []));
 }
 
@@ -83,7 +75,7 @@ export function renderGlossary(doc, container, record, { query = "", selected = 
 }
 
 /** The details of one topic: its definition and each relation it takes part in, with the sentence that shows it. */
-export function renderDetails(doc, container, record, key, { maxLevel = 4 } = {}) {
+export function renderDetails(doc, container, record, key) {
   const term = record.terms.find((t) => t.key === key);
   if (!term) {
     container.replaceChildren(el(doc, "p", "empty muted", "Select a topic in the graph, the top terms, or the glossary to see its details."));
@@ -96,17 +88,16 @@ export function renderDetails(doc, container, record, key, { maxLevel = 4 } = {}
   const source = el(doc, "p", "details-source muted", term.definitionFrom === "page" ? "A sentence from the page." : "Written by the model.");
   const parts = [head, facts, definition, source];
   const all = record.relations.filter((r) => r.from === key || r.to === key);
-  const related = visibleRelations(all, maxLevel);
-  const hidden = hiddenCount(all, maxLevel);
-  parts.push(el(doc, "h4", "details-subtitle", related.length ? "Relations" : all.length ? "No relations at this level." : "No relations found for this topic."));
-  if (hidden) parts.push(el(doc, "p", "details-hidden muted", `${hidden} more ${hidden === 1 ? "relation is" : "relations are"} hidden at this level. Choose a wider level in the Links control above the graph.`));
-  if (related.length) {
+  parts.push(el(doc, "h4", "details-subtitle", all.length ? "Relations" : "No relations found for this topic."));
+  if (all.length) {
     const list = el(doc, "ul", "relation-list");
-    for (const r of related) {
+    for (const r of all) {
       const row = el(doc, "li", "relation-item");
       row.append(
         el(doc, "p", "relation-line", `${label.get(r.from)}  ${relationLabel(r.type)}  ${label.get(r.to)}`),
-        el(doc, "blockquote", "relation-evidence", r.evidence),
+        r.origin === "page"
+          ? el(doc, "blockquote", "relation-evidence", r.evidence)
+          : el(doc, "p", "relation-general muted", "General knowledge, not stated on this page."),
       );
       list.append(row);
     }
@@ -183,12 +174,24 @@ function copyAllButton(doc, label, text, what, onCopy) {
  * @param {Map<string, string>} labels topic key -> label
  * @param {{ onSelect?: (key: string) => void, onCopy?: (text: string, what: string) => void }} [handlers]
  */
+/** The line under the questions heading that says how the rating went, or null when there is nothing to say. */
+export function scoringNote(scores, items) {
+  if (!scores || scores.none) return null;
+  if (scores.off) return items.length ? "Set a decision model in Settings to rank these questions." : null;
+  if (scores.pending) return "Rating the questions…";
+  if (scores.error) return `Scoring failed: ${scores.error}. The questions are shown unscored.`;
+  if (scores.unscored > 0) return scores.unscored === 1 ? "1 question could not be scored." : `${scores.unscored} questions could not be scored.`;
+  return null;
+}
+
 export function renderStudy(doc, container, result, labels, { onSelect = () => {}, onCopy = () => {} } = {}) {
   const note = result.capped ? el(doc, "p", "study-note muted", "Study used the 10 most frequent of the selected topics.") : null;
 
   const questions = el(doc, "div", "study-column study-column-questions");
   const items = result.questions.items ?? [];
   questions.append(columnHead(doc, "Questions to explore", items.length ? copyAllButton(doc, "Copy all the questions", questionsText(items), "all the questions", onCopy) : null));
+  const note2 = scoringNote(result.scores, items);
+  if (note2) questions.append(el(doc, "p", `study-scoring muted${result.scores?.error ? " study-scoring-error" : ""}`, note2));
   if (result.questions.error) {
     questions.append(el(doc, "p", "study-error", `Could not get questions: ${result.questions.error}`));
   } else if (!items.length) {
@@ -199,6 +202,11 @@ export function renderStudy(doc, container, result, labels, { onSelect = () => {
       const row = el(doc, "li", "study-question");
       row.append(el(doc, "p", "study-question-text", item.question));
       const meta = el(doc, "div", "study-question-meta");
+      if (item.score) {
+        const badge = el(doc, "span", `study-score study-score-${item.score.tier}`, `${item.score.name} (${item.score.tier}/${item.score.outOf})`);
+        badge.setAttribute("title", "Rated by the decision model for relevance and clarity");
+        meta.append(badge);
+      }
       for (const key of item.keys) {
         const chip = el(doc, "button", "chip chip-small", labels.get(key) ?? key);
         chip.type = "button";

@@ -65,10 +65,9 @@ export const relationLabel = (type) => LABELS[type] ?? "related";
  * @param {{ positions: Map, move(key, x, y): boolean }} args.layout a layout session
  * @param {{ toggle(key): boolean, has(key): boolean }} args.selection
  * @param {(key: string) => void} [args.onFocusNode] called when a node is selected, so the details can show it
- * @param {number} [args.maxLevel] draw the relations at this level or stronger (1 to 4); `setMaxLevel` changes it without a redraw
- * @returns {{ element, viewport, sync(keys), setMaxLevel(level), redraw(), destroy() }}
+ * @returns {{ element, viewport, sync(keys), redraw(), destroy() }}
  */
-export function createGraphView({ doc, graph, layout, selection, onFocusNode = () => {}, view = VIEW, maxLevel = 4 }) {
+export function createGraphView({ doc, graph, layout, selection, onFocusNode = () => {}, view = VIEW }) {
   const svg = make(doc, "svg", "graph", { viewBox: `0 0 ${view.width} ${view.height}`, role: "group", tabindex: 0, "aria-label": "Topic graph. Use the arrow keys to move, plus and minus to zoom, and zero to reset." });
   const defs = make(doc, "defs");
   for (const type of RELATION_TYPES) defs.append(markerFor(doc, type));
@@ -89,16 +88,15 @@ export function createGraphView({ doc, graph, layout, selection, onFocusNode = (
   const nodeParts = new Map();
 
   for (const edge of graph.edges) {
-    const baseClass = `edge edge-${edge.type} edge-level-${edge.level ?? 1}`;
-    const group = make(doc, "g", baseClass);
+    const group = make(doc, "g", `edge edge-${edge.type} edge-origin-${edge.origin}`);
     const line = make(doc, "line", "edge-line", { "marker-end": `url(#ont-arrow-${edge.type})` });
     const label = make(doc, "text", "edge-label", { "text-anchor": "middle" });
     label.textContent = relationLabel(edge.type);
     const tip = make(doc, "title");
-    tip.textContent = `${relationLabel(edge.type)}: ${edge.evidence}`;
+    tip.textContent = edge.origin === "page" ? `${relationLabel(edge.type)}: ${edge.evidence}` : `${relationLabel(edge.type)}: general knowledge, not stated on this page`;
     group.append(tip, line, label);
     edgeLayer.append(group);
-    edgeParts.push({ edge, line, label, group, baseClass });
+    edgeParts.push({ edge, line, label, group });
   }
 
   for (const node of graph.nodes) {
@@ -130,11 +128,6 @@ export function createGraphView({ doc, graph, layout, selection, onFocusNode = (
       label.setAttribute("x", round((a.x + b.x) / 2));
       label.setAttribute("y", round((a.y + b.y) / 2 - 5));
     }
-  }
-
-  /** Shows the relations at this level or stronger and hides the rest. Nothing moves and nothing is rebuilt. */
-  function setMaxLevel(level) {
-    for (const { edge, group, baseClass } of edgeParts) group.setAttribute("class", (edge.level ?? 1) > level ? `${baseClass} edge-hidden` : baseClass);
   }
 
   function sync(keys) {
@@ -185,6 +178,5 @@ export function createGraphView({ doc, graph, layout, selection, onFocusNode = (
 
   place();
   sync([]);
-  setMaxLevel(maxLevel);
-  return { element: svg, viewport, sync, setMaxLevel, redraw: place, destroy: unbind };
+  return { element: svg, viewport, sync, redraw: place, destroy: unbind };
 }

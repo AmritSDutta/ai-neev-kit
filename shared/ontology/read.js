@@ -135,3 +135,34 @@ export function readQuestions(reply) {
   const items = readStrings(reply, { allowProse: true }).map((s) => String(s).replace(/\s+/g, " ").trim()).filter(Boolean);
   return dedupe(items).slice(0, 50);
 }
+
+const RELATION_LIST_KEYS = ["relations", "relationships", "links", "edges", "connections"];
+const END_KEYS = [["from", "source", "a", "subject", "head"], ["to", "target", "b", "object", "tail"]];
+const TYPE_KEYS = ["type", "relation", "kind", "label", "predicate"];
+
+const firstString = (item, keys) => {
+  for (const key of keys) if (typeof item[key] === "string" && item[key].trim()) return item[key];
+  return "";
+};
+
+/**
+ * The relations a reply proposes, as `{ from, to, type }` with topic labels (not yet checked against the topics). Accepts the
+ * list under `relations` (or a similar key) with common names for the two ends and the type. Never throws. An empty array means
+ * none were found. At most `maxRelations` are returned.
+ */
+export function readRelations(reply) {
+  const parsed = parseJson(stripFences(String(reply ?? "").slice(0, MAX_REPLY_CHARS)));
+  if (!parsed || typeof parsed !== "object") return [];
+  const list = Array.isArray(parsed) ? null : RELATION_LIST_KEYS.map((k) => parsed[k]).find(Array.isArray);
+  if (!list) return [];
+  const out = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const from = cleanLine(firstString(item, END_KEYS[0]));
+    const to = cleanLine(firstString(item, END_KEYS[1]));
+    if (!from || !to || from.length > ONTOLOGY_LIMITS.maxLabelChars || to.length > ONTOLOGY_LIMITS.maxLabelChars) continue;
+    out.push({ from, to, type: cleanLine(firstString(item, TYPE_KEYS)).toLowerCase().replace(/[\s_]+/g, "-") });
+    if (out.length >= ONTOLOGY_LIMITS.maxRelations) break;
+  }
+  return out;
+}
