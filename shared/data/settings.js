@@ -22,7 +22,7 @@ export const GEMINI_DECISION_MODELS = ["gemini-decision-1"];
 
 export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 
-export const JEV_MODELS = ["jev-1.13", "jev-1.14", "jev-latest"];
+export const JEV_MODELS = ["jev-latest"];
 
 export const THEMES = [
   { id: "aurora", label: "Aurora" },
@@ -61,7 +61,7 @@ export const SHARED_DEFAULTS = Object.freeze({
   tinyfishApiKey: "",
   decisionProvider: "none",
   jevApiKey: "",
-  jevDecisionModel: "jev-1.14",
+  jevDecisionModel: "jev-latest",
   decisionGeminiModel: GEMINI_DECISION_MODELS[0],
   decisionOpenaiModel: DEFAULT_OPENAI_MODEL,
   decisionAsTool: false,

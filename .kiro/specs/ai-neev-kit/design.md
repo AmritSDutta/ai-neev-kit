@@ -7,7 +7,7 @@ The repo ships one library and two Chrome MV3 extensions. Both extensions import
 | | agent | reader |
 | --- | --- | --- |
 | Content scripts | Yes (`content.js` isolated, `injected.js` MAIN world) | None |
-| Host access | `<all_urls>` | Only the LLM, web, and decision API hosts |
+| Host access | Nine fixed API `host_permissions` for network access; content scripts on `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, `http://[::1]/*` | Only the LLM, web, and decision API hosts (nine fixed `host_permissions`). Content scripts match `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, and `http://[::1]/*` |
 | Permissions | `sidePanel`, `scripting`, `storage` | `sidePanel`, `scripting`, `storage`, `activeTab` |
 | Page tools | Discovers and runs them through guarded execution | Never declares them |
 | Layout | Tool accordion, manual execute, chat, approval bar | Page context accordion, chat first, source chips, notes |

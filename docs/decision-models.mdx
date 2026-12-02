@@ -24,7 +24,7 @@ Each decision provider has its own model setting. None of them is the chat model
 
 | Provider | Key | Model setting | Values |
 | --- | --- | --- | --- |
-| Jev | `jevApiKey` | `jevDecisionModel` | `jev-1.13`, `jev-1.14` (default), or `jev-latest` |
+| Jev | `jevApiKey` | `jevDecisionModel` | Always `jev-latest`. There is no selector, and a stored older value is ignored when a request is sent |
 | Gemini | `geminiApiKey` (the same key as chat) | `decisionGeminiModel` | Only `gemini-decision-1`. A stored value outside the list reads as the default and cannot be saved. The chat model `geminiModel` is never used for decisions |
 | OpenAI | `openaiApiKey` and `openaiBaseUrl` (the same as chat) | `decisionOpenaiModel` | Text, default `gpt-6-luna`. The chat model `openaiModel` is never used for decisions |
 

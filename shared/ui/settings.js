@@ -1,6 +1,6 @@
 // Settings panel: LLM, web search, and decision model. The theme is chosen in the side panel header, not here. Every value is rendered with textContent.
 
-import { PROVIDERS, GEMINI_MODELS, GEMINI_DECISION_MODELS, JEV_MODELS, SENSITIVE_KEYS } from "../data/settings.js";
+import { PROVIDERS, GEMINI_MODELS, GEMINI_DECISION_MODELS, SENSITIVE_KEYS } from "../data/settings.js";
 import { assertSecureBaseUrl, sendChat } from "../llm/providers.js";
 import { decide, decisionReady } from "../decision/index.js";
 import { activeWebIntegration } from "../web/registry.js";
@@ -272,7 +272,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   const decPanels = {};
   {
     const jev = panel("Jev");
-    jev.append(field("Model", selectInput("jevDecisionModel", JEV_MODELS.map((m) => ({ id: m, label: m })))), secretField("jevApiKey", "API key", JEV_KEY_HINT));
+    jev.append(secretField("jevApiKey", "API key", JEV_KEY_HINT));
     const gemini = panel("Gemini");
     gemini.append(field("Model", selectInput("decisionGeminiModel", GEMINI_DECISION_MODELS.map((m) => ({ id: m, label: m })))));
     const geminiStatus = el(doc, "span", "badge");
@@ -438,7 +438,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       const active = activeWebIntegration({ ...f, webSearchEnabled: true });
       return [f.webSearchProvider, active ? f[active.apiKeyKey] : ""];
     }
-    const set = { jev: ["jevDecisionModel", "jevApiKey"], gemini: ["decisionGeminiModel", "geminiApiKey"], openai: ["decisionOpenaiModel", "openaiApiKey", "openaiBaseUrl"] };
+    const set = { jev: ["jevApiKey"], gemini: ["decisionGeminiModel", "geminiApiKey"], openai: ["decisionOpenaiModel", "openaiApiKey", "openaiBaseUrl"] };
     return ["decisionProvider", ...(set[f.decisionProvider] ?? [])].map((k) => f[k]);
   }
   const testSignature = (tab, f) => JSON.stringify(testInputs(tab, f));

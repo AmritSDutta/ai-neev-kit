@@ -1,0 +1,114 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763916
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197767257
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197906225
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763918
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197908365
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197981976
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763919
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197984193
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198151402
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763922
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198153406
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198200311
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763924
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198202115
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198278843
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796197763925
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198280709
+      },
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198435213
+      }
+    ],
+    "3. Fix for missing `[::1]` match and non-latest Jev models": [
+      {
+        "executionId": "8d617c8e-0c35-42ad-939f-1f29b118cc30",
+        "chatSessionId": "sess_78b66201-1f13-49cf-bf78-919daba861c4",
+        "timestamp": 1796198278844
+      }
+    ]
+  }
+}

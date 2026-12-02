@@ -48,7 +48,7 @@ test("manifest matches the plan (plus the action key) and references only dist f
   assert.equal(m.content_scripts.length, 2);
   const [isolated, main] = m.content_scripts;
   for (const cs of m.content_scripts) {
-    assert.deepEqual(cs.matches, ["<all_urls>"]);
+    assert.deepEqual(cs.matches, ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"]);
     assert.equal(cs.all_frames, true);
     assert.equal(cs.match_about_blank, true);
     assert.equal(cs.run_at, "document_start");
@@ -61,6 +61,19 @@ test("manifest matches the plan (plus the action key) and references only dist f
     m.content_security_policy.extension_pages,
     "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'",
   );
+});
+
+// Bug condition exploration (fix-broad-urls-and-jev-latest-model, task 1, Property 1).
+// Expected to FAIL on unfixed code: http://[::1]/* is missing from both content_scripts entries.
+// Validates: Requirements 1.1 (expected: 2.1)
+test("Bug condition: both content_scripts list exactly the four loopback-aware patterns", () => {
+  const m = JSON.parse(read("agent/manifest.json"));
+  const expected = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"];
+  assert.equal(m.content_scripts.length, 2);
+  for (const cs of m.content_scripts) {
+    assert.ok(cs.matches.includes("http://[::1]/*"), `matches lacks http://[::1]/*: ${JSON.stringify(cs.matches)}`);
+    assert.deepEqual(cs.matches, expected);
+  }
 });
 
 test("extension pages have no inline script, no inline style, and no remote resources", () => {

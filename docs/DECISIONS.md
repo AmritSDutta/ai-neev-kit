@@ -540,3 +540,19 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **What is independently confirmed, and what is not.** The `noul` (yes/no) request and response shapes are confirmed against a live example response (`{ answers: { <key>: { type: "noul", noul: 0.99, confidence: 0.99 } }, usage: {...} }`) and the request shape from a third-party client's documented contract (`model`, `input`, `questions` keyed 1–1,000 by name). The `choice` and `score` answer field names (`choice`, `score`, `probabilities`) are not independently confirmed against Gemini's Decisions API docs; they follow this project's own existing convention for the same three question types (Jev and OpenAI's Decisions API both already use `choice`/`score`/`probabilities` this way). If Gemini's real `choice`/`score` shape differs, only those two branches in `shared/decision/gemini.js` need correcting — `yes_no`/`noul` is confirmed end-to-end and should not need revisiting.
 - **No chat-completions fallback was added**, unlike OpenAI's adapter (`shared/decision/openai.js`), which falls back to chat completions when a host has no `/decisions` route. Gemini's Decisions API is a fixed Google endpoint, not a user-configurable base URL, so there is no "unknown host" case to fall back for, and `gemini-decision-1` has no chat-completions-compatible substitute of its own (it has zero output tokens).
 - **Tests.** `tests/decision-adapters.test.mjs`, `tests/decision.test.mjs`, `tests/jev-key.test.mjs`, and `tests/hermetic-e2e.test.mjs` were updated from the old `:generateContent`/JSON-schema mocks to the new Decisions API request/response shape. `docs/decision-models.mdx` updated to match.
+
+## Agent content scripts match four patterns (2026-12-02)
+
+- **Change.** Both `content_scripts` entries in `agent/manifest.json` match `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, and `http://[::1]/*`, instead of `<all_urls>`. The first three were narrowed by hand. `http://[::1]/*` was missing, so pages on the IPv6 loopback host got no injection. It is now added.
+- **What does not change.** `host_permissions` stays the nine fixed API hosts. `all_frames`, `match_about_blank`, `run_at: "document_start"`, and the `MAIN`-world script are as before. The reader manifest has no content scripts.
+- **Supersedes.** The "What still shows a warning" line in "webNavigation removed from the agent", which says `<all_urls>` stays. Earlier entries stay as history.
+- **Docs and tests.** `docs/PLAN.md` (manifest sample, E2E-6), `docs/agent/permissions.mdx`, `docs/testing.mdx`, `.kiro/specs/ai-neev-kit/design.md`, `.kiro/specs/code-review-fixes/design.md` (R2, R3), `tests/agent.test.mjs`, and `tests/scripts.test.mjs` now state the four patterns.
+- **Not verified in Chrome.** Whether `about:blank` frames under a non-matching parent still receive the scripts has not been tried. Check this by hand.
+
+## Jev has one model, `jev-latest` (2026-12-02)
+
+- **Change.** `JEV_MODELS` is `["jev-latest"]` and the default `jevDecisionModel` is `jev-latest`. `decideWithJev` always sends `model: "jev-latest"`, whatever is stored. The Jev settings panel has no Model select, only the API key field. A stored older value (`jev-1.13`, `jev-1.14`, or an unknown ID) is never shown and never sent. `jevDecisionModel` is also dropped from the Jev dirty-tracking list in `shared/ui/settings.js`.
+- **Why.** TypeSafe's SDK lists only `jev-latest` as a model. `jev-1.13` and `jev-1.14` were unconfirmed IDs.
+- **Supersedes.** The "Jev model list" entry in Milestone 1 stays as history. This entry replaces it.
+- **Assumption.** The literal ID `jev-latest` comes from the TypeSafe SDK default, not from the maintainer.
+- **Docs and tests.** `docs/PLAN.md`, `docs/decision-models.mdx`, `docs/settings.mdx`, `.kiro/steering/project.md`, and the tests that used `jev-1.14` were updated. `.kiro/specs/jev-agent-failed-to-fetch/` is a historical record and was not rewritten.

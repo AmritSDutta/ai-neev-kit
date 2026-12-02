@@ -50,7 +50,7 @@ test("defaults on empty storage", async () => {
   assert.equal(s.decisionAsTool, false);
   assert.equal(s.maxWebResults, 5);
   assert.equal(s.openaiBaseUrl, "https://api.openai.com/v1");
-  assert.equal(s.jevDecisionModel, "jev-1.14");
+  assert.equal(s.jevDecisionModel, "jev-latest");
 });
 
 test("app-specific defaults are merged", async () => {

@@ -57,7 +57,7 @@ This is the same fixed host list the reader requests (see [Reader permissions](/
 
 ### Why there is no `webNavigation` or `history` permission
 
-Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because `content_scripts.matches` is `<all_urls>`: it must find page tools on any site.
+Chrome shows the `webNavigation` permission to users as "Read your browsing history". The agent does not need it, so it does not ask for it. It lists frames with `scripting` and clears its badge when a tab starts loading (`chrome.tabs.onUpdated`). The agent never reads, stores, or sends your browsing history. It still shows Chrome's warning for reading and changing data on all websites, because `content_scripts.matches` lists `https://*/*` plus the loopback hosts `http://localhost/*`, `http://127.0.0.1/*`, and `http://[::1]/*`: it must find page tools on any https site. It does not run on other `http` pages or `file` pages.
 
 The `action` key is empty on purpose. Chrome needs it for the toolbar badge and for opening the side panel on a click. `docs/PLAN.md` does not list it, and `docs/DECISIONS.md` records the addition.
 
@@ -88,7 +88,7 @@ Extension pages load only their own scripts and styles. They allow no inline scr
 
 ## What the agent does not request
 
-- No `tabs` permission. The agent can read tab URLs only because `content_scripts.matches` is `<all_urls>`, and it uses them just to skip pages that refuse injection.
+- No `tabs` permission. The agent can read tab URLs only because the content scripts match `https://*/*` and the three loopback hosts, and it uses them just to skip pages that refuse injection.
 - No `web_accessible_resources`. Pages cannot load the extension's files.
 - No broad network permission. `host_permissions` names the nine fixed API hosts above; API calls go only to the provider you select.
 

@@ -7,7 +7,7 @@ let mock;
 beforeEach(() => { mock = installFetchMock(); });
 afterEach(() => mock.restore());
 
-const allKeys = { jevApiKey: "jk", geminiApiKey: "gk", openaiApiKey: "ok", openaiBaseUrl: "https://api.openai.com/v1", jevDecisionModel: "jev-1.14", decisionGeminiModel: "gemini-3.8-flash", decisionOpenaiModel: "gpt-6-luna" };
+const allKeys = { jevApiKey: "jk", geminiApiKey: "gk", openaiApiKey: "ok", openaiBaseUrl: "https://api.openai.com/v1", jevDecisionModel: "jev-latest", decisionGeminiModel: "gemini-3.8-flash", decisionOpenaiModel: "gpt-6-luna" };
 const yesNo = { type: "yes_no", instructions: "ok?" };
 const choice = { type: "choice", options: [{ value: "a", description: "A" }, { value: "b", description: "B" }] };
 const score = { type: "score", tiers: ["low", "mid", "high"] };

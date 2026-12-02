@@ -903,7 +903,7 @@ test("decision model: one provider select, a model field per provider, and kept 
   select("Active provider", "jev", 1);
   assert.equal(isVisible(panel("Jev")), true);
   assert.equal(isVisible(panel("Gemini")), false);
-  assert.deepEqual(byTag(controlFor(container, "Model", 3), "option").map((o) => o.value), ["jev-1.13", "jev-1.14", "jev-latest"]);
+  assert.equal(byTag(panel("Jev"), "select").length, 0, "no Jev model select");
   type("API key", "JEV", 6);
   select("Active provider", "gemini", 1);
   assert.equal(isVisible(panel("Jev")), false);

@@ -237,7 +237,7 @@ Shared defaults (all apps):
   webSearchProvider: "none",        // exactly one: "none" | "tavily" | "firecrawl" | "tinyfish"
   tavilyApiKey: "", firecrawlApiKey: "", tinyfishApiKey: "",
   decisionProvider: "none",         // exactly one: "none" | "jev" | "gemini" | "openai"
-  jevApiKey: "", jevDecisionModel: "jev-1.14",
+  jevApiKey: "", jevDecisionModel: "jev-latest",   // Jev has one model; the request always sends "jev-latest"
   decisionGeminiModel: "<first GEMINI_MODELS entry>",
   decisionOpenaiModel: "gpt-6-luna",
   decisionAsTool: false,            // expose the active decision model to the text LLM
@@ -530,7 +530,7 @@ Provider contracts:
 
 - **Jev** — `POST https://jev-ai.org/api/v1/systemone/`, trailing slash required. (superseded: `https://api.typesafe.ai/v1/systemone`, see `docs/DECISIONS.md`)
   Headers: `Authorization: Bearer <jevApiKey>`, `Content-Type: application/json`.
-  Body: `{ "model": jevDecisionModel, "state": state, "questions": { "decision": <mapped> } }`.
+  Body: `{ "model": "jev-latest", "state": state, "questions": { "decision": <mapped> } }`.
   Mapping: `yes_no` → `{ type: "noul", instructions }`; `choice` →
   `{ type: "choice", instructions, criteria: { <value>: <description> } }`; `score` →
   `{ type: "score", instructions, criteria: <tiers> }`.
@@ -654,14 +654,21 @@ App wiring:
   "version": "1.0.0",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "scripting", "storage"],
-  "host_permissions": ["<all_urls>"],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*", "https://api.openai.com/*",
+    "https://api.tavily.com/*", "https://api.firecrawl.dev/*",
+    "https://api.search.tinyfish.ai/*", "https://api.fetch.tinyfish.ai/*",
+    "https://api.typesafe.ai/*", "https://api.dictionaryapi.dev/*", "https://api.mathjs.org/*"
+  ],
   "background": { "service_worker": "dist/background.js", "type": "module" },
   "side_panel": { "default_path": "sidebar.html" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_scripts": [
-    { "matches": ["<all_urls>"], "all_frames": true, "match_about_blank": true,
+    { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
+      "all_frames": true, "match_about_blank": true,
       "run_at": "document_start", "js": ["dist/content.js"] },
-    { "matches": ["<all_urls>"], "all_frames": true, "match_about_blank": true,
+    { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],
+      "all_frames": true, "match_about_blank": true,
       "run_at": "document_start", "world": "MAIN", "js": ["dist/injected.js"] }
   ],
   "content_security_policy": {
@@ -875,8 +882,8 @@ Required cases (one assertion block each, no UI/DOM):
   `builtin_decide` all available, assert the three names route to the page bridge,
   `executeWebTool`, and `executeDecisionTool` respectively; assert the page tool carries its
   frame-encoded name.
-- **E2E-6 — app contract:** parse both manifests. Assert `agent` has content scripts and
-  `<all_urls>`; `reader` has neither and uses `activeTab`; neither has `webNavigation` or
+- **E2E-6 — app contract:** parse both manifests. Assert `agent` has
+  content scripts matching `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, and `http://[::1]/*` (not `<all_urls>`); `reader` has neither and uses `activeTab`; neither has `webNavigation` or
   `history`. Assert every manifest-referenced
   `dist/` file exists and that both apps' source imports resolve into `shared/`.
 - **E2E-7 — shared WebMCP runtime:** with a fake `document.modelContext`, the shared page

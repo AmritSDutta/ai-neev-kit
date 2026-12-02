@@ -21,7 +21,7 @@ const MANIFEST = {
   version: "1.0.0",
   background: { service_worker: "dist/background.js" },
   side_panel: { default_path: "sidebar.html" },
-  content_scripts: [{ matches: ["<all_urls>"], js: ["dist/content.js"] }],
+  content_scripts: [{ matches: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"], js: ["dist/content.js"] }],
   icons: { 16: "icons/icon-16.png", 128: "icons/icon-128.png" },
   action: { default_icon: { 16: "icons/icon-16.png", 24: "icons/icon-24.png" } },
 };

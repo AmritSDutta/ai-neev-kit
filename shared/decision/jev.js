@@ -54,7 +54,8 @@ export async function decideWithJev({ settings, state, question }) {
   // Key formats change; the server decides validity. No format, prefix or length check.
   const key = String(settings.jevApiKey ?? "").trim();
   validateState(state, MAX_JEV_STATE_CHARS);
-  const model = settings.jevDecisionModel;
+  // Jev has one model. A stored jevDecisionModel from an older version is ignored.
+  const model = "jev-latest";
   const data = await requestJson({
     provider: LABEL,
     url: JEV_URL,

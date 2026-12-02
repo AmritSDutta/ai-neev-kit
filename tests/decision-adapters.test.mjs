@@ -12,7 +12,7 @@ beforeEach(() => { mock = installFetchMock(); });
 afterEach(() => mock.restore());
 
 const settings = {
-  jevApiKey: "JEV-KEY", jevDecisionModel: "jev-1.14",
+  jevApiKey: "JEV-KEY", jevDecisionModel: "jev-latest",
   geminiApiKey: "G-KEY", decisionGeminiModel: "gemini-3.8-flash",
   openaiApiKey: "O-KEY", openaiBaseUrl: "https://api.openai.com/v1", decisionOpenaiModel: "gpt-6-luna",
 };
@@ -48,8 +48,8 @@ test("Jev yes_no: request mapping to noul, trailing slash, header, model", async
   assert.equal(c.init.method, "POST");
   assert.equal(c.init.headers.Authorization, "Bearer JEV-KEY");
   assert.equal(c.init.headers["Content-Type"], "application/json");
-  assert.deepEqual(c.body, { model: "jev-1.14", state: "facts", questions: { decision: { type: "noul", instructions: "Is it safe?" } } });
-  assert.deepEqual(out, { model: "jev-1.14", value: true });
+  assert.deepEqual(c.body, { model: "jev-latest", state: "facts", questions: { decision: { type: "noul", instructions: "Is it safe?" } } });
+  assert.deepEqual(out, { model: "jev-latest", value: true });
 });
 
 test("Jev noul threshold: 0.5 is yes, just below is no", async () => {
@@ -63,7 +63,7 @@ test("Jev choice: criteria map and parsed choice, confidence, probabilities", as
   mock.queue.push(reply({ answers: { decision: { choice: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7, zzz: 1 } } } }));
   const out = await decideWithJev({ settings, state: "s", question: choice });
   assert.deepEqual(mock.calls[0].body.questions.decision, { type: "choice", instructions: "Which?", criteria: { a: "Option A", b: "Option B" } });
-  assert.deepEqual(out, { model: "jev-1.14", value: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } });
+  assert.deepEqual(out, { model: "jev-latest", value: "b", confidence: 0.7, probabilities: { a: 0.3, b: 0.7 } });
 });
 
 test("Jev score: criteria are the tiers, the 0-based score becomes a 1-based tier, and it is not rounded", async () => {
@@ -343,3 +343,19 @@ test("B1: every decision adapter fails with the timeout error when the response 
     await assert.rejects(fn({ settings, state: "s", question: yesNo }), new RegExp(`^Error: ${label} request timed out after 0\\.04 s\\.$`), label);
   }
 });
+
+// Bug condition exploration (fix-broad-urls-and-jev-latest-model, task 1, Property 1).
+// Expected to FAIL on unfixed code: decideWithJev sends the stored model unchanged.
+// Validates: Requirements 1.4, 1.5 (expected: 2.4, 2.5)
+{
+  let seed = 987654321;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const generated = Array.from({ length: 10 }, () => Array.from({ length: 1 + Math.floor(rnd() * 15) }, () => "abcXYZ-._0123456789 "[Math.floor(rnd() * 20)]).join(""));
+  for (const stored of ["jev-1.13", "jev-1.14", "jev-latest", "", "   ", ...generated]) {
+    test(`Bug condition: decideWithJev with stored model ${JSON.stringify(stored)} sends jev-latest`, async () => {
+      mock.queue.push(reply({ answers: { decision: { noul: 0.9 } } }));
+      await decideWithJev({ settings: { ...settings, jevDecisionModel: stored }, state: "facts", question: yesNo });
+      assert.equal(mock.calls[0].body.model, "jev-latest");
+    });
+  }
+}

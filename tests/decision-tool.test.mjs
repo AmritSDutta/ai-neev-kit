@@ -9,7 +9,7 @@ let mock;
 beforeEach(() => { mock = installFetchMock(); resetDecisionToolBudget(); });
 afterEach(() => mock.restore());
 
-const ready = { decisionProvider: "jev", jevApiKey: "jk", jevDecisionModel: "jev-1.14", decisionAsTool: true };
+const ready = { decisionProvider: "jev", jevApiKey: "jk", jevDecisionModel: "jev-latest", decisionAsTool: true };
 const question = { type: "yes_no", instructions: "go?" };
 const yes = () => reply({ answers: { decision: { noul: 0.9 } } });
 
