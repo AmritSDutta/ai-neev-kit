@@ -37,7 +37,7 @@ The reader demo has the parts the reader should leave out: a navigation bar, an 
 
 ## Sample page tools
 
-`public/js/webmcp-polyfill.js` provides a small `document.modelContext` and the six tools. It installs itself only when the browser has no `document.modelContext`. `public/js/agent-demo.js` connects the tools to the page, so that each one reads or changes what you see.
+`public/js/webmcp-polyfill.js` provides a small `document.modelContext` and the demo tools. It installs itself only when the browser has no `document.modelContext`. `public/js/agent-demo.js` connects the tools to the page, so that each one reads or changes what you see.
 
 The polyfill has `getTools()`, `registerTool()`, `unregisterTool()`, `addEventListener("toolchange", ...)`, and `ontoolchange`. It also has `notifyToolChange()`, which is not part of any standard. The demo uses it to announce that a description changed. Tool results are plain objects.
 

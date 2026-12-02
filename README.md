@@ -82,7 +82,7 @@ Open an extension's side panel (click its toolbar icon) and choose **Settings**.
 
 ### Language model (required)
 
-Pick one provider. You can store keys for all three and switch at any time.
+Pick one provider. You can store keys for each of them and switch at any time.
 
 | Provider | What you need |
 | --- | --- |
@@ -118,7 +118,7 @@ Besides the tools a page registers (agent only), the model can search the web, a
 ## Try the agent
 
 1. With `npm start` running, open `http://127.0.0.1:8000/agent-demo.html`.
-2. Click the agent's toolbar icon. The side panel lists six page tools with their origin. Three are marked read-only.
+2. Click the agent's toolbar icon. The side panel lists the demo's page tools with their origin. The read-only ones are marked.
 3. Ask: "Search the catalog for tents." A read-only tool runs straight away.
 4. Ask: "Add a note saying hello." You see an approval bar with the tool, the origin, and the arguments. Choose **Deny** and check that the page did not change. Ask again and choose **Allow once**.
 5. **Always allow from this origin** skips the prompt for that origin in the current tab only. Switching tabs forgets it.

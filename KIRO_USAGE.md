@@ -5,7 +5,7 @@ This is a factual account of the workflow. Where something could not be checked,
 ## 1. The spec
 
 - `docs/PLAN.md` is the single source of truth. It holds the outcome, the constraints C1 to C13, the repository layout, the contracts for every module, and the acceptance criteria.
-- `.kiro/specs/ai-neev-kit/` has `requirements.md` (13 requirements with numbered acceptance criteria), `design.md` (components, the guarded-execution sequence, data models), and `tasks.md` (12 numbered tasks, one per milestone, each task naming the requirements it covers). They were committed with the project scaffold (commit `729cc86`), before any milestone code was written.
+- `.kiro/specs/ai-neev-kit/` has `requirements.md` (about a dozen requirements with numbered acceptance criteria), `design.md` (components, the guarded-execution sequence, data models), and `tasks.md` (numbered tasks, one per milestone, each task naming the requirements it covers). They were committed with the project scaffold (commit `729cc86`), before any milestone code was written.
 - The exact prompts used to generate the three spec files are not recorded in this repository. If you want them in the submission, add them here.
 
 ## 2. How the build ran

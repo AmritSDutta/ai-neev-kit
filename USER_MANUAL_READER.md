@@ -102,7 +102,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | **Status line** | Under the title. Shows the page's origin, for example `Tab origin: https://example.com`. |
 | **🖍 Clear highlights** | Top right. Appears only while the Reader has highlighted passages on this page. Click it to remove them. See [Finding passages on the page](#finding-passages-on-the-page). |
 | **⏸ Pause** | Top right. Stops the Reader seeing this tab until you press **▶**. See [Pausing a tab](#13-pausing-a-tab). |
-| **🎨 Theme** | Top right. Pick one of six color themes. It applies at once and is remembered. |
+| **🎨 Theme** | Top right. Pick a color theme. It applies at once and is remembered. |
 | **📝 N** | Top right. How many notes you have saved. Click it to see them on the settings page. |
 | **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
 | **Chat** | Your questions, the answers, and cards for any web searches. |

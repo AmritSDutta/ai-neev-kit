@@ -30,7 +30,7 @@ All messages travel with `window.postMessage` on the channel `ai-neev-kit/webmcp
 
 ## Page runtime
 
-`createPageRuntime({ window, document, channel, resolveFrameId })` returns four functions.
+`createPageRuntime({ window, document, channel, resolveFrameId })` returns these functions.
 
 - `install()` adds the message listener, reports tool changes to the content client, and returns an uninstall function. It answers only messages whose `event.source` is its own window.
 - `listTools({ fromOrigins })` returns an array of normalized tools, or `{ error }` when the page has no `modelContext` or `getTools()` fails. Same-origin tools are the default. Cross-origin tools are opt-in. Malformed tools are skipped.

@@ -43,13 +43,13 @@ The build comes before the tests because `tests/hermetic-e2e.test.mjs` and `test
 
 ## Clean-clone check
 
-From a fresh clone, these three commands must succeed in order:
+From a fresh clone, these commands must succeed in order:
 
 ```bash
 npm install && npm run build && npm test
 ```
 
-A passing run prints `agent: bundled 5 entries` and `reader: bundled 3 entries` from the build, then `# fail 0` from the tests. On Windows without Developer Mode, one test reports as skipped because the account cannot create symlinks. See [Testing](/testing).
+A passing run prints a `bundled … entries` line for each app from the build, then `# fail 0` from the tests. On Windows without Developer Mode, one test reports as skipped because the account cannot create symlinks. See [Testing](/testing).
 
 ## Build output is not committed
 
