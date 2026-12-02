@@ -46,7 +46,7 @@ The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one 
 
 - `index.js`: `decideMany({ settings, state, questions })` where `questions` is an array of the existing question shapes (`validateQuestion` each, at most 24, `validateState` once). It returns an array in the same order: `{ ok: true, value, confidence?, legend? }` or `{ ok: false, error }` per question, plus `{ provider, model, latencyMs }`. `decide` stays as it is and behaves the same (it may call `decideMany` with one question later; not part of this fix).
 - `jev.js` and `gemini.js`: `decideManyWith…` sends `questions: { q0: …, q1: … }` (ids chosen by us, never sent to the model as meaning) and reads `answers.q0 …`, reusing the existing `mapQuestion` and `parseAnswer`. A missing or malformed answer for one id is that question's `{ ok: false }`. A failed request throws once for all.
-- `openai.js`: `decideManyWithOpenAI` sends `questions: [toDecisionQuestion(q0), …]` to `/decisions` and reads `answers[i]` in order. A `refusal` answer is that question's `{ ok: false }`. If the host answers 404 or 405 there is no `/decisions` route, and the batch THROWS "This host has no Decisions endpoint, so questions cannot be scored." There is no chat-completions fallback for a batch, because it would be one call per question.
+- `openai.js`: `decideManyWithOpenAI` sends `questions: [toDecisionQuestion(q0), …]` to `/decisions` and reads `answers[i]` in order. A `refusal` answer is that question's `{ ok: false }`. There is no chat-completions fallback (see "OpenAI decision provider" below), so a 404 or 405 is an ordinary request error and is shown.
 - Score values keep the existing convention: the API's score is counted from 0, the app's `value` is `score + 1` (1 to 4 for four tiers).
 
 **`shared/ontology/score.js`** (pure, no `chrome.*`):
@@ -67,6 +67,14 @@ The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one 
 **Prompts and the date line (2.12).** `analyze.js` and `shared/ontology/study.js` system instructions end with `DATE_LINE`. `sendChat` already runs `fillDate` over the system instruction. The scoring state ends with `fillDate(DATE_LINE)`.
 
 **Privacy.** The Study notice in `reader/ontology.html` and `docs/security.mdx` say that, with a decision model set, the topics, definitions, relations and the suggested questions go to the decision provider in one request. The page does not.
+
+## OpenAI decision provider: OpenAI only, `gpt-6-luna` only (2.13)
+
+`shared/decision/openai.js` is reduced to the Decisions API path: fixed base `https://api.openai.com/v1`, fixed model. Removed: the `try/catch` that turned 404 or 405 into a chat call, `post`, the chat-completions code, `assertSecureBaseUrl` import, and in `common.js` the helpers used only by that path (`buildAnswerSchema`, `buildPrompt`, `normalizeLlmAnswer`, `parseJsonText`) after a check that nothing else imports them. Tests for the removed path go with them (`tests/decision-adapters.test.mjs`).
+
+`shared/data/settings.js`: `OPENAI_DECISION_MODELS = ["gpt-6-luna"]`, `decisionOpenaiModel` defaults to its first entry and joins `ALLOWED`, as `decisionGeminiModel` does. `shared/ui/settings.js`: the field becomes a select like Gemini's. Docs: `decision-models.mdx`, `settings.mdx`, `DECISIONS.md`, `PLAN.md` where they describe the fallback or the free text model.
+
+Open point: `decisionReady` is true when `openaiApiKey` is set. If the user's chat base URL is a proxy, that key belongs to the proxy, and sending it to `api.openai.com` would hand it to a different party. Proposal: the OpenAI decision provider is ready only when `openaiBaseUrl` is OpenAI's own, and Settings says why when it is not. To be confirmed with the user.
 
 ## 3. Glossary
 
