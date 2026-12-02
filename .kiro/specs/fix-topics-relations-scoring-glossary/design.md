@@ -68,13 +68,17 @@ The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one 
 
 **Privacy.** The Study notice in `reader/ontology.html` and `docs/security.mdx` say that, with a decision model set, the topics, definitions, relations and the suggested questions go to the decision provider in one request. The page does not.
 
-## OpenAI decision provider: OpenAI's endpoint only (2.13)
+## OpenAI: fixed address, decisions on the Decisions endpoint only (2.13, 2.14)
 
-`shared/decision/openai.js` is reduced to the Decisions API path with the base fixed in code (`https://api.openai.com/v1`) and the model from `decisionOpenaiModel`. Removed: the `try/catch` that turned 404 or 405 into a chat call, `post`, the chat-completions code, the `assertSecureBaseUrl` import, and in `common.js` the helpers used only by that path (`buildAnswerSchema`, `buildPrompt`, `normalizeLlmAnswer`, `parseJsonText`) after a check that nothing else imports them. Tests for the removed path go with them (`tests/decision-adapters.test.mjs`).
+- `shared/data/settings.js`: add `OPENAI_BASE_URL = "https://api.openai.com/v1"` (exported), delete `openaiBaseUrl` from the defaults and from any settings list. Nothing has been released, so a stored `openaiBaseUrl` is simply ignored and no migration is written.
+- `shared/llm/providers.js`: the OpenAI provider uses `OPENAI_BASE_URL` (no `assertSecureBaseUrl` call for it). The custom provider keeps `assertSecureBaseUrl(settings.customBaseUrl)` and its tests.
+- `shared/decision/openai.js`: reduced to the Decisions API path with `OPENAI_BASE_URL` and the model from `decisionOpenaiModel`. Removed: the `try/catch` that turned 404 or 405 into a chat call, `post`, the chat-completions code, the `assertSecureBaseUrl` import, and in `common.js` the helpers used only by that path (`buildAnswerSchema`, `buildPrompt`, `normalizeLlmAnswer`, `parseJsonText`) after a check that nothing else imports them. Tests for the removed path go with them.
+- `shared/ui/settings.js`: delete the OpenAI "Base URL" field, `openaiBaseUrl` in `testInputs` (chat and decision), and the line near 479 that validates it. The OpenAI decision panel hint: "Uses the OpenAI key from the language model section. Decisions always go to api.openai.com."
+- `reader/permissions.js`: `hostPatternsFor` reads only `customBaseUrl`. `STANDARD_HOSTS` keeps `https://api.openai.com`, which both manifests already list. Comment text and `tests/reader.test.mjs` change accordingly.
+- Tests that set `openaiBaseUrl` in a settings object (`date-suffix`, `decision-adapters`, `decision`, `hardening`, `jev-key`, `openai-reasoning-effort`, `preservation`, `providers`, `settings`) drop the field. The agent app shares `shared/ui/settings.js` and `shared/llm`, so its Settings page loses the field too. That is an intended side effect, no agent code changes, and it is noted in the PR.
+- Docs: `decision-models.mdx`, `settings.mdx`, `reader/settings.mdx`, `agent/settings.mdx`, `reader/permissions.mdx`, `security.mdx`, `troubleshooting.mdx`, `acceptance.mdx`, `testing.mdx`, `README.md`, both user manuals, `PLAN.md` and `DECISIONS.md` where they mention the OpenAI base URL, the fallback, or the optional host permission for it. `.kiro/steering/project.md` line on defaults.
 
-`shared/ui/settings.js`: the OpenAI decision panel keeps the Model text field and its hint becomes "Uses the OpenAI key from the language model section. Decisions always go to api.openai.com." `openaiBaseUrl` leaves the OpenAI entry of `testInputs`, so changing the chat base URL no longer marks a decision test as stale. The model setting and its default (`gpt-6-luna`) are not changed. Docs: `decision-models.mdx`, `settings.mdx`, `DECISIONS.md`, `PLAN.md` where they describe the fallback or the base URL.
-
-Open point, not decided by the user: `decisionReady` is true when `openaiApiKey` is set. If the chat base URL is a proxy, that key belongs to the proxy, and the decision call would send it to `api.openai.com`. Default if the user does not object: the OpenAI decision provider is ready only when `openaiBaseUrl` is OpenAI's own, and Settings says why when it is not.
+This also removes the open question about sending a proxy's key to OpenAI: the OpenAI key now has one destination.
 
 ## 3. Glossary
 

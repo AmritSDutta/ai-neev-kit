@@ -14,7 +14,7 @@
   - [ ] 3.2 `shared/ontology/score.js`: tiers, `buildScoreState` (graph data only, with the date line), `buildScoreQuestions`, `rankQuestions`.
   - [ ] 3.3 `reader/ontology/study.js` `runStudy`: injectable decision, one request, outcomes (off, error, partial, ranked), cancel.
   - [ ] 3.4 `view.js` and the Study notice: score badge, ranked order, failure lines, privacy text.
-- [ ] 3a. OpenAI decision provider: Decisions endpoint only, fixed URL (no setting for it), model name stays editable, panel text, delete the chat fallback and its helpers and tests, docs.
+- [ ] 3a. OpenAI decision provider: Decisions endpoint only, fixed OpenAI address for chat and decisions (`openaiBaseUrl` removed everywhere: settings, UI, permissions, tests, docs), model name stays editable, delete the chat fallback and its helpers and tests.
 - [ ] 3b. Date line on the three prompts (`analyze.js`, `shared/ontology/study.js`, scoring state). Relation types in the topics prompt come from `RELATION_TYPES`.
 - [ ] 4. Tests for 1 to 3 (updated on purpose: build, model-study, store, analyze, study, links removed).
 - [ ] 5. Docs: `shared-library`, `reader/topics`, `reader/try-it`, `limits` if needed, `security`, `USER_MANUAL_READER.md`, `DECISIONS.md` (with the fixed-types note), earlier specs.
