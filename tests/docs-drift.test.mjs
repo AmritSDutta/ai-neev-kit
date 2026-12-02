@@ -108,6 +108,7 @@ const LIMITS = [
   ["shared/approval/ask.js", "APPROVAL_TIMEOUT_MS", /APPROVAL_TIMEOUT_MS\s*=\s*(\d+)/],
   ["shared/ui/page-banner.js", "BANNER_RENEW_MS", /BANNER_RENEW_MS\s*=\s*(\d+)/],
   ["shared/ui/page-banner.js", "BANNER_TTL_MS", /BANNER_TTL_MS\s*=\s*(\d+)/],
+  ["reader/ontology/store.js", "MAX_SAVED_GRAPHS", /MAX_SAVED_GRAPHS\s*=\s*(\d+)/],
   ["shared/ontology/common.js", "ONTOLOGY_LIMITS.minTerms", /minTerms:\s*(\d+)/],
   ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxTerms", /maxTerms:\s*(\d+)/],
   ["shared/ontology/common.js", "ONTOLOGY_LIMITS.maxCandidates", /maxCandidates:\s*(\d+)/],

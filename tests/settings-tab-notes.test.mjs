@@ -93,7 +93,7 @@ test("both side panels open Settings through the options-tab helper and filter a
   for (const app of ["agent", "reader"]) {
     const src = read(`${app}/sidebar.js`);
     assert.match(src, /createOptionsTabs\(\{ ext: chrome \}\)/, app);
-    assert.match(src, /filterActivations\(\{ optionsTabs, setTab \}\)/, app);
+    assert.match(src, /filterActivations\(\{ optionsTabs(?:: ignoredTabs)?, setTab \}\)/, app); // the reader also ignores its Topics tab
     assert.match(src, /optionsTabs\.open\(\)/, app);
     assert.ok(!/onActivated\.addListener\([^)]*\)\s*=>\s*\{\s*if \(windowId === win\.id\) setTab/.test(src), `${app} still calls setTab directly`);
   }

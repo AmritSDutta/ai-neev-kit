@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="aurora">
+  <head>
+    <meta charset="utf-8" />
+    <title>Topics</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="dist/theme.css" />
+    <link rel="stylesheet" href="ontology.css" />
+  </head>
+  <body data-theme="aurora">
+    <div class="topics-app">
+      <header class="topics-bar">
+        <h1>Topics</h1>
+        <p id="message" class="topics-message" role="status"></p>
+      </header>
+
+      <section id="current" class="topics-current" aria-label="The open graph"></section>
+
+      <div id="empty" class="topics-empty" hidden>
+        <p>No graph is open. In the Reader side panel, click <strong>Analyze topics</strong> on a page, or open a saved graph below.</p>
+      </div>
+
+      <div id="workspace" class="topics-main" hidden>
+        <section class="topics-graph" aria-label="Graph">
+          <div class="graph-toolbar" role="toolbar" aria-label="Graph controls">
+            <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+            <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+            <button id="zoom-reset" type="button">Reset</button>
+            <button id="select-all" type="button">Select all</button>
+            <button id="select-none" type="button">Clear selection</button>
+            <span id="selection-count" class="muted" role="status"></span>
+            <button id="save" type="button" class="primary">Save</button>
+          </div>
+          <div id="graph" class="graph-host"></div>
+          <ul class="legend" aria-label="Relation types">
+            <li class="legend-item legend-is-a">is a</li>
+            <li class="legend-item legend-part-of">part of</li>
+            <li class="legend-item legend-causes">causes</li>
+            <li class="legend-item legend-uses">uses</li>
+            <li class="legend-item legend-related-to">related</li>
+          </ul>
+        </section>
+
+        <aside class="topics-side">
+          <section aria-label="Top terms">
+            <h2>Top terms</h2>
+            <div id="top-terms" class="chips"></div>
+          </section>
+          <section aria-label="Details">
+            <h2>Details</h2>
+            <div id="details" class="details"></div>
+          </section>
+          <section aria-label="Glossary">
+            <h2>Glossary</h2>
+            <label class="visually-hidden" for="glossary-search">Search the glossary</label>
+            <input id="glossary-search" type="text" placeholder="Search the glossary" autocomplete="off" />
+            <div id="glossary" class="glossary"></div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="topics-saved" aria-label="Saved graphs">
+        <div class="saved-bar">
+          <h2>Saved graphs</h2>
+          <button id="clear-all" type="button" class="danger">Delete all</button>
+        </div>
+        <p class="muted">Saved graphs are kept on this device, unencrypted, until you delete them.</p>
+        <div id="saved"></div>
+      </section>
+    </div>
+    <script src="dist/ontology.js"></script>
+  </body>
+</html>
