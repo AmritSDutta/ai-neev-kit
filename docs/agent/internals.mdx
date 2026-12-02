@@ -105,12 +105,12 @@ Each hop adds a check.
 
 The side panel asks every frame of the active tab for its tools.
 
-1. A one-line script run in every frame with `chrome.scripting.executeScript` (`allFrames: true`) lists the frames: each result carries its `frameId`. A tab that does not allow extensions gives no frames. The agent keeps at most 50.
+1. A one-line script run in every frame with `chrome.scripting.executeScript` (`allFrames: true`) lists the frames: each result carries its `frameId`. When the scan fails, `getAllFrames` throws a `FrameScanError` with one reason: `accessNotGranted`, `restricted`, `loading`, or `error`. The panel and the badge show it. The agent keeps at most 50 frames.
 2. It sends `op: "list"` to each frame's content script. A frame that does not answer in 10 seconds is skipped.
 3. It keeps at most 100 tools per frame and cleans each one with `sanitizeTool`.
 4. It overwrites `frameId` with the real Chrome frame ID, and `origin` with the origin the content script reports. Whatever the page claimed is discarded.
 
-The service worker does the same with a 5-second timeout to update the toolbar badge.
+The service worker does the same with a 5-second timeout to update the toolbar badge. A tab without access shows `?`, not a count. The toolbar click is handled by `chrome.action.onClicked`, which opens the panel and grants `activeTab`; the service worker then sends `AGENT_ACCESS_GRANTED` so an open panel and the badge scan the tab again.
 
 ## When the tool list changes
 

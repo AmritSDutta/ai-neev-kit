@@ -5,9 +5,11 @@ description: Every control, status message, and per-tab behavior in the agent si
 
 # The side panel
 
-Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/tool-list.js`, `shared/ui/approval.js`, `shared/ui/turn.js`, `agent/tab-session.js`, and `shared/ui/options-tab.js`.
+Source: `agent/sidebar.html`, `agent/sidebar.js`, `agent/frames.js`, `agent/background.js`, `agent/tool-list.js`, `shared/ui/approval.js`, `shared/ui/turn.js`, `agent/tab-session.js`, and `shared/ui/options-tab.js`.
 
 Click the WebMCP Explorer toolbar icon to open the panel. (WebMCP Explorer is the agent extension's name.) It stays open as you browse and follows the active tab.
+
+The click also grants the agent access to that tab (Chrome's `activeTab`). The grant ends when the tab navigates or closes, and it does not carry over to other tabs. After you switch to a tab you have not clicked on, or navigate, click the icon again to scan it.
 
 ## Layout
 
@@ -68,6 +70,10 @@ While the panel works with a tab, it draws a one-line bar across the top of that
 | `Looking for page tools…` | The panel is asking each frame for its tools. |
 | `Tab origin: https://example.com` | The top frame's origin. The listed tools come from it. |
 | `Tab origin unknown.` | The top frame did not answer. |
+| `Click the extension icon to grant page access.` | The agent has no access to this tab yet. Click the toolbar icon while the tab is active. |
+| `This page does not allow extensions.` | A page such as `chrome://` or the Chrome Web Store. |
+| `The page has not finished loading. Try Refresh in a moment.` | The tab was still loading, or no frame answered. |
+| `Could not scan this tab.` | An unexpected error. |
 | `No active tab.` | There is no tab to work with. |
 | `Could not list tools: …` | Listing failed. The reason follows. |
 
@@ -95,7 +101,9 @@ The panel explains why instead of showing a blank space.
 | Message | Meaning |
 | --- | --- |
 | `This page has not registered any tools.` | The page loaded, but registered none. |
-| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Try **↻** (Refresh tools) after the page loads. |
+| `The page has not finished loading. Try Refresh in a moment.` | No frame answered. Try **↻** (Refresh tools) after the page loads. |
+| `Click the extension icon to grant page access.` | The agent cannot read this tab until you click the toolbar icon on it. |
+| `This page does not allow extensions.` | The browser does not let extensions touch this page. |
 | `N tools from cross-origin frames are hidden. Turn them on in Settings.` | Frames from other origins offered tools, and the toggle is off. |
 
 ## The chat

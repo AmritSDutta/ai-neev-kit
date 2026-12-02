@@ -145,6 +145,8 @@ export function visiblePageTools(tools, { top, includeCrossOrigin }) {
 
 /** The toolbar badge on a tab the user paused. */
 export const PAUSED_BADGE = "⏸";
+/** Badge for a tab the user has not clicked yet: the agent cannot read it, so it cannot count its tools. */
+export const ACCESS_BADGE = "?";
 
 export function badgeText(count) {
   if (!Number.isInteger(count) || count <= 0) return "";

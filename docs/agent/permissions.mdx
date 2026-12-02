@@ -33,8 +33,9 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 
 | Permission | Used for |
 | --- | --- |
-| `sidePanel` | Shows the chat and tools list beside the page. The toolbar icon opens it. |
+| `sidePanel` | Shows the chat and tools list beside the page. The toolbar icon opens it (through `chrome.action.onClicked`, because Chrome grants `activeTab` for that click and not for the automatic open-on-click setting). |
 | `scripting` | Injects the page bridge into tabs that were already open when you installed or updated the extension. It also lists the frames of a tab: the panel runs a one-line script in every frame that only reads the frame's address, and each result says which frame it came from. |
+| `activeTab` | Lets the agent scan the tab whose toolbar icon you clicked, and read it for `builtin_read_page`. The grant covers that tab only and ends when it navigates. It adds no install warning. |
 | `storage` | Saves settings and encrypted keys in `chrome.storage.local`. |
 
 The nine `host_permissions` entries below are for the agent's own API calls (LLM providers, decision models, built-in tools). They do not control which pages the content scripts can run on — that is a separate grant, `content_scripts.matches`, covered next.

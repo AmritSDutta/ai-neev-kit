@@ -52,7 +52,7 @@ test("the reader and the agent differ in permissions", () => {
   const reader = JSON.parse(read("reader/manifest.json"));
   const agent = JSON.parse(read("agent/manifest.json"));
   assert.ok(!agent.permissions.includes("webNavigation") && !reader.permissions.includes("webNavigation"), "neither app asks for browsing-history access");
-  assert.ok(reader.permissions.includes("activeTab") && !agent.permissions.includes("activeTab"));
+  assert.ok(reader.permissions.includes("activeTab") && agent.permissions.includes("activeTab"), "both apps read the clicked tab through activeTab");
   // Both apps request the same fixed set of API hosts explicitly, so the permission is granted unconditionally
   // at install (unlike a broad <all_urls> grant, which Chrome subjects to the user-controlled "Site access"
   // toggle and can silently leave inactive, causing a genuine CORS failure independent of the manifest).

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONTENT_TARGET, createBridgeHandler } from "../agent/bridge.js";
-import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi, FRAME_PROBE, MAX_FRAMES, MAX_TOOLS_PER_FRAME } from "../agent/frames.js";
+import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi, FrameScanError, SCAN_MESSAGES, FRAME_PROBE, MAX_FRAMES, MAX_TOOLS_PER_FRAME } from "../agent/frames.js";
 import { createTabSession, MAX_HISTORY_ENTRIES } from "../agent/tab-session.js";
 import { createGuard, APPROVAL_TIMEOUT_MS } from "../agent/guard.js";
 import {
@@ -26,7 +26,7 @@ test("manifest matches the plan (plus the action key) and references only dist f
   assert.equal(m.name, "WebMCP Explorer");
   assert.equal(m.version, "1.0.0");
   assert.equal(m.minimum_chrome_version, "116");
-  assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage"]);
+  assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage", "activeTab"]);
   assert.ok(!m.permissions.includes("webNavigation"), "webNavigation would show Chrome's \"Read your browsing history\" warning");
   assert.ok(!m.permissions.includes("history") && !m.permissions.includes("tabs"));
   assert.deepEqual(m.host_permissions, [
@@ -859,11 +859,27 @@ test("makeFrameApi lists the frames from the results of one script run in every 
   assert.deepEqual(await api.sendMessage(5, 7, { op: "list" }), { tabId: 5, message: { op: "list" }, options: { frameId: 7 } });
 });
 
-test("makeFrameApi gives no frames, not an error, for a tab that does not allow extensions", async () => {
-  const blocked = makeFrameApi({ scripting: { executeScript: async () => { throw new Error("Cannot access a chrome:// URL"); } }, tabs: {} });
-  assert.deepEqual(await blocked.getAllFrames(1), []);
-  assert.deepEqual(await listFrameTools({ api: blocked, tabId: 1 }), []);
-  assert.equal((await frameOrigins({ api: blocked, tabId: 1 })).size, 0);
+test("makeFrameApi names why a tab cannot be scanned, and never repeats the error text", async () => {
+  const failing = (message) => makeFrameApi({ scripting: { executeScript: async () => { throw new Error(message); } }, tabs: {} });
+  const cases = [
+    ["Cannot access contents of the page. Extension manifest must request permission to access the respective host.", "accessNotGranted"],
+    ["Cannot access a chrome:// URL", "restricted"],
+    ["The extensions gallery cannot be scripted.", "restricted"],
+    ["Cannot access contents of url \"chrome-error://chromewebdata/\". Extension manifest must request permission to access this host.", "restricted"],
+    ["Frame with ID 0 was removed.", "loading"],
+    ["secret sk-123 exploded", "error"],
+  ];
+  for (const [message, category] of cases) {
+    const err = await failing(message).getAllFrames(1).then(() => null, (e) => e);
+    assert.ok(err instanceof FrameScanError, message);
+    assert.equal(err.category, category, message);
+    assert.equal(err.message, SCAN_MESSAGES[category]);
+    assert.ok(!err.message.includes("sk-123"));
+  }
+  assert.equal(SCAN_MESSAGES.accessNotGranted, "Click the extension icon to grant page access.");
+  const blocked = failing("Cannot access a chrome:// URL");
+  await assert.rejects(listFrameTools({ api: blocked, tabId: 1 }), (e) => e instanceof FrameScanError && e.category === "restricted");
+  assert.equal((await frameOrigins({ api: blocked, tabId: 1 })).size, 0, "the guard treats an unscannable tab as having no frames");
   const odd = makeFrameApi({ scripting: { executeScript: async () => undefined }, tabs: {} });
   assert.deepEqual(await odd.getAllFrames(1), []);
 });
@@ -940,4 +956,52 @@ test("the agent sidebar mounts the theme selector from the saved theme, saves a 
   const onChanged = text.slice(text.indexOf("store.onChanged("));
   assert.match(onChanged.slice(0, 300), /themeSelector\.sync\(next\.theme\)/);
   assert.ok(!/innerHTML/.test(text));
+});
+
+/* ---------- page access: the toolbar click grants activeTab, and a tab without it is not reported as empty ---------- */
+
+test("the toolbar click opens the panel from action.onClicked, so Chrome grants activeTab", async () => {
+  const calls = [];
+  const on = {};
+  const noop = { addListener() {} };
+  globalThis.chrome = {
+    sidePanel: {
+      setPanelBehavior: (o) => { calls.push(["behavior", o]); return Promise.resolve(); },
+      open: (o) => { calls.push(["open", o]); return Promise.resolve(); },
+    },
+    runtime: {
+      id: "me",
+      onInstalled: { addListener: (f) => { on.installed = f; } },
+      onStartup: { addListener: (f) => { on.startup = f; } },
+      onMessage: noop,
+      sendMessage: (m) => { calls.push(["message", m]); return Promise.reject(new Error("no panel open")); },
+    },
+    action: { onClicked: { addListener: (f) => { on.clicked = f; } }, setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
+    tabs: { onUpdated: noop, onActivated: noop, onRemoved: noop, query: async () => [] },
+    storage: { session: { get: async () => ({}), set: async () => {} }, onChanged: noop },
+  };
+  try {
+    await import(`../agent/background.js?access-test=${Date.now()}`);
+    on.installed();
+    assert.deepEqual(calls.shift(), ["behavior", { openPanelOnActionClick: false }]);
+    assert.equal(typeof on.clicked, "function", "the click must be handled by action.onClicked");
+    on.clicked({ id: 7, windowId: 3 });
+    // sidePanel.open runs in the click itself, before any await, or Chrome rejects it as not user-initiated.
+    assert.deepEqual(calls[0], ["open", { windowId: 3 }]);
+    assert.deepEqual(calls[1], ["message", { type: "AGENT_ACCESS_GRANTED", tabId: 7 }]);
+  } finally {
+    delete globalThis.chrome;
+  }
+  assert.ok(!read("agent/background.js").replace(/\/\/.*$/gm, "").includes("openPanelOnActionClick: true"));
+});
+
+test("the panel and the badge show a scan failure instead of an empty tool list", () => {
+  const panel = read("agent/sidebar.js");
+  assert.match(panel, /err instanceof FrameScanError/);
+  assert.match(panel, /showTools\(\{ tools: \[\], hidden: 0, notice: err\.message \}\)/);
+  assert.match(panel, /AGENT_ACCESS_GRANTED/);
+  assert.match(panel, /throw new FrameScanError\(classifyScanError\(err\)\)/, "builtin_read_page reports the same reasons");
+  const worker = read("agent/background.js");
+  assert.match(worker, /err\.category === "accessNotGranted"/);
+  assert.match(worker, /ACCESS_BADGE/);
 });
