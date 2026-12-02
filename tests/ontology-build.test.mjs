@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRecord, codeCandidates, CUE_TABLE } from "../shared/ontology/build.js";
+import { buildRecord, CUE_TABLE } from "../shared/ontology/build.js";
 import { validateRecord } from "../shared/ontology/model.js";
 import { OntologyError, ONTOLOGY_LIMITS, RELATION_TYPES } from "../shared/ontology/common.js";
 import { normalizeForMatch, splitSentences, slugKey, clipText, countOccurrences, variantsOf } from "../shared/ontology/text.js";
 import { sessionPage, pageOf } from "./ontology-fixtures.mjs";
 
 const META = { id: "id-1", analyzedAt: "2026-12-02T00:00:00.000Z", provider: "fake", model: "m" };
-const build = (candidates, snapshot, mode) => buildRecord({ candidates, snapshot, mode, meta: META });
+const build = (candidates, snapshot, relations = []) => buildRecord({ candidates, relations, snapshot, meta: META });
 const term = (record, label) => record.terms.find((t) => t.label === label);
 
 /* ---------- text helpers ---------- */
@@ -101,13 +101,11 @@ test("at most 10 topics are kept, even when the model lists more", () => {
   assert.ok(validateRecord(record));
 });
 
-test("fewer than 5 are topped up from the page with grounded topics from the code's own candidates", () => {
-  const page = sessionPage();
-  const record = build(["session timeout", "kubernetes"], page);
-  assert.ok(record.terms.length >= ONTOLOGY_LIMITS.minTerms, `got ${record.terms.length}`);
-  assert.equal(record.source.mode, "model");
-  assert.ok(record.terms.every((t) => t.count >= 1), "every topic is on the page");
-  assert.ok(term(record, "session timeout"));
+test("fewer than 5 grounded topics give a short record: the code never adds topics of its own", () => {
+  const record = build(["session timeout", "kubernetes"], sessionPage());
+  assert.deepEqual(record.terms.map((t) => t.label), ["session timeout"]);
+  assert.equal(record.source.short, true);
+  assert.equal(record.dropped, 1);
   assert.ok(validateRecord(record));
 });
 
@@ -197,7 +195,7 @@ test("a definition is clipped to 300 characters", () => {
 
 const rel = (sentence, a = "alpha", b = "beta") => {
   const page = pageOf([sentence, `${a} beta alpha. ${b} alpha alpha.`].map((s) => s));
-  const record = build([a, b], page);
+  const record = build([a, b], page, [{ from: a, to: b, type: "related-to" }]);
   return { record, relation: record.relations[0], key: (label) => term(record, label)?.key };
 };
 
@@ -253,21 +251,21 @@ test("a cue word right after a negation is not used", () => {
   assert.equal(rel("The alpha uses the beta.").relation.type, "uses");
 });
 
-test("a title or heading line names things but does not relate them", () => {
+test("a title or heading line names things but does not support a relation", () => {
   const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
-  const far = ["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."]; // alpha and beta are four paragraphs apart
+  const far = ["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."];
   const onlyHeading = pageOf(["Alpha and Beta", ...far], { headings: ["Alpha and Beta"], title: "Alpha and Beta" });
-  const record = build(names, onlyHeading);
-  const link = record.relations.find((r) => [r.from, r.to].includes(term(record, "alpha").key) && [r.from, r.to].includes(term(record, "beta").key));
-  assert.equal(link.level, 4, "they share only a section, and the heading line is not what links them");
-  assert.equal(link.evidence, "Alpha one. … Beta one.", "the heading is not the evidence");
+  const record = build(names, onlyHeading, [{ from: "alpha", to: "beta", type: "uses" }]);
+  const link = record.relations[0];
+  assert.equal(link.origin, "general", "only the heading mentions both, and a heading supports nothing");
+  assert.equal(link.evidence, "");
   const withSentence = pageOf(["Alpha and Beta", "Alpha and beta meet here.", ...far.slice(1)], { headings: ["Alpha and Beta"] });
-  const linked = build(names, withSentence);
-  const relation = linked.relations.find((r) => [r.from, r.to].includes(term(linked, "alpha").key) && [r.from, r.to].includes(term(linked, "beta").key));
+  const relation = build(names, withSentence, [{ from: "alpha", to: "beta", type: "uses" }]).relations[0];
+  assert.equal(relation.origin, "page");
   assert.equal(relation.weight, 1);
-  assert.equal(relation.level, 1);
   assert.equal(relation.evidence, "Alpha and beta meet here.", "the evidence is the sentence of the page, not the heading");
 });
+
 test("a cue word outside the stretch between the two topics is not used", () => {
   const { relation } = rel("Because it rained, the alpha and the beta appear together.");
   assert.equal(relation.type, "related-to");
@@ -284,201 +282,103 @@ test("every cue word in the table is in a known type, and the table is frozen", 
 
 test("more sentences make a heavier relation, and the typed reading wins over related-to", () => {
   const page = pageOf(["Alpha and beta meet. The alpha uses the beta. Alpha with beta again. The beta and alpha part."]);
-  const [relation] = build(["alpha", "beta"], page).relations;
+  const [relation] = build(["alpha", "beta"], page, [{ from: "alpha", to: "beta", type: "related-to" }]).relations;
   assert.equal(relation.weight, 4);
   assert.equal(relation.type, "uses");
 });
 
 test("a topic and the longer topic that contains it are never related to each other", () => {
   const page = pageOf(["The session timeout closes the session. A session timeout is short. Each session timeout is set. A session lasts long. Another session."]);
-  const record = build(["session timeout", "session"], page);
+  const record = build(["session timeout", "session"], page, [{ from: "session timeout", to: "session", type: "part-of" }]);
   assert.equal(record.relations.length, 0);
 });
 
-test("topics that are far apart with a heading between them are never related", () => {
-  const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
-  const page = pageOf(["Alpha one. Alpha two.", "Gamma gamma.", "Next section", "Delta delta.", "Epsilon epsilon.", "Beta one. Beta two."], { headings: ["Next section"] });
-  const record = build(names, page);
-  const pair = [term(record, "alpha").key, term(record, "beta").key].sort().join();
-  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === pair), "alpha and beta are in different sections");
-});
-/* ---------- relations by how close the topics are ---------- */
-
-const FIVE = ["alpha", "beta", "gamma", "delta", "epsilon"];
-const SPACER = ["Gamma gamma.", "Delta delta.", "Epsilon epsilon."];
-const pairOf = (record, a, b) => record.relations.find((r) => [r.from, r.to].includes(term(record, a).key) && [r.from, r.to].includes(term(record, b).key));
-
-test("two topics in one paragraph but different sentences are related, with both sentences as the evidence", () => {
-  const record = build(FIVE, pageOf(["Alpha opens the paragraph. Some other words here. Beta closes it.", ...SPACER]));
-  const relation = pairOf(record, "alpha", "beta");
-  assert.equal(relation.type, "related-to");
-  assert.equal(relation.weight, 1);
-  assert.equal(relation.evidence, "Alpha opens the paragraph. … Beta closes it.");
-  assert.equal(relation.from, term(record, "alpha").key, "the earlier one is the source");
-  assert.ok(validateRecord(record));
-});
-
-test("the weight of a paragraph-level relation counts the paragraphs where the two appear", () => {
-  const record = build(FIVE, pageOf(["Alpha first. Beta second.", ...SPACER, "Beta first. Alpha second.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon."]));
-  const relation = pairOf(record, "alpha", "beta");
-  assert.equal(relation.weight, 2);
-  assert.equal(relation.from, term(record, "alpha").key, "the first time they appear sets the direction");
-});
-
-test("topics in neighbouring paragraphs are related, and a heading between them breaks the neighbourhood", () => {
-  const near = build(FIVE, pageOf(["Alpha here.", "Beta here.", ...SPACER]));
-  const link = pairOf(near, "alpha", "beta");
-  assert.equal(link.type, "related-to");
-  assert.equal(link.evidence, "Alpha here. … Beta here.");
-  const split = build(FIVE, pageOf(["Alpha here.", "Next section", "Beta here.", ...SPACER], { headings: ["Next section"] }));
-  assert.equal(pairOf(split, "alpha", "beta"), undefined, "a heading line lies between the two paragraphs");
-});
-
-test("every pair of topics that are near each other is recorded at its strongest level, strongest first", () => {
-  const page = pageOf([
-    "Alpha uses beta here.", // alpha and beta: one sentence
-    "Gamma sits in this paragraph. Delta also does.", // gamma and delta: one paragraph
-    "Epsilon is alone here.", // epsilon is a neighbour of gamma and delta
-  ]);
-  const record = build(FIVE, page);
-  assert.equal(pairOf(record, "alpha", "beta").level, 1);
-  assert.equal(pairOf(record, "alpha", "beta").type, "uses");
-  assert.equal(pairOf(record, "gamma", "delta").level, 2);
-  assert.equal(pairOf(record, "gamma", "epsilon").level, 3);
-  assert.equal(pairOf(record, "delta", "epsilon").level, 3);
-  assert.equal(pairOf(record, "alpha", "gamma").level, 3, "the paragraph before is a neighbour");
-  assert.equal(pairOf(record, "beta", "delta").level, 3);
-  const levels = record.relations.map((r) => r.level);
-  assert.deepEqual([...levels].sort((a, b) => a - b), levels, "listed from the strongest level to the weakest");
-  assert.equal(record.relations[0], pairOf(record, "alpha", "beta"), "a sentence-level relation is first");
-  assert.ok(validateRecord(record));
-});
-test("topics in one section but not near each other are related at level 4, and a page with no headings is one section", () => {
-  const far = pageOf(["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."]);
-  const link = pairOf(build(FIVE, far), "alpha", "beta");
-  assert.equal(link.level, 4);
-  assert.equal(link.type, "related-to");
-  assert.equal(link.weight, 1);
-  assert.equal(link.evidence, "Alpha one. … Beta one.");
-});
-
-test("a heading line starts a new section: topics under different headings are not related at level 4", () => {
-  const page = pageOf(["Alpha one.", "Gamma gamma.", "Next section", "Delta delta.", "Epsilon epsilon.", "Beta one."], { headings: ["Next section"] });
-  const record = build(FIVE, page);
-  assert.equal(pairOf(record, "alpha", "beta"), undefined);
-  assert.equal(pairOf(record, "alpha", "gamma").level, 3, "next to each other, in the first section");
-  assert.equal(pairOf(record, "delta", "beta").level, 4, "the second section: epsilon lies between them");
-});
-
-test("the weight of a level 4 relation counts the sections that hold both topics", () => {
-  const page = pageOf(["One", "Alpha a.", "Gamma gamma.", "Delta delta.", "Beta b.", "Two", "Alpha again.", "Epsilon epsilon.", "Gamma again.", "Beta again."], { headings: ["One", "Two"] });
-  const link = pairOf(build(FIVE, page), "alpha", "beta");
-  assert.equal(link.level, 4);
-  assert.equal(link.weight, 2);
-});
-test("a sentence-level relation is always kept, whatever nearness would add", () => {
-  const page = pageOf(["Alpha uses beta here.", "Alpha and gamma meet here.", "Beta and delta meet here.", "Epsilon here."]);
-  const record = build(FIVE, page);
-  assert.equal(pairOf(record, "alpha", "beta").type, "uses");
-  assert.ok(pairOf(record, "alpha", "gamma") && pairOf(record, "beta", "delta"), "each sentence that holds two topics gives a relation");
-});
-
-test("a pair already linked inside one sentence is not linked again for the same paragraph", () => {
-  const record = build(FIVE, pageOf(["Alpha and beta are here. Alpha again. Beta again.", ...SPACER]));
-  const relation = pairOf(record, "alpha", "beta");
-  assert.equal(relation.weight, 1, "one sentence, and the paragraph adds nothing");
-  assert.equal(relation.evidence, "Alpha and beta are here.");
-});
-
-test("the evidence of a paragraph-level relation stays within 300 characters", () => {
-  const long = `${"word ".repeat(80)}`;
-  const record = build(FIVE, pageOf([`Alpha ${long}. Beta ${long}.`, ...SPACER]));
-  const relation = pairOf(record, "alpha", "beta");
-  assert.ok(relation.evidence.length <= 300);
-  assert.ok(validateRecord(record));
-});
-
-test("a short opinion piece, where no two topics share a sentence, still gets relations", () => {
-  const page = pageOf([
-    "Productivity",
-    "Companies that trialled a four-day week reported steady output.",
-    "Managers expected output to fall, yet meetings got shorter and focus improved.",
-    "Wellbeing",
-    "Workers said burnout dropped and sick days fell.",
-    "Retention improved at most firms, and hiring got easier.",
-    "Critics worry about customer service coverage and about industries with fixed schedules.",
-  ], { title: "The case for four-day weeks", headings: ["Productivity", "Wellbeing"] });
-  const record = build(["four-day week", "productivity", "burnout", "retention", "customer service"], page);
-  assert.ok(record.relations.length >= 2, `got ${record.relations.length}`);
-  assert.ok(pairOf(record, "burnout", "retention"));
-  assert.ok(pairOf(record, "retention", "customer service"));
-});
-
-test("all 45 pairs of ten topics can be recorded, and the cap is 45", () => {
-  const names = "alpha beta gamma delta epsilon zeta eta theta iota kappa".split(" ");
-  const everyone = `${names.join(" and ")} met.`;
-  const page = pageOf([everyone, everyone, "Alpha and beta met again."]);
-  const record = build(names, page);
-  assert.equal(ONTOLOGY_LIMITS.maxRelations, 45);
-  assert.equal(record.relations.length, 45);
-  assert.equal(record.relations[0].weight, 3, "the pair seen in the most sentences is first");
-  const weights = record.relations.map((r) => r.weight);
-  assert.deepEqual([...weights].sort((a, b) => b - a), weights);
-  assert.ok(record.relations.every((r) => r.level === 1));
-  assert.ok(validateRecord(record));
-});
 test("on a page in another language every relation is related-to", () => {
   const page = pageOf(["阿尔法和贝塔一起出现。阿尔法和贝塔又出现。阿尔法。贝塔。"]);
-  const record = build(["阿尔法", "贝塔"], page);
+  const record = build(["阿尔法", "贝塔"], page, [{ from: "阿尔法", to: "贝塔", type: "related-to" }]);
   assert.equal(record.relations[0].type, "related-to");
-});
-
-/* ---------- candidates built by code ---------- */
-
-test("codeCandidates takes title and heading phrases first, then frequent phrases, and is deterministic", () => {
-  const first = codeCandidates(sessionPage());
-  assert.deepEqual(first, codeCandidates(sessionPage()));
-  assert.ok(first.includes("Session management"));
-  assert.ok(first.some((c) => /session timeout/i.test(c)));
-  assert.ok(first.every((c) => c.split(/\s+/).length <= 4));
-  assert.ok(first.length <= ONTOLOGY_LIMITS.maxCandidates);
-});
-
-test("codeCandidates keeps short headings whole and never cuts a long heading down to a fragment", () => {
-  const out = codeCandidates({
-    title: "",
-    headings: ["How to configure the session timeout for large deployments", "Session timeout", "The Cookie", "Limits of these protections", "Of the matter"],
-    text: "x",
-  });
-  assert.deepEqual(out, ["Session timeout", "Cookie"]);
-});
-
-test("codeCandidates puts frequent phrases before headings", () => {
-  const text = "Latency matters. Latency hurts. Latency grows. Throughput matters.";
-  assert.deepEqual(codeCandidates({ title: "", headings: ["Throughput"], text }), ["Latency", "Throughput"]);
-});
-
-test("codeCandidates drops phrases that start or end with a common word, and numbers", () => {
-  const text = "the of 2024 2024 2024. the of 2024 2024 2024. the of 2024 and the of 2024.";
-  assert.deepEqual(codeCandidates({ title: "", headings: [], text }), []);
-});
-
-test("a page with no usable words gives no candidates, and buildRecord then reports it", () => {
-  assert.deepEqual(codeCandidates({ title: "", headings: [], text: "" }), []);
-  assert.throws(() => build(codeCandidates(pageOf(["..."])), pageOf(["..."])), OntologyError);
 });
 
 /* ---------- the record ---------- */
 
 test("the record holds no page text beyond a clipped sentence per topic and per relation", () => {
-  const record = build(["session", "cookie", "proxy", "load balancer", "idle connection"], sessionPage());
+  const record = build(["session", "cookie", "proxy", "load balancer", "idle connection"], sessionPage(), [{ from: "session", to: "cookie", type: "uses" }, { from: "proxy", to: "cookie", type: "related-to" }]);
+  assert.equal(record.relations.length, 2);
   const json = JSON.stringify(record);
   assert.ok(json.length < 20000, `record is ${json.length} characters`);
   assert.ok(!json.includes(sessionPage().text));
   assert.deepEqual(Object.keys(record).sort(), ["dropped", "id", "relations", "source", "terms", "version"]);
-  assert.equal(record.version, 2);
-  assert.ok(record.relations.every((r) => Object.keys(r).sort().join() === "evidence,from,level,to,type,weight"));
+  assert.equal(record.version, 3);
+  assert.ok(record.relations.every((r) => Object.keys(r).sort().join() === "evidence,from,origin,to,type,weight"));
 });
 test("the source records the address without its hash", () => {
   assert.equal(build(["session"], sessionPage()).source.url, "https://example.com/docs/sessions");
+});
+
+/* ---------- relations come from the model's proposals, and nothing else ---------- */
+
+const FIVE = ["alpha", "beta", "gamma", "delta", "epsilon"];
+const NEAR = pageOf(["Alpha and beta sit in one sentence. Gamma gamma. Delta delta. Epsilon epsilon. Alpha again, beta again."]);
+const keyOfLabel = (record, label) => term(record, label).key;
+
+test("nearness never creates a relation: with no proposals there are none, however close the topics are", () => {
+  assert.deepEqual(build(FIVE, NEAR).relations, []);
+  assert.deepEqual(build(FIVE, NEAR, []).relations, []);
+});
+
+test("a proposal that one page sentence supports is a page relation, with that sentence as evidence", () => {
+  const record = build(FIVE, NEAR, [{ from: "alpha", to: "beta", type: "related-to" }]);
+  const [r] = record.relations;
+  assert.equal(r.origin, "page");
+  assert.equal(r.evidence, "Alpha and beta sit in one sentence.");
+  assert.equal(r.weight, 2, "two sentences mention both");
+  assert.ok(validateRecord(record));
+});
+
+test("a proposal no sentence supports is a general relation: no evidence and weight 0", () => {
+  const record = build(FIVE, NEAR, [{ from: "gamma", to: "delta", type: "causes" }]);
+  const [r] = record.relations;
+  assert.deepEqual([r.origin, r.evidence, r.weight, r.type], ["general", "", 0, "causes"]);
+  assert.equal(r.from, keyOfLabel(record, "gamma"));
+  assert.equal(r.to, keyOfLabel(record, "delta"));
+  assert.ok(validateRecord(record));
+});
+
+test("the cue words of a supporting sentence give the type and the direction, over the model's", () => {
+  const page = pageOf(["The beta is part of the alpha. Gamma gamma. Delta delta. Epsilon epsilon. Alpha. Beta."]);
+  const [r] = build(FIVE, page, [{ from: "alpha", to: "beta", type: "causes" }]).relations;
+  assert.equal(r.type, "part-of");
+  const record = build(FIVE, page, [{ from: "alpha", to: "beta", type: "causes" }]);
+  assert.equal(record.relations[0].from, keyOfLabel(record, "beta"));
+  assert.equal(record.relations[0].to, keyOfLabel(record, "alpha"));
+});
+
+test("a proposal with an unknown topic, the same topic twice, or a repeated pair is dropped, and an unknown type becomes related-to", () => {
+  const record = build(FIVE, NEAR, [
+    { from: "alpha", to: "unicorn", type: "uses" },
+    { from: "gamma", to: "gamma", type: "uses" },
+    { from: "gamma", to: "delta", type: "invented-type" },
+    { from: "delta", to: "gamma", type: "causes" },
+    { from: "", to: "delta", type: "uses" },
+    null,
+  ]);
+  assert.equal(record.relations.length, 1);
+  assert.equal(record.relations[0].type, "related-to");
+});
+
+test("proposals match topics by name, ignoring case and plural forms", () => {
+  const record = build(FIVE, NEAR, [{ from: "ALPHA", to: "Betas", type: "uses" }]);
+  assert.equal(record.relations.length, 1);
+});
+
+test("page relations come first, then general ones, and at most 45 are kept", () => {
+  const names = "alpha beta gamma delta epsilon zeta eta theta iota kappa".split(" ");
+  const page = pageOf([`${names.map((n) => `${n} ${n}`).join(". ")}. Iota and kappa meet.`]);
+  const proposals = [];
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) proposals.push({ from: names[i], to: names[j], type: "related-to" });
+  const record = build(names, page, proposals);
+  assert.equal(record.relations.length, ONTOLOGY_LIMITS.maxRelations);
+  assert.equal(record.relations[0].origin, "page");
+  assert.ok(record.relations.slice(1).every((r) => r.origin === "general"));
+  assert.ok(validateRecord(record));
 });

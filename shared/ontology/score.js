@@ -25,7 +25,7 @@ const label = (record) => new Map((record?.terms ?? []).map((t) => [t.key, t.lab
  * The graph as text for a decision request: the topics with their definitions, the relations among them (`general` ones say so),
  * and the month and year line. Pass `keys` to limit it to some topics.
  */
-export function buildGraphState(record, keys = null, date = new Date()) {
+export function buildGraphState(record, keys = null, date) {
   const wanted = keys ? new Set(keys) : null;
   const terms = (record?.terms ?? []).filter((t) => !wanted || wanted.has(t.key));
   const names = label(record);
