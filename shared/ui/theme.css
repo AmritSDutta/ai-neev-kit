@@ -66,18 +66,19 @@
   --ok: #1f8a4c;
   --warn: #a96a00;
 }
-[data-theme="mono"] {
-  --bg: #111111;
-  --surface: #1a1a1a;
-  --surface-2: #242424;
-  --text: #f0f0f0;
-  --muted: #a0a0a0;
-  --border: #3a3a3a;
-  --accent: #ffffff;
-  --accent-text: #111111;
-  --danger: #ff8a8a;
-  --ok: #b5e8b5;
-  --warn: #e8d9a0;
+/* Kiro: a dark violet palette around Kiro's brand purple, #7c3aed. */
+[data-theme="kiro"] {
+  --bg: #0d0a14;
+  --surface: #15111f;
+  --surface-2: #1e1830;
+  --text: #ede9fe;
+  --muted: #a59fbd;
+  --border: #2e2645;
+  --accent: #7c3aed;
+  --accent-text: #ffffff;
+  --danger: #ff8a9a;
+  --ok: #86efac;
+  --warn: #fcd34d;
 }
 
 :root,
@@ -85,7 +86,7 @@
 [data-theme="midnight"],
 [data-theme="ember"],
 [data-theme="forest"],
-[data-theme="mono"] {
+[data-theme="kiro"] {
   /* Native controls (the open list of a select, scrollbars) follow this. Without it Chrome draws the open
      list of a select on white, and the light option text becomes invisible. */
   color-scheme: dark;
