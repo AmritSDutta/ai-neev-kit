@@ -193,6 +193,17 @@ The answer cites your selection as `[selection]`. Select the text **before** you
 
 ---
 
+### Topics: a glossary and a graph of the page
+
+Topics is optional and off at first. Turn it on in the settings (**Show Topics (analyze the page into a glossary and graph)**), then click **🗺 Analyze topics** at the top of the side panel.
+
+- **What it makes.** The 5 to 10 main topics of the page, one sentence from the page for each (the glossary), and a graph of how they relate (is a, part of, causes, uses, or just related). Each relation shows the sentence from the page that supports it. A new browser tab named **Topics** shows the result.
+- **What is sent.** The page text goes to your AI provider, once, only when you click. The button is greyed out, with the reason as its tooltip, when the tab is paused, no page text was read, or no AI model is set up. **✕** cancels while it works.
+- **Explore.** Drag the background to pan. Use the wheel, the **+** and **−** buttons, or the keyboard to zoom. Click a circle, a top term, or a glossary entry to select it and see its details. Drag a circle to move it. **Select all** and **Clear selection** are there too.
+- **Save.** Click **Save** to keep the graph. Nothing is saved on its own. Saving the same page again replaces the earlier graph. You can keep up to 100 graphs, and **Delete** or **Delete all** removes them.
+- **Privacy.** Saved graphs stay on this device, **unencrypted**. They hold the page title, its address, and sentences from the page, so delete the graph of a private page.
+- **Its limits.** The glossary and the relations are worked out by rules, not by the AI, so they are plain and can miss links between sentences. Relation types are only detected in English. If the AI's answer cannot be used, the topics are found without it, and the page says so.
+
 ### Word meanings
 
 Ask "What does *serendipity* mean?" and the assistant looks the word up in a free online dictionary (dictionaryapi.dev). You get its pronunciation, its meanings with examples, and synonyms or opposites. No key or setting is needed.
@@ -400,6 +411,7 @@ For each question you ask:
 
 - **The Reader never changes a page's content.** It has no way to click, type, or submit anything. Its only addition is the notice bar at the top, which sits over the page and goes away on its own.
 - It reads a tab **only after you click its icon** on that tab.
+- **Saved topic graphs** (only if you turn Topics on and click Save) stay on this device, **unencrypted**, until you delete them.
 - **API keys** are encrypted and stored only in this Chrome profile. They are sent only to the provider they belong to.
 - **What is sent to your AI provider:** the page text, your selection (if included), your question, the conversation so far, and any search results.
 - **What is sent to the dictionary (dictionaryapi.dev):** only the word being looked up.

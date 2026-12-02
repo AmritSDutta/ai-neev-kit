@@ -2,15 +2,18 @@
 // Usage: node scripts/build.mjs
 import { build as esbuild } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const APPS = {
   agent: ["background", "content", "injected", "sidebar", "options"],
-  reader: ["background", "sidebar", "options"],
+  reader: ["background", "sidebar", "options", "ontology"],
 };
+
+// Pages an app opens itself, which its manifest does not list. Their script and stylesheet references are checked too.
+export const EXTRA_PAGES = { reader: ["ontology.html"] };
 
 // Concatenated in this order into dist/theme.css. Missing files are skipped.
 const CSS_PARTS = ["shared/ui/theme.css", "shared/ui/chat.css", "shared/ui/settings.css", "shared/ui/approval.css"];
@@ -35,7 +38,7 @@ export function manifestRefs(manifest) {
 /** dist/ files that an app's HTML pages load via src= or href=. */
 export function htmlRefs(appDir, manifest) {
   const refs = new Set();
-  const pages = [manifest.side_panel?.default_path, manifest.options_ui?.page].filter(Boolean);
+  const pages = [manifest.side_panel?.default_path, manifest.options_ui?.page, ...(EXTRA_PAGES[basename(appDir)] ?? [])].filter(Boolean);
   for (const page of pages) {
     const file = join(appDir, page);
     if (!existsSync(file)) continue;

@@ -49,6 +49,7 @@
           "reader/page-extraction",
           "reader/side-panel",
           "reader/answers",
+          "reader/topics",
           "reader/notes",
           "reader/settings",
           "reader/try-it",

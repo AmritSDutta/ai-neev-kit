@@ -18,6 +18,9 @@ import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
+import { analyzePage } from "../shared/ontology/analyze.js";
+import { createDraftStore } from "./ontology/draft.js";
+import { topicsButtonState } from "./ontology/button-state.js";
 import { highlightInPage, resetHighlightToolBudget, isHighlightTool, HIGHLIGHT_NAME, HIGHLIGHT_LIMITS } from "./highlight.js";
 import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
 import { createNotes, NOTES_KEY, NOTES_HASH } from "./notes.js";
@@ -56,6 +59,7 @@ async function main() {
   let snapshot = null;
   let snapshotMessage = "Looking at the page…";
   let history = [];
+  let analysis = null; // the topic analysis in progress: { controller }
 
   const statusLine = $("status");
   const contextSummary = $("context-summary");
@@ -109,6 +113,68 @@ async function main() {
   }
   clearButton.addEventListener("click", () => clearHighlights(tabId));
 
+  /* ---------- topics ---------- */
+
+  // The Topics page is its own tab. The analysis happens here, because this panel reads the page; the page only shows the result.
+  const ontologyTabs = createOptionsTabs({ ext: chrome, page: "ontology.html" });
+  const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
+  const topicsButton = $("analyze-topics");
+
+  function showTopicsButton() {
+    const state = topicsButtonState({
+      enabled: settings.ontologyEnabled === true,
+      running: analysis !== null,
+      hasTab: tabId != null,
+      paused: isPaused(),
+      providerReady: store.providerReady(settings),
+      hasText: Boolean(snapshot?.text),
+    });
+    topicsButton.hidden = state.hidden;
+    topicsButton.disabled = state.disabled;
+    topicsButton.textContent = state.icon;
+    topicsButton.setAttribute("aria-label", state.label);
+    topicsButton.setAttribute("title", state.label);
+  }
+
+  /** Stops an analysis in progress. The result of a cancelled analysis is never used. */
+  function cancelAnalysis() {
+    analysis?.controller.abort();
+  }
+
+  async function analyzeTopics() {
+    if (analysis) {
+      cancelAnalysis();
+      return;
+    }
+    if (settings.ontologyEnabled !== true) return;
+    settings = await store.loadSettings();
+    if (!store.providerReady(settings)) {
+      chat.appendError("Set up a language model first: open Settings and add an API key.");
+      return;
+    }
+    if (isPaused()) return;
+    const controller = new AbortController();
+    const forTab = tabToken;
+    analysis = { controller };
+    showContext();
+    try {
+      const page = (await refreshSnapshot()) ?? snapshot; // the page as it is now; a paused tab is never read
+      if (controller.signal.aborted || forTab !== tabToken) return;
+      if (!page?.text) throw new Error("No page text could be read from this tab.");
+      const record = await analyzePage({ snapshot: { title: page.title, url: page.url, headings: page.headings, text: page.text }, settings, signal: controller.signal });
+      // a pause, a tab switch, or a cancel while the model was working: the result is thrown away
+      if (controller.signal.aborted || forTab !== tabToken || isPaused()) return;
+      await drafts.save(record);
+      await ontologyTabs.open().catch(() => chrome.tabs.create({ url: chrome.runtime.getURL("ontology.html") }));
+    } catch (err) {
+      if (!err?.cancelled && !controller.signal.aborted) chat.appendError(err?.message || err);
+    } finally {
+      analysis = null;
+      showContext();
+    }
+  }
+  topicsButton.addEventListener("click", () => analyzeTopics());
+
   const pausedNotice = $("paused-notice");
   const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "the Reader", onToggle: (on) => setPausedTab(on) });
 
@@ -125,6 +191,7 @@ async function main() {
     await pauses.setPaused(tabId, on);
     if (on) {
       gate.cancel();
+      cancelAnalysis();
       approval.cancelAll();
       chat.hideThinking();
       chat.setSendEnabled(true);
@@ -154,10 +221,12 @@ async function main() {
   /* ---------- page snapshot ---------- */
 
   function showContext() {
+    showTopicsButton();
     // The reader can see the tab exactly when the last page read worked. The banner is drawn on that page.
     if (snapshot) pageBanner.show(tabId, snapshot.url);
     else pageBanner.hide();
     statusLine.textContent = originLine(snapshot);
+    if (analysis) statusLine.textContent = "Analyzing topics…";
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
       : snapshotMessage ? `Page context: ${snapshotMessage}` : "Page context";
@@ -346,6 +415,7 @@ async function main() {
     snapshotMessage = isPaused() ? PAUSED_MESSAGE : "Looking at the page…";
     history = [];
     gate.cancel(); // stop the running turn before anything else changes
+    cancelAnalysis(); // and a topic analysis of the tab we are leaving
     approval.cancelAll(); // a fetch approval for the old tab must not stay on screen
     chat.clear();
     chat.hideThinking();
@@ -358,19 +428,23 @@ async function main() {
 
   const win = await chrome.windows.getCurrent();
   // The options page opens in a tab. Activating it is not a page change, so the conversation stays.
-  const onActivated = filterActivations({ optionsTabs, setTab });
+  // The settings page and the Topics page open in tabs of their own. Activating either is not a page change.
+  const ignoredTabs = { isOptionsTab: async (id) => (await optionsTabs.isOptionsTab(id)) || (await ontologyTabs.isOptionsTab(id)) };
+  const onActivated = filterActivations({ optionsTabs: ignoredTabs, setTab });
   chrome.tabs.onActivated.addListener(({ tabId: id, windowId }) => {
     if (windowId === win.id) onActivated(id);
   });
   chrome.tabs.onRemoved.addListener((id) => {
     highlighted.delete(id);
     optionsTabs.forget(id);
+    ontologyTabs.forget(id);
     pauses.forget(id);
   });
   // Paused or resumed in another window's panel: follow it.
   pauses.onChanged(() => {
     showPause();
     if (isPaused()) {
+      cancelAnalysis();
       snapshot = null;
       snapshotMessage = PAUSED_MESSAGE;
       clearHighlights(tabId);
@@ -390,6 +464,7 @@ async function main() {
 
   store.onChanged((next) => {
     settings = next;
+    if (next.ontologyEnabled !== true) cancelAnalysis();
     themeSelector.sync(next.theme);
     showContext();
     pageBanner.refresh(); // new theme colors

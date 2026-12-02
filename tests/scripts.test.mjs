@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
-import { build, manifestRefs, missingRefs } from "../scripts/build.mjs";
+import { build, manifestRefs, missingRefs, htmlRefs, EXTRA_PAGES } from "../scripts/build.mjs";
 import { check } from "../scripts/check.mjs";
 import { createZip, crc32 } from "../scripts/package.mjs";
 
@@ -45,6 +45,29 @@ test("missingRefs reports dist files that do not exist, including HTML script ta
   writeFileSync(join(root, "agent", "dist", "background.js"), "");
   const missing = missingRefs(join(root, "agent")).sort();
   assert.deepEqual(missing, ["dist/content.js", "dist/sidebar.js"]);
+  rmSync(root, { recursive: true });
+});
+
+test("a page the app opens itself, though its manifest does not list it, has its references checked too", () => {
+  assert.deepEqual(EXTRA_PAGES, { reader: ["ontology.html"] });
+  const root = tempRepo();
+  mkdirSync(join(root, "reader", "dist"), { recursive: true });
+  mkdirSync(join(root, "agent", "dist"), { recursive: true });
+  const page = '<link rel="stylesheet" href="ontology.css" /><script src="dist/ontology.js"></script>';
+  writeFileSync(join(root, "reader", "ontology.html"), page);
+  writeFileSync(join(root, "agent", "ontology.html"), page); // only the reader has an extra page
+  writeFileSync(join(root, "reader", "manifest.json"), JSON.stringify(MANIFEST));
+  writeFileSync(join(root, "agent", "manifest.json"), JSON.stringify(MANIFEST));
+  assert.deepEqual(htmlRefs(join(root, "reader"), MANIFEST).sort(), ["dist/ontology.js", "ontology.css"]);
+  assert.deepEqual(htmlRefs(join(root, "agent"), MANIFEST), []);
+  writeIcons(join(root, "reader"));
+  writeFileSync(join(root, "reader", "sidebar.html"), "<html></html>");
+  writeFileSync(join(root, "reader", "dist", "background.js"), "");
+  writeFileSync(join(root, "reader", "dist", "content.js"), "");
+  assert.deepEqual(missingRefs(join(root, "reader")).sort(), ["dist/ontology.js", "ontology.css"]);
+  writeFileSync(join(root, "reader", "ontology.css"), "");
+  writeFileSync(join(root, "reader", "dist", "ontology.js"), "");
+  assert.deepEqual(missingRefs(join(root, "reader")), []);
   rmSync(root, { recursive: true });
 });
 

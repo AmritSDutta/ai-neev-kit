@@ -1,0 +1,81 @@
+---
+title: Topics
+description: The reader's Topics page: a glossary and a graph of the page's key topics, saved on your device, with what it shows and what it cannot do.
+---
+
+# Topics
+
+Source: `reader/ontology.html`, `reader/ontology.js`, `reader/ontology/` (`graph.js`, `view.js`, `interact.js`, `layout-static.js`, `store.js`, `draft.js`, `button-state.js`), `reader/sidebar.js`, `shared/ontology/`, and `.kiro/specs/ontology-topics/`.
+
+Topics turns the page you are reading into a short list of its main topics, a glossary sentence for each, and a graph of how they relate. It is off until you turn it on in the reader's settings (**Show Topics**). The code and the settings use the name `ontology`; the screens say Topics.
+
+## Turn it on and use it
+
+1. In the reader's settings, tick **Show Topics (analyze the page into a glossary and graph)** and save.
+2. Open a page and click the reader icon, as usual.
+3. Click **🗺 Analyze topics** at the top right of the side panel. The status line says `Analyzing topics…` and the button becomes **✕**, which cancels. The page text is sent to the model provider you selected, once, and nothing is sent until you click.
+4. A tab named **Topics** opens with the result. Nothing is saved yet.
+
+The button is off, with the reason in its tooltip, when the tab is paused, no page text was read, or no language model is set up. Pausing the tab, switching to another tab, or turning the setting off cancels an analysis in progress, and its result is thrown away.
+
+## What you see
+
+| Part | What it shows |
+| --- | --- |
+| Header | The page title and address, whether the graph is saved, and notes: `Built without the model` when the model's reply could not be used, `fewer than 5 topics`, a cut page, and topics the model named that are not on the page. |
+| Top terms | The 5 to 10 topics, most important first, with how often each occurs. Click one to select it. |
+| Graph | One circle per topic. The size follows how often it occurs, the five best are filled, and each relation is an arrow with a label. |
+| Details | The selected topic's definition and each relation it takes part in, with the sentence from the page that shows it. |
+| Glossary | Every topic in alphabetical order with a sentence from the page, a search box, and a mark saying whether the sentence is `from the page` or `from the model`. |
+| Saved graphs | The graphs you saved, newest first. |
+
+### Relation types
+
+Each relation has one of five types, shown by line style and arrowhead as well as color, so it can be told apart on any theme:
+
+| Type | Line | Meaning |
+| --- | --- | --- |
+| is a | solid, thick | A is a kind of B |
+| part of | dashed | A is part of B |
+| causes | dotted | A causes B |
+| uses | dash and dot | A uses or depends on B |
+| related | thin, solid | They appear together |
+
+### Working with the graph
+
+- **Pan:** drag the background, or press the arrow keys when the graph has focus.
+- **Zoom:** the mouse wheel, the **+** and **−** buttons, or the plus and minus keys. **Reset** (or the zero key) returns to the start.
+- **Select:** click a circle, a top term, or a glossary entry. Click again to unselect. **Select all** and **Clear selection** do what they say. The details show the topic selected last.
+- **Move:** drag a circle. Moved positions are not saved.
+- **Keyboard:** every circle can be reached with Tab. Enter or Space selects it. A ring shows which one has focus.
+
+The colors come from the theme you chose in the side panel, and a change follows at once.
+
+## Saving
+
+Click **Save** to keep the graph on this device. Saving is never automatic.
+
+- A page has one saved graph. Saving the same page again replaces it.
+- At most 100 graphs are kept. Over that, Save says `You have 100 saved topic graphs. Delete one to save another.`
+- **Delete** removes one graph. **Delete all** asks first.
+- Saved graphs are stored in the extension's own browser storage (IndexedDB), which web pages cannot read. They are **not encrypted**, and they hold the page title, its address, and sentences from the page. Delete them if the page was private.
+- A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser restarts.
+
+## How the graph is made
+
+The model has one job: to name the page's main topics. Everything else is worked out by code from the page text, so the same page and the same reply always give the same graph. See [Ontology engine](/shared-library#ontology-engine) for the rules, and [Limits](/limits) for the numbers.
+
+## Limits
+
+- The glossary and the relations are rule-based and coarse. They never invent anything, but they can miss a relation that spans several sentences, and they can mistake an adjective for a noun.
+- The cue words that give a relation its type are English. On a page in another language every relation is `related`.
+- Straight edges can pass behind other circles. Dragging a circle clears it.
+- The graph is drawn at a fixed size and scaled to the window, so on a narrow window the labels get small. Zoom in with **+**.
+- Only the top frame of a page is read, and only the first 40,000 characters. The model is sent at most 12,000.
+- Study (further questions and reading links for the selected topics) is not part of this version.
+
+## Next
+
+- [Side panel](/reader/side-panel) for the button and where it sits.
+- [Settings](/reader/settings) for the toggle.
+- [Security](/security) for what is sent where.

@@ -1,0 +1,470 @@
+/* The Topics page. Every color comes from the theme variables in dist/theme.css (--bg, --surface, --surface-2, --text, --muted,
+   --border, --accent, --accent-text, --ok, --warn, --danger), so a theme change recolors the page and the graph with no redraw.
+   There are no color values in this file. Relation types differ by line style and arrowhead shape as well as color. */
+
+.topics-app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topics-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.topics-bar h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.topics-message {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--muted);
+}
+
+.topics-message.is-error {
+  color: var(--danger);
+}
+
+.topics-message.is-ok {
+  color: var(--ok);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.topics-current {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+
+.graph-title {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.graph-address {
+  margin: 2px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.graph-status {
+  margin: 0;
+}
+
+.graph-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--warn);
+}
+
+.topics-empty {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.topics-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .topics-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.topics-main h2,
+.topics-saved h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.topics-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.topics-side > section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+
+.graph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.graph-toolbar #save {
+  margin-left: auto;
+}
+
+.graph-host {
+  min-width: 0;
+}
+
+/* ---- the graph ---- */
+
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.graph:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.graph:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.graph .bg {
+  fill: none;
+  pointer-events: all;
+}
+
+.edge-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+
+.edge-is-a .edge-line {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.edge-part-of .edge-line {
+  stroke: var(--ok);
+  stroke-width: 2;
+  stroke-dasharray: 8 4;
+}
+
+.edge-causes .edge-line {
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.edge-uses .edge-line {
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-dasharray: 10 3 2 3;
+}
+
+.edge-related-to .edge-line {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.arrow {
+  overflow: visible;
+}
+
+.arrow path,
+.arrow circle {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 1;
+}
+
+.arrow-is-a { color: var(--accent); }
+.arrow-part-of { color: var(--ok); }
+.arrow-causes { color: var(--warn); }
+.arrow-uses { color: var(--text); }
+.arrow-related-to { color: var(--muted); }
+
+.arrow-is-a path {
+  fill: var(--surface);
+}
+
+.arrow-uses path {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.edge-label {
+  fill: var(--muted);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node-circle {
+  fill: var(--surface-2);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.node-top .node-circle {
+  fill: var(--accent);
+}
+
+.node-label {
+  fill: var(--text);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.node-selected .node-circle {
+  stroke: var(--warn);
+  stroke-width: 5;
+}
+
+/* The browser draws a box around a focused SVG group, even after a mouse click. The ring on the circle replaces it. */
+.node:focus,
+.node:focus-visible {
+  outline: none;
+}
+
+.node:focus-visible .node-circle {
+  stroke: var(--text);
+  stroke-width: 5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .node-circle {
+    transition: stroke-width 0.12s ease;
+  }
+}
+
+/* ---- the legend: the same line styles as the graph ---- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-item::before {
+  content: "";
+  width: 28px;
+  border-top: 2px solid var(--muted);
+}
+
+.legend-is-a::before { border-top: 3px solid var(--accent); }
+.legend-part-of::before { border-top: 2px dashed var(--ok); }
+.legend-causes::before { border-top: 3px dotted var(--warn); }
+.legend-uses::before { border-top: 2px dashed var(--text); }
+.legend-related-to::before { border-top: 1px solid var(--muted); }
+
+/* ---- terms, details, glossary ---- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.chip-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chip-selected {
+  border-color: var(--warn);
+  border-width: 2px;
+}
+
+.details-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.details-subtitle {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+.details p {
+  margin: 4px 0;
+}
+
+.relation-list,
+.glossary-list,
+.saved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.relation-line {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.relation-evidence {
+  margin: 2px 0 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+#glossary-search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.glossary {
+  max-height: 340px;
+  overflow: auto;
+}
+
+.glossary-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+}
+
+.glossary-selected .glossary-button {
+  border-color: var(--warn);
+  border-width: 2px;
+}
+
+.glossary-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.glossary-definition {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  font-size: 11px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+/* ---- saved graphs ---- */
+
+.topics-saved {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+
+.saved-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.saved-bar h2 {
+  margin: 0;
+}
+
+.saved-item {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.saved-open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  min-width: 0;
+}
+
+.saved-current .saved-open {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.saved-url,
+.saved-title {
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 4px 0;
+}

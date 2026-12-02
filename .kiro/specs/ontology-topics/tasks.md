@@ -16,17 +16,17 @@ Each phase is one pull request. A phase is done when its tasks are checked, `npm
 
 ## Phase 2: reader Topics page
 
-- [ ] 2.1 Setting: `ontologyEnabled` default `false` in `READER_DEFAULTS`, a toggle in `reader/options.js`, a row in `docs/settings.mdx`. With it off nothing changes. _2.1_
-- [ ] 2.2 `reader/ontology/store.js` (IndexedDB behind the interface, replace by `urlKey`, cap of 100, ignore invalid records) and `draft.js` (`chrome.storage.session`). Check that the reader can read session storage from its own pages. _2.10, 2.3_
-- [ ] 2.3 `layout-static.js` and its determinism test. _2.9, 2.14_
-- [ ] 2.4 `interact.js`: pan, zoom, selection, node drag as `onNodeMove`, keyboard use, reduced motion. _2.8_
-- [ ] 2.5 `graph.js` and `view.js`: terms, glossary with search, details, saved list, Save, Delete, Clear all with confirmation, all through `textContent`. _2.6, 2.7, 2.10, 2.11_
-- [ ] 2.6 `ontology.html`, `ontology.js`, `ontology.css`: theme variables only, theme applied and followed. Add the page to `scripts/build.mjs`. _2.5, A4_
-- [ ] 2.7 Side panel: the **Analyze topics** button and its states, progress and cancel, the draft, opening the page, and the tab filter for the Topics tab. _2.2 to 2.4, 2.13_
-- [ ] 2.8 Settings notice about stored page-derived data. _2.12_
-- [ ] 2.9 Tests as in 2.14, plus updates to the existing tests that list the reader's pages or settings.
-- [ ] 2.10 **Screenshots.** Build a static preview page that renders the view from sample data, and take screenshots in headless Chromium in all six themes. Attach them to the pull request. Check contrast in `paper` and `mono`. _A4_
-- [ ] 2.11 Docs: `docs/reader/overview.mdx`, `side-panel.mdx`, `answers.mdx` or a new `docs/reader/topics.mdx` (with `docs/docs.json`), `USER_MANUAL_READER.md`, `docs/reader/try-it.mdx`, `docs/limits.mdx`, `docs/security.mdx`, `docs/DECISIONS.md`. _A7_
+- [x] 2.1 Setting: `ontologyEnabled` default `false` in `READER_DEFAULTS`, a toggle in `reader/options.js`, a row in `docs/settings.mdx`. With it off nothing changes. _2.1_
+- [x] 2.2 `reader/ontology/store.js` (IndexedDB behind the interface, replace by `urlKey`, cap of 100, ignore invalid records) and `draft.js` (`chrome.storage.session`). Check that the reader can read session storage from its own pages. _2.10, 2.3_
+- [x] 2.3 `layout-static.js` and its determinism test. _2.9, 2.14_
+- [x] 2.4 `interact.js`: pan, zoom, selection, node drag as `onNodeMove`, keyboard use, reduced motion. _2.8_
+- [x] 2.5 `graph.js` and `view.js`: terms, glossary with search, details, saved list, Save, Delete, Clear all with confirmation, all through `textContent`. _2.6, 2.7, 2.10, 2.11_
+- [x] 2.6 `ontology.html`, `ontology.js`, `ontology.css`: theme variables only, theme applied and followed. Add the page to `scripts/build.mjs`. _2.5, A4_
+- [x] 2.7 Side panel: the **Analyze topics** button and its states, progress and cancel, the draft, opening the page, and the tab filter for the Topics tab. _2.2 to 2.4, 2.13_
+- [x] 2.8 Settings notice about stored page-derived data. _2.12_
+- [x] 2.9 Tests as in 2.14, plus updates to the existing tests that list the reader's pages or settings.
+- [x] 2.10 **Screenshots.** Done in headless Chromium through Playwright with the real page script and stylesheet and a stand-in for the `chrome` APIs: contrast measured in all six themes, and `aurora`, `paper`, and `forest` (narrow window) looked at. The screenshots are session artifacts, not files in the repository. **Still to do by hand:** the side-panel button and the draft handoff inside Chrome with the extension loaded. _A4_
+- [x] 2.11 Docs: `docs/reader/overview.mdx`, `side-panel.mdx`, `answers.mdx` or a new `docs/reader/topics.mdx` (with `docs/docs.json`), `USER_MANUAL_READER.md`, `docs/reader/try-it.mdx`, `docs/limits.mdx`, `docs/security.mdx`, `docs/DECISIONS.md`. _A7_
 
 ## Phase 2.1: Study (mandatory)
 

@@ -3,7 +3,7 @@
 import { createVault } from "../shared/data/crypto.js";
 import { createSettingsStore } from "../shared/data/settings.js";
 
-export const READER_DEFAULTS = Object.freeze({ includeSelection: true, decisionRouting: false });
+export const READER_DEFAULTS = Object.freeze({ includeSelection: true, decisionRouting: false, ontologyEnabled: false });
 
 export function createReaderVault() {
   // requirePersistentKey: if the browser cannot store the master key, keys are not saved at all, because a key

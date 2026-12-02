@@ -50,6 +50,21 @@ Each row is one test. Run them in order.
 
 The prompt is built from the snapshot, so you can predict it. A page with five paragraphs of about 400 characters each becomes two sections, because each section holds up to about 1,200 characters. Keep the panel's DevTools console open while you test. A clean console is part of the acceptance check.
 
+## Topics
+
+Needs a language model key, and **Show Topics** ticked in the settings.
+
+| # | Do this | You should see |
+| --- | --- | --- |
+| 1 | With Topics off, look at the side panel header | No 🗺 button. |
+| 2 | Turn on **Show Topics** and save | A 🗺 **Analyze topics** button appears in the header. |
+| 3 | Pause the tab, then look at the button | It is greyed out, and its tooltip says the tab is paused. Resume the tab. |
+| 4 | Click 🗺 on the demo article | The status line says `Analyzing topics…` and the button shows ✕. Then a **Topics** tab opens, and the chat in the panel is still there. |
+| 5 | Look at the Topics tab | 5 to 10 topics such as the keepers and the lighthouse, a glossary with a sentence from the article for each, and a graph. The header says `Not saved yet`. |
+| 6 | Click a circle, then a glossary entry | Both are selected, and the details show the one you chose last. |
+| 7 | Click **Save**, then **Save** again after reopening the page | `Saved.`, then `Saved. It replaced the earlier graph of this page.` The saved list still has one entry for the article. |
+| 8 | Click ✕ while an analysis runs, or pause the tab | No Topics tab opens, and no error is shown. |
+
 ## Web search
 
 1. In Settings, turn on web search, choose a provider, enter its key, and save.

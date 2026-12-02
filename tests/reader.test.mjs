@@ -329,7 +329,7 @@ test("notes are bounded and stored values are checked when read", async () => {
 /* ---------- store and permissions ---------- */
 
 test("the reader store has its own vault id and defaults", async () => {
-  assert.deepEqual({ ...READER_DEFAULTS }, { includeSelection: true, decisionRouting: false });
+  assert.deepEqual({ ...READER_DEFAULTS }, { includeSelection: true, decisionRouting: false, ontologyEnabled: false });
   assert.match(read("reader/store.js"), /dbName: "ai_neev_kit_reader"/);
   const data = {};
   const store = createReaderStore({

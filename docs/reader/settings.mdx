@@ -29,8 +29,9 @@ A notice at the top says that keys are encrypted on this device and sent only to
 | --- | --- | --- | --- |
 | Include the text I select on the page | `includeSelection` | On | Adds your selection to each snapshot as `[selection]`. |
 | Route questions with the decision model | `decisionRouting` | Off | Before each answer, asks the decision model whether the page text contains the answer. If not, the chat model is told to search the web. It needs a ready decision provider. |
+| Show Topics (analyze the page into a glossary and graph) | `ontologyEnabled` | Off | Shows the **Analyze topics** button in the side panel. A click sends the page text to the model provider you selected and opens the Topics page. Saved graphs stay on this device, unencrypted, until you delete them. See [Topics](/reader/topics). |
 
-Both also appear as checkboxes in the **Page context** section of the side panel. They are the same settings, so a change made in the panel is saved and shows on the options page the next time you open it.
+The first two also appear as checkboxes in the **Page context** section of the side panel. They are the same settings, so a change made in the panel is saved and shows on the options page the next time you open it.
 
 ## Defaults that matter here
 
@@ -44,6 +45,7 @@ Both also appear as checkboxes in the **Page context** section of the side panel
 | `decisionAsTool` | `false` |
 | `includeSelection` | `true` |
 | `decisionRouting` | `false` |
+| `ontologyEnabled` | `false` |
 
 The full table is on [Settings](/settings).
 
