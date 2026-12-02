@@ -1,0 +1,46 @@
+# Implementation Plan
+
+Each phase is one pull request. A phase is done when its tasks are checked, `npm test` is green apart from failures that exist without the change, its docs are updated (requirement A7), and the phase leaves the product working with the later phases absent.
+
+## Phase 1: shared ontology engine (`shared/ontology/`)
+
+- [ ] 1.1 Fix the contracts and the limits: the record v1 shape, the view data shape, `ONTOLOGY_LIMITS` (5 to 10 topics, 20 relations, 12,000 input characters). Write `model.js` with `validateRecord`, `urlKey`, `buildGraph`. _1.10, 1.11_
+- [ ] 1.2 `text.js`: `normalizeForMatch`, `splitSentences`, `findOccurrences`, `slugKey`. _1.5, 1.10_
+- [ ] 1.3 `read.js`: the tolerant reader for topics and questions (fences, prose around JSON, bare arrays, bullet lists, any key names, objects, trailing commas). _1.3, A9_
+- [ ] 1.4 `build.js`: grounding and counting, variant merging, scoring, selection of 5 to 10 with the top-up and the `short` case, glossary sentences, relations with the cue-word table, and `codeCandidates`. _1.5 to 1.9_
+- [ ] 1.5 `analyze.js`: the short prompt, the one call through `sendChat` with no tools, the one retry, the fallback rule (no fallback for provider or network errors), and `OntologyError`. _1.1, 1.2, 1.4, 1.9_
+- [ ] 1.6 `study.js`: `buildStudyPrompt`, `parseStudy` (keys attached by code), `studyQueries`, `normalizeLinks`. _1.12_
+- [ ] 1.7 Tests (`tests/ontology-*.test.mjs`): the table of replies for models of different strength, the 5 to 10 range, one test per cue type, folding, the fallback, determinism, non-Latin keys, tampered records, and a check that `normalizeForMatch` agrees with the reader's highlight finder on the same strings. Confirm `shared/ontology/` has no `chrome.*`, DOM, storage, clock, or randomness. _1.13, 1.14, A1, A10_
+- [ ] 1.8 **Try it on real pages with more than one model.** Run `analyzePage` on three or four real pages with a strong model and a small one, read the output, and adjust the prompt, the folding, and the cue words. Record what was tried in `docs/DECISIONS.md`. This is the only way to learn how good the rule-based glossary and relations are. _Not verified yet_
+- [ ] 1.9 Docs: `docs/shared-library.mdx`, `docs/limits.mdx` (and the drift test's `LIMITS` list), `docs/DECISIONS.md`. _1.15, A7_
+
+## Phase 2: reader Topics page
+
+- [ ] 2.1 Setting: `ontologyEnabled` default `false` in `READER_DEFAULTS`, a toggle in `reader/options.js`, a row in `docs/settings.mdx`. With it off nothing changes. _2.1_
+- [ ] 2.2 `reader/ontology/store.js` (IndexedDB behind the interface, replace by `urlKey`, cap of 100, ignore invalid records) and `draft.js` (`chrome.storage.session`). Check that the reader can read session storage from its own pages. _2.10, 2.3_
+- [ ] 2.3 `layout-static.js` and its determinism test. _2.9, 2.14_
+- [ ] 2.4 `interact.js`: pan, zoom, selection, node drag as `onNodeMove`, keyboard use, reduced motion. _2.8_
+- [ ] 2.5 `graph.js` and `view.js`: terms, glossary with search, details, saved list, Save, Delete, Clear all with confirmation, all through `textContent`. _2.6, 2.7, 2.10, 2.11_
+- [ ] 2.6 `ontology.html`, `ontology.js`, `ontology.css`: theme variables only, theme applied and followed. Add the page to `scripts/build.mjs`. _2.5, A4_
+- [ ] 2.7 Side panel: the **Analyze topics** button and its states, progress and cancel, the draft, opening the page, and the tab filter for the Topics tab. _2.2 to 2.4, 2.13_
+- [ ] 2.8 Settings notice about stored page-derived data. _2.12_
+- [ ] 2.9 Tests as in 2.14, plus updates to the existing tests that list the reader's pages or settings.
+- [ ] 2.10 **Screenshots.** Build a static preview page that renders the view from sample data, and take screenshots in headless Chromium in all six themes. Attach them to the pull request. Check contrast in `paper` and `mono`. _A4_
+- [ ] 2.11 Docs: `docs/reader/overview.mdx`, `side-panel.mdx`, `answers.mdx` or a new `docs/reader/topics.mdx` (with `docs/docs.json`), `USER_MANUAL_READER.md`, `docs/reader/try-it.mdx`, `docs/limits.mdx`, `docs/security.mdx`, `docs/DECISIONS.md`. _A7_
+
+## Phase 2.1: Study (mandatory)
+
+- [ ] S.1 Study button states and the 10-term cap; **Select all** and **Clear selection** reuse the interaction layer. _S1, S2_
+- [ ] S.2 The model call and the web searches in parallel with `Promise.allSettled`, the budget reset, cancel. _S2, S6, S9_
+- [ ] S.3 Render questions (terms clickable, Copy) and links (grouped, `noopener noreferrer`, never fetched), web-search-off message, the privacy notice. _S3 to S5, S7_
+- [ ] S.4 Clear on opening another graph, nothing saved. _S8_
+- [ ] S.5 Tests as in S10.
+- [ ] S.6 Docs: the Topics page doc, the user manual, the demo test plan, `docs/limits.mdx`, `docs/DECISIONS.md`. _A7_
+
+## Phase 3: `d3-force` layout (conditional)
+
+- [ ] 3.0 **Gate.** Review phase 2 and 2.1 in Chrome on at least three real pages in all six themes. Write the verdict in `docs/DECISIONS.md`. If the static layout is good enough, close this phase as not needed and stop. _3.1_
+- [ ] 3.1 Add `d3-force` (a real `npm install`, so the lockfile is correct) and update C3 everywhere named in requirement 3.2. _3.2_
+- [ ] 3.2 `layout-force.js`, `layouts.js` with the fallback, and the `ontologyLayout` setting (`ALLOWED`, options control, `docs/settings.mdx`). _3.3, 3.4, 3.6_
+- [ ] 3.3 Tests: the layout interface contract for both layouts, determinism, the fallback, the setting, and that only `layout-force.js` imports `d3-force`. _3.7_
+- [ ] 3.4 Screenshots again in all six themes, and the docs. _A7_
