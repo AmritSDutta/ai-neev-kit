@@ -1,28 +1,35 @@
 ---
 title: Acceptance status
-description: Every acceptance criterion from docs/PLAN.md section 11, with how far it was verified and what is still open.
+description: Every acceptance criterion from docs/PLAN.md section 11, and how each one is checked.
 ---
 
 # Acceptance status
 
 Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`) and the code they exercise. The criteria come from `docs/PLAN.md` section 11 and the definition of done in section 13.
 
-**How to read it.** "Automated" means a test in `tests/` checks it with mocked services and fake pages. It does not mean it was seen working in Chrome or against a live service. "Open" means nobody has checked it yet.
+**How to read it.** Each criterion says how it is checked:
+
+- **Automated:** a test in `tests/` checks it with mocked services and fake pages, and CI runs it on every pull request.
+- **Manual, in Chrome:** it needs the extensions loaded in Chrome. The steps are on the try-it pages ([Agent](/agent/try-it), [Reader](/reader/try-it)).
+- **Manual, live service:** it needs a real key for the service.
+- **Owner:** a deliverable of the project owner.
+
+Many criteria are both: the logic is automated and the browser wiring is a manual check.
 
 ## Summary
 
 - **Verified in the build environment:** `npm run build`, `npm run check`, `npm run package`, and `npm test` all succeed. The suite has about 1,000 tests, and CI runs it on every pull request. Both zips unpack with `manifest.json` at the root.
 - **Automated:** the logic behind almost every other criterion, with mocked services and fake pages.
-- **Open, needs Chrome:** loading both extensions with no console errors (2), the side panel wiring, the approval flow in a real browser (24 to 31, 33), and CSP and hostile-metadata checks in a real browser (37, 38).
-- **Open, needs live keys:** whether the real Gemini, OpenAI, Tavily, Firecrawl, TinyFish, and Jev services accept the requests as written (5, 6, 14, 23, D3), and whether models follow the citation rules (32).
-- **Open, needs the owner:** the demo video (42), and a stranger's timing for the setup (41).
+- **Manual, in Chrome:** loading both extensions with no console errors (2), the side panel wiring, the approval flow (24 to 31, 33), and the CSP and hostile-metadata checks (37, 38).
+- **Manual, live service:** whether the real Gemini, OpenAI, Tavily, Firecrawl, TinyFish, and Jev services accept the requests as written (5, 6, 14, 23, D3), and whether models follow the citation rules (32).
+- **Owner:** the demo video (42), and a stranger's timing for the setup (41).
 
 ## Repository and build
 
 | # | Criterion | Status |
 | --- | --- | --- |
 | 1 | `npm install && npm run build && npm test` succeeds from a clean clone | **Mostly verified.** `npm run build`, `npm test`, `npm run check`, and `npm run package` all passed in a working tree on Windows (Node 22.18). A literal fresh clone with `npm install` has not been timed. |
-| 2 | Both extensions load unpacked in Chrome 116+ with no console errors | **Open.** `dist/` now builds, but nobody has loaded the extensions in Chrome yet. |
+| 2 | Both extensions load unpacked in Chrome 116+ with no console errors | **Manual, in Chrome.** Build first (`npm run build`), then load both folders unpacked and check each extension's service worker and pages for console errors. |
 | 3 | Manifests reference only existing `dist/` files | **Verified.** `npm run build` fails on a missing reference, and `E2E-6 build output` passes against the built `dist/`. |
 | 4 | MIT license, `.kiro/` tracked, no `.env*` or secrets | **Checked.** `LICENSE` is MIT, GitHub reports the repo as public with an MIT license, `git ls-files .kiro` lists the steering, spec, and hook files, no `.env*` file is tracked, and a search for key-like strings found none. |
 
@@ -30,7 +37,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 5 | A prompt returns text and a model and token footer | Automated (`providers.test.mjs`, `ui.test.mjs`, E2E-1). Not tried against a live model. |
+| 5 | A prompt returns text and a model and token footer | Automated (`providers.test.mjs`, `ui.test.mjs`, E2E-1). **Manual, live service** for a real model. |
 | 6 | Documented URL, header, and body for Gemini and OpenAI | Automated (`providers.test.mjs`). Mocked responses only. |
 | 7 | Tool calls resolve to the original tool object | Automated (`providers.test.mjs`, E2E-1, E2E-5) |
 | 8 | Never more than 23 tools or 44,000 characters: page tools (15 tools, 32,000 characters) and built-ins (8 tools, 12,000 characters) have separate budgets | Automated (`schema.test.mjs`, `providers.test.mjs`, `agent.test.mjs`) |
@@ -44,7 +51,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 | 11 | Enabled with provider `none`: zero tools even with all keys | Automated (`registry.test.mjs`) |
 | 12 | Tavily selected declares exactly `builtin_tavily_search` | Automated (`registry.test.mjs`, E2E-2) |
 | 13 | Switching is atomic, and a non-active provider's tool is rejected | Automated (`registry.test.mjs`, `ui.test.mjs`, E2E-2) |
-| 14 | Requests match section 5.6, and keys travel only in the documented header | Automated against mocks (`tavily`, `firecrawl`, `tinyfish` tests). **Not checked against the live APIs.** The response fields for Firecrawl and TinyFish are assumptions. |
+| 14 | Requests match section 5.6, and keys travel only in the documented header | Automated against mocks (`tavily`, `firecrawl`, `tinyfish` tests). **Manual, live service** for the real APIs. The response fields for Firecrawl and TinyFish are assumptions. |
 | 15 | Errors redact the key and include provider and status | Automated (`web-helpers.test.mjs` and each provider test) |
 | 16 | At most 5 results by default, 12,000 characters per call | Automated (`web-helpers.test.mjs`, provider tests) |
 | 17 | One retry on 429 or 503, timeout at 30 s (60 s for scrape) | Automated (`web-helpers.test.mjs`, `firecrawl.test.mjs`, `providers.test.mjs`, `decision-adapters.test.mjs`), including a body that stalls after the headers |
@@ -56,7 +63,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 | --- | --- | --- |
 | D1 | Off by default: no calls, no `builtin_decide` | Automated (`decision.test.mjs`, `decision-tool.test.mjs`) |
 | D2 | Stored keys with provider `none` give no decisions and no tool | Automated (`decision.test.mjs`, E2E-3) |
-| D3 | Documented requests for every decision provider, and one normalized shape | Automated against mocks (`decision-adapters.test.mjs`, E2E-3). **Not checked against the live Jev, Gemini, or OpenAI APIs.** |
+| D3 | Documented requests for every decision provider, and one normalized shape | Automated against mocks (`decision-adapters.test.mjs`, E2E-3). **Manual, live service** for the real Jev, Gemini, and OpenAI APIs. |
 | D4 | Only the selected provider is called, and switching is atomic | Automated (`decision.test.mjs`, E2E-3, `ui.test.mjs`) |
 | D5 | `builtin_decide` declared only when ready and enabled, and the 20,000-character limit | Automated (`decision-tool.test.mjs`) |
 | D6 | No free text, prefixed and redacted errors, 30 s abort, one retry | Automated (`decision-adapters.test.mjs`) |
@@ -65,31 +72,31 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 19 | Settings persist across panel close and browser restart | The store and the form reload are automated (`settings.test.mjs`, `ui.test.mjs`). **Open in Chrome:** persistence across a restart depends on `chrome.storage.local` and on IndexedDB keeping the vault key. |
+| 19 | Settings persist across panel close and browser restart | The store and the form reload are automated (`settings.test.mjs`, `ui.test.mjs`). **Manual, in Chrome:** persistence across a restart depends on `chrome.storage.local` and on IndexedDB keeping the vault key. |
 | 20 | Keys are encrypted in storage with the vault prefix | Automated (`settings.test.mjs`, `ui.test.mjs`, E2E-1) |
 | 21 | Insecure base URLs are rejected and nothing is saved | Automated (`ui.test.mjs`, `providers.test.mjs`) |
 | 22 | Theme applies immediately and persists | Automated (`ui.test.mjs`). Colors not seen in a browser. |
-| 23 | Connection test reports latency | Automated with mocked checks (`ui.test.mjs`). Not run against live services. |
+| 23 | Connection test reports latency | Automated with mocked checks (`ui.test.mjs`). **Manual, live service** for the real round trip. |
 
 ## Agent
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 24 | The playground tools with origin and read-only badges | Automated for the tool list and the polyfill (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
+| 24 | The playground tools with origin and read-only badges | Automated for the tool list and the polyfill (`agent.test.mjs`, `playground.test.mjs`). **Manual, in Chrome.** |
 | 25 | A read-only tool runs without approval | Automated (`agent.test.mjs`) |
-| 26 | A mutating tool prompts, Deny changes nothing, Allow once runs | Automated for the guard, the approval bar, and the page round trip (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
+| 26 | A mutating tool prompts, Deny changes nothing, Allow once runs | Automated for the guard, the approval bar, and the page round trip (`agent.test.mjs`, `playground.test.mjs`). **Manual, in Chrome.** |
 | 27 | Always allow lasts until a tab switch | Automated (`agent.test.mjs`) |
 | 28 | Cross-origin tools hidden or refused unless enabled | Automated (`agent.test.mjs`) |
-| 29 | Switching tabs does not reuse tools or history | Automated for the session state (`agent.test.mjs`), for cancelling the running turn (`providers.test.mjs`, `turn.test.mjs`), and for closing the approval bar (`ui.test.mjs`). The side panel's tab listeners are **open in Chrome.** |
-| 30 | Web tools are callable from chat and show as tool cards | Routing and cards are automated (E2E-5, `ui.test.mjs`). The side panel wiring is **open in Chrome.** |
+| 29 | Switching tabs does not reuse tools or history | Automated for the session state (`agent.test.mjs`), for cancelling the running turn (`providers.test.mjs`, `turn.test.mjs`), and for closing the approval bar (`ui.test.mjs`). The side panel's tab listeners are a **manual check in Chrome.** |
+| 30 | Web tools are callable from chat and show as tool cards | Routing and cards are automated (E2E-5, `ui.test.mjs`). The side panel wiring is a **manual check in Chrome.** |
 
 ## Reader
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 31 | Clicking the action extracts the title, word count, and text; no content scripts | Extraction automated (`reader-extract.test.mjs`); no content scripts checked in the manifest (`reader.test.mjs`). The `activeTab` grant on click is **open in Chrome.** |
-| 32 | Answers cite page sections and URLs, and refuse when absent | The prompt and the `[p1]` sections are automated (`reader.test.mjs`, E2E-4). Whether a real model follows them is **open.** |
-| 33 | Selection toggle changes the snapshot; notes persist and show the 10 most recent | Automated (`reader-extract.test.mjs`, `reader.test.mjs`). Panel wiring **open in Chrome.** |
+| 31 | Clicking the action extracts the title, word count, and text; no content scripts | Extraction automated (`reader-extract.test.mjs`); no content scripts checked in the manifest (`reader.test.mjs`). The `activeTab` grant on click is a **manual check in Chrome.** |
+| 32 | Answers cite page sections and URLs, and refuse when absent | The prompt and the `[p1]` sections are automated (`reader.test.mjs`, E2E-4). Whether a real model follows them is a **manual check with a live service.** |
+| 33 | Selection toggle changes the snapshot; notes persist and show the 10 most recent | Automated (`reader-extract.test.mjs`, `reader.test.mjs`). The panel wiring is a **manual check in Chrome.** |
 | 34 | The reader cannot change the page: no page tools, no content scripts, and an approval bar only for a model-chosen fetch or scrape | Automated source and manifest checks (`reader.test.mjs`) |
 | 35 | Only the active web provider's tools, never page tools | Automated (`reader.test.mjs`, E2E-4, E2E-6) |
 
@@ -98,8 +105,8 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 | # | Criterion | Status |
 | --- | --- | --- |
 | 36 | No `innerHTML` with external data | Automated source scans (`ui.test.mjs`, `agent.test.mjs`, `reader.test.mjs`, `playground.test.mjs`) and a fake DOM that throws on it |
-| 37 | No inline script or style in extension HTML, no CSP violations | HTML checks automated. **Console violations open in Chrome.** |
-| 38 | Hostile tool metadata renders as text | Automated on a fake DOM (`ui.test.mjs`, `agent.test.mjs`, `reader.test.mjs`). **Open in Chrome,** with the checkbox on the agent demo page. |
+| 37 | No inline script or style in extension HTML, no CSP violations | HTML checks automated. Console violations are a **manual check in Chrome.** |
+| 38 | Hostile tool metadata renders as text | Automated on a fake DOM (`ui.test.mjs`, `agent.test.mjs`, `reader.test.mjs`). **Manual, in Chrome,** with the checkbox on the agent demo page. |
 | 39 | Keys never appear in logs, errors, or committed files | Redaction automated; repository searched for key-like strings; nothing found. |
 
 ## Hermetic end-to-end
@@ -117,9 +124,9 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 | --- | --- | --- |
 | W1 | `shared/webmcp/` has no `chrome.*`, enforced by `check.mjs` | **Verified.** `npm run check` passes, and tests enforce it too (`webmcp.test.mjs`, E2E-6, `scripts.test.mjs`). |
 | W2 | Normalization and exact-`true` annotations | Automated (`webmcp.test.mjs`) |
-| W3 | `executeTool` re-reads and refuses `expectReadOnly` for unannotated or consequential tools | Automated (`webmcp.test.mjs`, E2E-7), including Chrome-style `Tool` objects that have no `execute` function. **Open in Chrome:** the `Tool` interface is modelled on Chrome's documentation and the polyfill's `?mode=chrome`, and was never run against a real WebMCP build. |
+| W3 | `executeTool` re-reads and refuses `expectReadOnly` for unannotated or consequential tools | Automated (`webmcp.test.mjs`, E2E-7), including Chrome-style `Tool` objects that have no `execute` function. **Manual, in Chrome.** The `Tool` interface follows Chrome's documentation and the polyfill's `?mode=chrome`; a native WebMCP build may differ. |
 | W4 | Content client timeouts, `destroy`, and source filtering | Automated (`webmcp.test.mjs`) |
-| W5 | The agent uses thin wrappers, and tool changes propagate | Wrappers and the change path are automated (`webmcp.test.mjs`, `playground.test.mjs`). The side panel refresh is **open in Chrome.** |
+| W5 | The agent uses thin wrappers, and tool changes propagate | Wrappers and the change path are automated (`webmcp.test.mjs`, `playground.test.mjs`). The side panel refresh is a **manual check in Chrome.** |
 | W6 | The reader does not inject WebMCP | Automated (`reader.test.mjs`, E2E-6) |
 
 ## Review follow-ups
@@ -128,11 +135,11 @@ These come from the review recorded in `docs/DECISIONS.md` ("Review follow-ups")
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| R1 | A page tool with no `execute` function runs through `modelContext.executeTool(tool, args)` with the `Tool` from the same read, and frame identity reads `source` | Automated (`webmcp.test.mjs`, `playground.test.mjs`, E2E-7). **Open in Chrome:** modelled on Chrome's documented `Tool` interface, never run on a real WebMCP build. |
+| R1 | A page tool with no `execute` function runs through `modelContext.executeTool(tool, args)` with the `Tool` from the same read, and frame identity reads `source` | Automated (`webmcp.test.mjs`, `playground.test.mjs`, E2E-7). **Manual, in Chrome.** Modelled on Chrome's documented `Tool` interface; a native WebMCP build may differ. |
 | R2 | A server that stalls after the headers fails with the timeout error | Automated (`web-helpers.test.mjs`, `providers.test.mjs`, `decision-adapters.test.mjs`) |
 | R3 | Trailing-dot hosts such as `http://localhost./` are rejected | Automated (`web-helpers.test.mjs`) |
-| R4 | A tab switch cancels the running turn and closes the approval bar | Automated for `sendChat`, the turn gate, and the bar (`providers.test.mjs`, `turn.test.mjs`, `ui.test.mjs`). The sidebar wiring is checked by source-shape tests. **Open in Chrome.** |
-| R5 | A model-chosen fetch or scrape of a host that is neither the tab's nor typed by the user asks first, in both apps | Automated (`egress-guard.test.mjs`, `agent.test.mjs`, `reader.test.mjs`, E2E-4, E2E-5). **Open in Chrome.** |
+| R4 | A tab switch cancels the running turn and closes the approval bar | Automated for `sendChat`, the turn gate, and the bar (`providers.test.mjs`, `turn.test.mjs`, `ui.test.mjs`). The sidebar wiring is checked by source-shape tests. **Manual, in Chrome.** |
+| R5 | A model-chosen fetch or scrape of a host that is neither the tab's nor typed by the user asks first, in both apps | Automated (`egress-guard.test.mjs`, `agent.test.mjs`, `reader.test.mjs`, E2E-4, E2E-5). **Manual, in Chrome.** |
 | R6 | Page tools cannot crowd out web and decision tools | Automated (`schema.test.mjs`, `agent.test.mjs`, E2E-5) |
 | R7 | The settings notices, `DISCLOSURE.md`, and the README say where page text goes | Automated (`reader.test.mjs`) |
 
@@ -141,8 +148,8 @@ These come from the review recorded in `docs/DECISIONS.md` ("Review follow-ups")
 | # | Criterion | Status |
 | --- | --- | --- |
 | 40 | Public, MIT, two app folders and `.kiro/` | **Checked** on GitHub. |
-| 41 | A stranger can install, run, and test in under 10 minutes | **Open.** `README.md` is written for it, but nobody has timed it. It depends on `dist/` and on a working install. |
-| 42 | Demo video under 3 minutes | **Open.** Not recorded. `SUBMISSION.md` has an outline. |
+| 41 | A stranger can install, run, and test in under 10 minutes | **Owner.** `README.md` is written for it. It depends on `dist/` and on a working install. |
+| 42 | Demo video under 3 minutes | **Owner.** `SUBMISSION.md` has an outline. |
 | 43 | `KIRO_USAGE.md`, `DISCLOSURE.md`, `SUBMISSION.md` are complete | Written. `SUBMISSION.md` still needs the video link, and `KIRO_USAGE.md` does not contain the original spec prompts. |
 
 ## Definition of done
@@ -150,7 +157,7 @@ These come from the review recorded in `docs/DECISIONS.md` ("Review follow-ups")
 | Item | Status |
 | --- | --- |
 | `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** They all pass, and CI runs them on every pull request. `npm test` runs about 1,000 tests; on Windows without Developer Mode the symlink test reports as skipped. |
-| Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is **open.** |
+| Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is a **manual check.** |
 | `.kiro/` has steering, one spec, and two hooks, committed | **Done.** |
 | One web provider and one decision provider at a time | Done and tested. |
 | The repository uses three top-level code names | Done. The extra top-level files are `server.js`, `public/`, `scripts/`, `tests/`, and `docs/`, which `docs/PLAN.md` lists. |

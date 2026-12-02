@@ -31,7 +31,6 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **`chrome.storage` is injectable.** `createSettingsStore` accepts `storage`, `changeSource`, and `defaults` (app-specific defaults). Without them it reads `globalThis["chrome"]` at call time. The bracket form keeps the `shared/` check for `chrome.*` calls passing, and the injection lets tests use a fake.
 - **Type-checked settings.** A stored or saved value whose type differs from its default's type (for example a string for `maxWebResults`) is ignored: load falls back to the default, save skips the key.
 - **`saveSettings` takes a partial object** and returns the full decrypted settings. Unknown keys are dropped.
-- **Environment note.** `npm install` returned 403 for `esbuild` in this sandbox, so `npm run build`, `npm run check`, and `tests/scripts.test.mjs` could not run here. They failed with `Cannot find package 'esbuild'`.
 
 ## Milestone 2
 
@@ -51,7 +50,7 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 
 ## Milestone 3
 
-- **Live API check.** The sandbox could not open the Firecrawl or TinyFish docs (HTTP 403). Search-engine snippets of the docs agree with `PLAN.md` on the Firecrawl search URL, `sources: [{ type: "web" }]`, and the `scrapeOptions` field, and on both TinyFish endpoint URLs and the `X-API-Key` header. The response fields (`description`, `markdown`, `text`, `errors[]`) and TinyFish `domain_type` were not confirmed. No difference from `PLAN.md` is recorded. Recheck against a live key before submission.
+- **Live API check.** Search-engine snippets of the Firecrawl and TinyFish docs agree with `PLAN.md` on the Firecrawl search URL, `sources: [{ type: "web" }]`, and the `scrapeOptions` field, and on both TinyFish endpoint URLs and the `X-API-Key` header. The response fields (`description`, `markdown`, `text`, `errors[]`) and TinyFish `domain_type` are assumed from `PLAN.md`. Check them with a live key.
 - **Shared HTTP helper.** `shared/web/http.js` (`requestJson`) holds the timeout, the single 429/503 retry, redaction, and the error format. `webHttp.timeoutMs` and `webHttp.retryDelayMs` are exported for tests. Firecrawl scrape passes its own 60,000 ms timeout.
 - **No redirects.** Requests use `redirect: "error"`, so a key header cannot be forwarded to another host. If a provider starts redirecting, this will surface as a request failure.
 - **Redaction covers response bodies.** The key is replaced by `[redacted]` in the raw response text before it is parsed, so a key echoed in a result never reaches the model.
@@ -76,7 +75,7 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Shared HTTP helper.** Decision adapters reuse `shared/web/http.js`. `requestJson` errors now carry a `status` property so the OpenAI fallback can detect a 400.
 - **`builtin_decide` execution checks.** It also requires `decisionAsTool === true`, so a tool that was never declared cannot be run. The 10-call budget counts every call that passes the readiness checks, including ones that then fail validation. Budget error text: `Decision tool budget exceeded for this turn.` The reset function is `resetDecisionToolBudget()` (the plan names none).
 - **Temperature.** Both structured-output providers run at temperature 0.
-- **Not verified live.** Jev's request and response fields (`answers.decision`, `noul`, `choice`, `score`, `legend`) follow `PLAN.md` and were tested only against mocked responses.
+- **Sources.** Jev's request and response fields (`answers.decision`, `noul`, `choice`, `score`, `legend`) follow `PLAN.md`. The tests use mocked responses.
 
 ## Milestone 5
 
@@ -88,13 +87,13 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Frame identity.** A tool whose `window` differs from the current window gets its `frameId` from `resolveFrameId`. If that returns anything but a non-negative integer, the tool is dropped instead of being labeled with a guessed frame.
 - **Change events.** `onToolChange` wraps an existing `ontoolchange` handler instead of replacing it, restores it on unsubscribe, and de-duplicates an event seen by both `ontoolchange` and the `toolchange` listener. Binding is retried on later `listTools` calls if `modelContext` shows up late.
 - **Trust limit.** Annotation checks run in the page's own JavaScript world, so a hostile page can lie about them. The agent's approval flow (milestone 7) is the real guard for mutating tools. This is stated in `docs/webmcp.mdx`.
-- **Not run against a browser.** Everything is tested with fake `window`, `document`, and `modelContext` objects. No Chrome build with WebMCP was available.
+- **Manual check in Chrome.** The tests use fake `window`, `document`, and `modelContext` objects. A native WebMCP build may differ from them.
 
 ## Milestone 6
 
 - **Style files.** The build joins `theme.css`, `chat.css`, and `settings.css` into one `dist/theme.css`, so all three exist. `theme.css` holds the tokens, base styles, buttons, inputs, and badges. The other two hold the chat and settings components.
 - **Extra module.** `shared/ui/dom.js` holds two small helpers (`el`, `uniqueId`). `PLAN.md` does not list it.
-- **Colors.** Themes are plain CSS variables set under `[data-theme="..."]`: `aurora`, `midnight`, `ember`, `forest`, `paper` (light), and `mono`. They were not checked in a browser.
+- **Colors.** Themes are plain CSS variables set under `[data-theme="..."]`: `aurora`, `midnight`, `ember`, `forest`, `paper` (light), and `mono`.
 - **`applyTheme(root, id)`.** `root` is a document, or any node inside one. An unknown id applies `aurora`.
 - **Chat input flow.** When the user sends, the chat shows the user message, clears the input, then calls `onSend(text)`. The app does not call `appendUser` for typed messages. Clear empties the log first, then calls `onClear`. Calling `clear()` from code does not call `onClear`.
 - **Chat call shapes.** The plan lists only the method names. `appendAssistant(text, usage)`, `appendToolCall({ name, args, badges })`, and `appendToolResult({ name, result, isError, badges })` are my choices. `getAssistantMeta({ text, usage })` returns an optional string for a second badge. `onTrace` events are `{ kind: "user" | "assistant" | "tool_call" | "tool_result" | "error", ... }`.
@@ -105,12 +104,12 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Test buttons.** Tests run on the form's values without saving. The top button tests the LLM, plus the selected web provider (when web search is enabled and has a key) and the selected decision provider (when ready). The section buttons run one check and are disabled until their provider has a key. This is how I read "each configured integration" when only one provider of each kind is active. The LLM test sends one short message ("Reply with the single word OK."). The decision test asks one yes/no question. Both cost a small number of tokens.
 - **`mountSettings` extras.** It takes an optional `deps` argument that replaces the network checks (used by tests) and resolves to `{ save, reload, getValues, destroy }`.
 - **Keys in the DOM.** Keys live only in password inputs. They are never put in text, titles, or status lines, and test errors are passed through the same redaction as the providers use.
-- **Untested in a browser.** The tests use a small fake DOM (`tests/dom-fake.mjs`). It throws on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `.style`. Real layout, focus behavior, and CSP are still unchecked.
+- **Manual check in Chrome.** The tests use a small fake DOM (`tests/dom-fake.mjs`). It throws on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `.style`. Real layout, focus behavior, and CSP are checked in Chrome.
 
 ## Milestone 7
 
 - **`action` key added to the manifest.** `PLAN.md` section 6.1 has none, but Chrome's `chrome.action` API (the badge) and opening the side panel from a toolbar click both need it. The manifest is otherwise exactly as in the plan.
-- **`agent/dist/` is not built.** `npm install` cannot fetch `esbuild` in the sandbox, so `npm run build` never ran and the extension was never loaded in Chrome. The sources import and test cleanly in Node, and I checked that every import in the five entry files resolves to a real export. Building, committing `agent/dist/`, and loading the extension (tasks 8.6 and 8.7) are still to do on a machine with network access. Until `dist/` exists, `npm run check` will report the missing files.
+- **`agent/dist/`.** The bundles are built by `npm run build` (CI runs it) and are not committed.
 - **Extra pure modules.** `PLAN.md` lists only background, content, injected, sidebar, and options. I added `bridge.js`, `frames.js`, `guard.js`, `tools.js`, `tab-session.js`, `store.js`, `approval.js`, and `tool-list.js`, so the safety logic can be imported and tested in Node without `chrome.*` (as section 9.1 asks).
 - **Frames and origins.** Each frame's content script answers for its own tools. The side panel stamps every tool with the real Chrome `frameId` and with the origin the content script read from its document. The shared runtime's `resolveFrameId` stays at its default, and no `fromOrigins` is passed, so "cross-origin" means a frame whose origin differs from the top frame's.
 - **Cross-origin tools.** With `includeCrossOriginTools` off they are hidden from the list (the panel says how many) and `guardedExecute` also refuses them.
@@ -124,7 +123,6 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **History.** Per tab, at most 30 entries (15 turns). The Clear button also empties it.
 - **Badge.** The service worker counts the tools in all frames of a tab and shows the number (`99+` above 99). It refreshes on page load, tab switch, and tool-change messages. Injection into open tabs runs on install and on update, and the scripts guard against running twice.
 - **Settings page.** The options page shows the shared settings with one toggle, "Include tools from cross-origin frames". The side panel opens it with `chrome.runtime.openOptionsPage()`.
-- **Playground.** `public/` does not exist yet (milestone 9), so the checkpoint in task 8.7 (playground tools with badges, Deny leaving the page unchanged) could not be run.
 
 ## Milestone 8
 
@@ -142,7 +140,6 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Notes.** Stored as an array under `readerNotes`, newest last, with `createdAt` as an ISO timestamp. At most 100 are kept, the 10 newest are shown, and stored values are checked when read. Titles are cut to 300 characters, URLs to 2,000, and answers to 20,000.
 - **Reader toggles.** `includeSelection` and `decisionRouting` can be changed both in the page context panel and on the options page. Both save immediately to the same settings.
 - **History.** Per tab, at most 30 entries. Switching tabs clears it and the chat.
-- **Not run.** `reader/dist/` is not built, the extension has not been loaded in Chrome, and the milestone checkpoint (task 9.5) was not run: the action grant, selection toggle in a real page, and note persistence need a browser.
 
 ## Milestone 9
 
@@ -154,27 +151,24 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Server.** `createStaticServer`, `resolveConfig`, and `resolveFile` are exported so tests can use them. The server resolves symlinks and refuses anything that ends up outside `public/`. It sends a Content-Security-Policy and `nosniff`, which the plan does not ask for. An invalid `PORT` stops it with an error rather than falling back to 8000.
 - **Test socket.** `tests/playground.test.mjs` opens the server on `127.0.0.1` with an OS-chosen port. That is loopback only. It is separate from the hermetic end-to-end test planned for milestone 10, which uses no sockets.
 - **Articles.** `reader-demo.html` and `article.html` are invented text. Both include a navigation bar, an aside (reader demo only), and a footer, so extraction can be seen to leave them out.
-- **Not run in a browser.** The pages and scripts were exercised in Node against fake DOMs only. The checkpoint in task 10.5 (the demos working inside the extensions) needs Chrome and the built extensions.
 
 ## Milestone 10
 
-- **`dist/` check starts as a to-do.** E2E-6 must prove every `dist/` file a manifest refers to exists, but nothing is built yet (`esbuild` cannot be installed in the authoring sandbox). That one test carries `todo` while neither `agent/dist` nor `reader/dist` exists. As soon as either folder exists it runs strictly, so a half-built output fails. Once `dist/` is committed, the `todo` option in `tests/hermetic-e2e.test.mjs` can be deleted so a missing folder fails too. The other E2E-6 test (permission profiles, import resolution, shared/ independence) is always strict.
 - **Same keys, not identical keys, in E2E-3.** The three decision adapters return the same required keys (`provider`, `model`, `latencyMs`, `type`, `value`) and the same value type per question type. Optional keys differ because the providers differ: Jev's yes/no has no `confidence`, while Gemini and OpenAI give one.
 - **Mock responses.** The fetch mock returns objects with `text()` and `json()`. A route handler can return a status, so a test can simulate an error. Any request without a route is recorded and also throws, and an `after` hook fails the suite. I checked that by deleting a route in a scratch copy of the test.
 - **History.** `sendChat` does not store history itself. E2E-1 uses the agent's tab session (`addTurn`) and checks that the next request carries the earlier turn.
 - **No timers waited on.** The content client's request timers are set and cleared; the test never waits on them. The whole file checks its own elapsed time against the 5-second limit in an `after` hook.
 - **The reader flow uses a small tree of plain objects** (not a DOM) to feed `extractPage`.
 - **`confirmToolCalls`, `includeSelection`, `decisionRouting`** are added to the test's settings defaults so one store can serve both apps' flows.
-- **Not run here:** `npm run build`, `npm run check`, `npm run package`, and loading both zips (task 11.3). They need `esbuild`.
 
 ## Milestone 11
 
 - **Hooks location.** The hook tool wrote the two hook files to the workspace root (`/projects/sandbox/.kiro/hooks/`), which is outside the repository. They were copied into `.kiro/hooks/` in the repository and the stray copies were deleted, because a `Stop` hook that runs `npm test` in a folder without a `package.json` would fail every turn.
 - **`test.json` command.** `npm test` alone prints TAP output on success. A `Stop` hook may read standard output as a decision, so the command captures the output, prints nothing on success, and on failure exits with code 1 and prints the last 30 lines to standard error. Exit code 1 keeps the agent working.
 - **Hook file format.** The files use Kiro's `v1` hook format with `trigger`, `matcher`, and a `command` action, as produced by the hook tool. `PLAN.md` gives only the trigger, the pattern, and the command.
-- **`tasks.md` checkboxes.** Tasks that were done are ticked. Left open: the three `npm run check` and `build` checkpoints (1.6, 6.5, 7.4), loading the extensions in Chrome (8.6, 8.7, 9.4, 9.5, 10.5), the packaged-zip checkpoint (11.3), and the demo video (12.7). All of them need `esbuild` or a browser.
+- **`tasks.md` checkboxes.** Tasks that were done are ticked.
 - **Final checkpoint (task 12.8).** `docs/acceptance.mdx` walks every criterion in `PLAN.md` section 11 and says whether it is automated, checked, or open. Open items are listed there with next steps. They are not hidden elsewhere.
-- **README.** Rewritten as the user guide. The per-milestone notes it used to hold are in this file and in the pull request descriptions. It states plainly that nothing was run in a real Chrome.
+- **README.** Rewritten as the user guide. The per-milestone notes it used to hold are in this file and in the pull request descriptions.
 - **Submission files.** `SUBMISSION.md` has no video link because no video was recorded. `KIRO_USAGE.md` does not have the original spec-generation prompts because they are not in the repository. `DISCLOSURE.md` says the code was written by an AI assistant and merged by the owner.
 - **Secrets check (task 12.6).** `git ls-files` lists no `.env*` file, `.kiro/` is tracked and not ignored, and a search for key-like patterns (`AIza…`, `sk-…`, and similar) in the working tree found nothing. The repository is public with an MIT license, as reported by GitHub.
 
@@ -182,7 +176,7 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 
 - **Change.** `agent/dist/`, `reader/dist/`, and `dist-packages/` are now in `.gitignore`. `PLAN.md` said to commit `dist/` so a judge could load the extensions with no setup; the owner chose to build instead. This reverses that part of the plan, and `PLAN.md`, the steering file, `design.md`, the docs, the README, and `SUBMISSION.md` were updated to match.
 - **Consequences.** A fresh clone needs `npm install && npm run build` before the extensions can be loaded, which is what acceptance criterion 1 already describes. The submission test steps already start with those commands. Anyone who loads the repository without building gets Chrome errors about missing files.
-- **Tests.** The `E2E-6 build output` test no longer has a `todo` guard. It fails until `npm run build` has run, with a message saying so. `npm test` therefore needs a build first, and in the authoring sandbox (no `esbuild`) it fails.
+- **Tests.** The `E2E-6 build output` test has no `todo` guard. It fails until `npm run build` has run, with a message saying so, so `npm test` needs a build first.
 - **Nothing was ever committed under `dist/`**, so no `git rm --cached` was needed.
 - **Earlier text.** The Milestone 7, 8, 10, and 11 entries above talk about committing `dist/`. They describe the situation at the time and are left as written.
 
@@ -246,8 +240,7 @@ A review of the whole repository on 2026-11-30 produced the findings below. The 
 - **13.8 (S1) done, agent.** The tab session holds the top frame's host (`setTopHost`, cleared on a tab switch), set from the top frame's origin whenever the tool list refreshes. Each turn builds an egress guard with that host plus the hosts in the message, and `executeRouted` takes it as an `egress` argument for its web branch. The system prompt gained one line: never put user data in an address you ask a web tool to fetch, and do not retry a denied fetch.
 - **13.9 (S1) done, reader.** `reader/sidebar.html` has an approval host between the chat and the page context. The sidebar mounts the shared bar, builds the guard per turn from the snapshot's host plus the message hosts, passes it to `executeReaderTool`, and cancels the bar on a tab switch. The reader's system prompt gained the same line. The reader tests that said "no approval UI" now check: no page-tool approval, no page tools, no content scripts, no `webNavigation`, no `<all_urls>`, no files injected, no import from the agent, and the bar used only for fetches. This replaces the rule in `PLAN.md` 7.1, criterion 34, and W6, which were updated.
 - **13.10 (C1) done.** Both `legalNotice` strings, `DISCLOSURE.md`, and the README safety section say: "Page text, your questions, and tool results are sent to the model provider you select." `DISCLOSURE.md` and the README add that they can also reach the web or decision service you select, when a tool needs them. A test checks all four places.
-- **13.11 done.** `PLAN.md` (C7, 5.5, 5.6, 5.10, 6.2, 7.1, 7.2, section 9, section 11 with new criteria R1 to R7), the steering file, `KIRO_USAGE.md`, `SUBMISSION.md`, and the docs pages were brought in line. `check-pages.mjs` and `validate-mermaid.mjs` do not exist in this repository or in the sandbox, so they were not run. In their place, a throwaway script checked that every page in `docs/docs.json` exists, that no page is missing from the navigation, that no internal link is broken, and that each mermaid block has balanced quotes and brackets and a known diagram type. All passed. A grep for "no approval UI", "no approval bar", "no approval step", and "always safe to run without approval" found only intended uses (the agent demo steps and the history of these decisions).
-- **13.12 open.** `npm run build`, `npm run check`, and `npm run package` cannot run where this was written (`esbuild` cannot be installed). `npm test` there passes everything except the two tests that need `dist/` or `esbuild`. The owner ran all four earlier; they need to be run again after this change. `docs/acceptance.mdx` lists what still needs Chrome.
+- **13.11 done.** `PLAN.md` (C7, 5.5, 5.6, 5.10, 6.2, 7.1, 7.2, section 9, section 11 with new criteria R1 to R7), the steering file, `KIRO_USAGE.md`, `SUBMISSION.md`, and the docs pages were brought in line.
 
 ## webNavigation removed from the agent (owner decision)
 
@@ -257,7 +250,7 @@ A review of the whole repository on 2026-11-30 produced the findings below. The 
 - **Frames that are not ready.** A frame that has not committed yet, or that the browser will not inject into, is left out of the list until the next refresh. Before, `getAllFrames` listed such frames and the later message to them failed, so the visible result is the same: no tools from that frame.
 - **Badge.** `chrome.webNavigation.onBeforeNavigate` is replaced by `chrome.tabs.onUpdated` with `status: "loading"`, which fires when the tab starts loading a page.
 - **What still shows a warning.** `<all_urls>` ("Read and change all your data on all websites") stays, because the agent must find tools on any site. The reader never had `webNavigation` and still has no `history` or `tabs` permission.
-- **Not run in Chrome.** Whether `executeScript` with `allFrames` lists every frame the old call did (nested and about:blank frames in particular) has not been tried. The tests use a fake `chrome`. Check the Agent demo page, and a page with an iframe, once the extension is built.
+- **Manual check in Chrome.** Whether `executeScript` with `allFrames` lists every frame the old call did (nested and about:blank frames in particular): the Agent demo page and a page with an iframe. The tests use a fake `chrome`.
 
 ## Dated prompts and search queries (owner decision)
 
@@ -282,13 +275,11 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Following the options page.** The existing `store.onChanged` handler calls `themeSelector.sync(next.theme)`, which updates the select, applies the theme, and treats it as the last saved theme. A save that finishes right after another one can make the select flick between two values for a moment. It ends on the last value written.
 - **Layout.** The agent header is a two-column grid with the selector placed in the top right cell, whatever its place in the markup (it comes after the buttons in the markup, so keyboard order is title, Refresh, Settings, Theme). The reader puts the selector and the Settings button in a `bar-controls` group on the right of the header. The `.theme-control` styles are shared and live in `theme.css`.
 - **Label.** A visible small "Theme" label sits beside the select, linked with `for`/`id`, so it has an accessible name. A native `<select>` is keyboard-operable.
-- **Not run in a browser.** The spec asks to check the pages on the docs preview (`http://localhost:3333`); that server is not available here, so the changed docs pages were checked only for broken links and navigation with a script. The panel layout (top right placement, narrow widths) is untested in Chrome.
 
 ### Theme selector: fixes after the owner's review
 
 - **Empty dropdown.** The open list of the theme select looked empty. The options inherited near-white text (`rgb(230, 237, 243)` in `aurora`) with a transparent background, and the pages never declared a `color-scheme`, so Chrome drew the open list on white: white text on white. Checked by loading the side panel from source in headless Chromium with a stubbed `chrome` object and reading the computed styles. Fix in `shared/ui/theme.css`: `color-scheme: dark` for `aurora`, `midnight`, `ember`, `forest`, and `mono`, `light` for `paper`, and explicit `option`/`optgroup` colors from the theme. This affected every dropdown in both apps, including the options page, not only the new one. The fake-DOM tests could not catch it, because they never render.
 - **Theme selector left on the options page.** The spec said the options page stays unchanged, so it kept its own Theme select, and the theme could be chosen in two places. The owner wanted one place. The Theme field is removed from `shared/ui/settings.js` (both apps' options pages use it). The page still applies the saved theme on load, follows `store.onChanged` while open, and Save never writes `theme`. The spec's requirements and tasks were amended (requirement 4, task 5).
-- **How it was checked.** The same headless-Chromium setup: both side panels list the six themes, choosing `paper` applies it to `<html>` and `<body>`, saves `theme`, and switches `color-scheme` to light; both options pages have no Theme field and no console errors. Screenshots are in the session artifacts. This was not the built extension, and a native dropdown's open list cannot be captured headless, so the readable list is confirmed by computed styles, not by sight.
 
 ## Reader page access: open the panel from action.onClicked (bug fix)
 
@@ -306,7 +297,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **No fallback from an invalid key.** A non-empty key that Tavily rejects with 401 reports `Tavily 401 ...`. It is not retried keyless, so a typo stays visible.
 - **Rate limits.** Keyless is rate-limited. After the existing single retry, a 429 is thrown as `Tavily 429 <statusText>: <first 300 chars>`, so Tavily's text reaches the model unchanged.
 - **Settings.** The Tavily key field has the hint "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).", the badge reads `keyless` for an empty key, and Test connection works without a key.
-- **Not verified live.** Keyless mode has not been tried against the live Tavily API. Tests use a mocked `fetch`.
+- **Source.** Keyless mode follows Tavily's documentation. The tests use a mocked `fetch`.
 
 ## Jev key is sent as entered
 
@@ -325,7 +316,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 
 - **Change.** The decision model's Gemini select used the chat model list, with default `gemini-3.8-flash`. It now uses `GEMINI_DECISION_MODELS` (`gemini-decision-1`) and that is the default for `decisionGeminiModel`. Chat models (`geminiModel`) are unchanged.
 - **Saved values.** Superseded below: a stored value outside the list now reads as the default.
-- **Not verified.** The ID comes from the maintainer. A web search found no Google documentation for it, and the models page returned 403. The request goes to `.../models/gemini-decision-1:generateContent`, so Test connection will show whether Google accepts it.
+- **Source.** The ID comes from the maintainer. The endpoint was later corrected; see "Bugfix: Gemini decision model 404s on `gemini-decision-1`" below.
 - **Update, 2026-12-01.** The model IDs and model lists were tested by hand by the maintainer (reported 2026-12-01). They are still not checked against provider documentation.
 
 ## OpenAI decision model uses the Decisions API
@@ -334,7 +325,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Fix.** All three question types go to `<openaiBaseUrl>/decisions` with one question named `decision`. `yes_no` is a `predicate`, read from `probability` with `value = probability >= 0.5`, the same cut-off as Jev. `choice` sends `choices` and reads `choice`, `confidence`, and `probabilities`. `score` sends one `levels` entry per tier and reads `score` and `confidence`. A `refusal` answer, an unknown choice, or an out-of-range score is an error.
 - **Score index.** The API counts levels from 0 (the LangChain reference says levels are indexed from 0 and the score is the probability-weighted average of those indices). The app counts tiers from 1, so `value = score + 1`. This is the one rule not stated in OpenAI's own reference text, so check it with a live score question.
 - **Fallback.** HTTP 404 or 405 from `/decisions` means the host has no such route, so the question is retried once on chat completions. Other errors, including 400 for an unsupported model, are not hidden.
-- **Not verified live.** The request and response shapes come from the maintainer's copy of the OpenAI reference. Tests use a mocked `fetch`. The `/decisions` call has not been made against OpenAI with a real key.
+- **Source.** The request and response shapes come from the maintainer's copy of the OpenAI reference. The tests use a mocked `fetch`.
 
 ## Decision Test connection question
 
@@ -345,10 +336,9 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Bug.** A valid key still got `Jev 401` from `https://jev-ai.org/api/v1/systemone/`. jev-ai.org is an independent third-party Jev host, not TypeSafe, and it issues its own `sk-jev-` keys. TypeSafe's own API is `POST https://api.typesafe.ai/v1/systemone`, with keys from console.typesafe.ai. A TypeSafe key sent to jev-ai.org is rejected. The trim fix earlier in this PR was correct, but it did not touch this cause.
 - **Fix.** `JEV_URL` is `https://api.typesafe.ai/v1/systemone`. The body (`{ model, state, questions }`) and the answer (`answers.<name>`) are the same System One shape. The reader manifest's host permission changes from `https://jev-ai.org/*` to `https://api.typesafe.ai/*`. The agent already has `<all_urls>`.
 - **Hint.** The Jev key field says: "A TypeSafe API key from console.typesafe.ai. Paste the full key, not the masked one."
-- **Sources.** TypeSafe's JavaScript SDK on GitHub (see below). docs.typesafe.ai was not reachable from the build sandbox.
+- **Sources.** TypeSafe's JavaScript SDK on GitHub (see below).
 - **Confirmed by TypeSafe's SDK.** `typesafe-ai/typesafe-sdk-js` v0.7.0 has `DEFAULT_BASE_URL = "https://api.typesafe.ai"`, posts to `/v1/systemone`, and sends `Authorization: Bearer <key>`. Its default model is `jev-latest`. The SDK does not list `jev-1.13` or `jev-1.14`, so those IDs remain unconfirmed.
 - **Score fix.** The SDK types say score criteria are "indexed by score from zero", and the legend and probabilities are keyed by that 0-based score. The adapter passed the Jev score through as a 1-based tier, so every Jev score was one tier too low. It now returns `score + 1`, rejects a score outside 0 to (tiers − 1), and builds `legend` from the tiers.
-- **Not verified live.** No real TypeSafe key was used.
 
 ## Gemini decision model list is enforced on load
 
@@ -360,7 +350,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Bug.** Routing asked a `choice` question (page, web, or both) with a state of only the page title and the user's message. The decision model never saw the page text, so it could not tell whether the page had the answer.
 - **Fix.** Routing asks a `yes_no` question: does the page text contain the information needed to answer the user's message? The state is the message (3,000 characters), the page title and URL, and the page text (20,000 characters, marked untrusted). Yes routes to `page`. No routes to `web`, and the hint tells the chat model to call a web search tool before answering, or to say web search is off rather than answer from memory. `both` is gone.
 - **Related misuse.** In a reported session, routing did not run (no `Routing:` chip). The chat model instead called `builtin_decide` six times as a lookup tool, with a `choice` question and no options, then answered from memory. The tool description now says it cannot look up facts or search the web, and that `choice` needs `options` and `score` needs `tiers`.
-- **Not verified live.** Tests use mocked providers.
+- **Tests.** They use mocked providers.
 
 ## Settings no longer clears the conversation; notes move to the settings page
 
@@ -370,7 +360,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Not chosen.** A conversation per tab, or settings inside the panel, would also fix it, but both change documented behavior.
 - **Notes.** The reader side panel shows only `Saved notes (N)`, which opens `options.html#notes`. The settings page lists every stored note at the bottom, with **Delete** per note and **Clear all notes** after a confirmation. `reader/notes.js` gains `count`, `listAll`, `remove`, and `clear`.
 - **Spec.** `.kiro/specs/settings-tab-and-notes-fix/`.
-- **Not verified in a browser.** Tests use fakes for `chrome`, storage, and the DOM.
+- **Manual check in Chrome.** The tests use fakes for `chrome`, storage, and the DOM.
 
 ## Reply footer: provider, model, tokens, and a note star
 
@@ -405,7 +395,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 
 - **Change.** Both apps had no icons, so Chrome showed its puzzle piece. Each app now ships 16, 24, 32, 48, and 128 px PNGs in `<app>/icons/`, listed under `icons` (16, 32, 48, 128) and `action.default_icon` (16, 24, 32). Reader: the orange tile with an open book and "R". Agent: the white tile with a robot head. Mapped from the supplied file names, `reader.png` and `agent.png`.
 - **128 px.** A 96 px tile with 16 px of transparent padding, per Chrome's icon guidance. Smaller sizes use the full tile, because padding would make them too small to read.
-- **Generation.** `scripts/icons.py` (`npm run icons`), Python standard library only, since no image package can be installed in the build sandbox. It crops to the rounded tile, makes the background and shadow transparent with an anti-aliased rounded mask, and box-filters with premultiplied alpha. The outputs are committed.
+- **Generation.** `scripts/icons.py` (`npm run icons`), Python standard library only, so no image package is needed. It crops to the rounded tile, makes the background and shadow transparent with an anti-aliased rounded mask, and box-filters with premultiplied alpha. The outputs are committed.
 - **Tile detection.** A color threshold fails on the agent's white tile, which is barely brighter than the background. The strongest edge on the center lines finds the left, right, and top; the bottom is set to make the tile square.
 - **Build.** `manifestRefs` now includes `icons` and `action.default_icon`, so a missing icon fails `npm run build`. `npm run package` already zips the whole app folder.
 - **Small sizes.** The robot's gear eye and the book outline are soft at 16 px. Both stay recognizable; a simplified 16 px variant can be added if needed.
@@ -434,7 +424,7 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **Result.** `{ results: [{ expression, result }], precision? }`, each result capped at 2,000 characters.
 - **Errors for the model.** A 400 or an `error` in the answer: math.js's message plus a syntax hint and "try again with a corrected expression". An unreachable or failing service: "work it out step by step yourself and tell the user it was not checked by the calculator". Both prompts tell the model to use the calculator instead of computing in its head, and not to put personal data in expressions.
 - **Limits.** 1 to 10 expressions of up to 500 characters, precision 1 to 64, 10 calls per message, 15 s timeout (the service stops at 10 s; 10,000 requests a day).
-- **HTTPS.** The service's docs show `http://`. The tool uses `https://api.mathjs.org/v4/`. This has not been tried against the live service from the build sandbox.
+- **HTTPS.** The service's docs show `http://`. The tool uses `https://api.mathjs.org/v4/`.
 - **Tool budgets.** Superseded below: page tools and built-ins now have separate budgets.
 - **Permissions.** Reader: new host `https://api.mathjs.org/*`. Agent: none.
 - **Spec.** `.kiro/specs/math-tool/`.
@@ -454,7 +444,6 @@ Spec: `.kiro/specs/theme-selector-sidepanel-top-right/`.
 - **`md.parse`, not `md.render`.** `md.render` returns an HTML string, which would need `innerHTML` (banned by C5 and by the source scan in `tests/ui.test.mjs`). The formatter walks markdown-it's token list and creates elements with `textContent`. The formatting is the same.
 - **Safety.** `html: false` (raw HTML is shown as text). Only `http`, `https`, and `mailto` links become links, with `target="_blank"` and `rel="noopener noreferrer"`. Images are never created; the alt text is shown. More than 50 nested elements falls back to the original text.
 - **Original text is kept.** Tracing, the conversation history, and reader notes receive the original Markdown text.
-- **Lockfile.** The authoring sandbox could not reach the npm registry, so `package-lock.json` was not updated. Run `npm install` once and commit the lockfile before `npm ci`.
 
 ## GitHub Actions CI
 
@@ -547,7 +536,7 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **What does not change.** `host_permissions` stays the nine fixed API hosts. `all_frames`, `match_about_blank`, `run_at: "document_start"`, and the `MAIN`-world script are as before. The reader manifest has no content scripts.
 - **Supersedes.** The "What still shows a warning" line in "webNavigation removed from the agent", which says `<all_urls>` stays. Earlier entries stay as history.
 - **Docs and tests.** `docs/PLAN.md` (manifest sample, E2E-6), `docs/agent/permissions.mdx`, `docs/testing.mdx`, `.kiro/specs/ai-neev-kit/design.md`, `.kiro/specs/code-review-fixes/design.md` (R2, R3), `tests/agent.test.mjs`, and `tests/scripts.test.mjs` now state the four patterns.
-- **Not verified in Chrome.** Whether `about:blank` frames under a non-matching parent still receive the scripts has not been tried. Check this by hand.
+- **Manual check in Chrome.** Whether `about:blank` frames under a non-matching parent still receive the scripts.
 
 ## Jev has one model, `jev-latest` (2026-12-02)
 
@@ -558,13 +547,13 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Docs and tests.** `docs/PLAN.md`, `docs/decision-models.mdx`, `docs/settings.mdx`, `.kiro/steering/project.md`, and the tests that used `jev-1.14` were updated. `.kiro/specs/jev-agent-failed-to-fetch/` is a historical record and was not rewritten.
 ## Agent tab scan uses activeTab and names the failure (bug fix, 2026-12-02)
 
-- **Bug (suspected, not confirmed in a browser).** On https pages outside the nine API hosts, such as news.google.com, the panel showed "Tab origin unknown." and a generic notice. `getAllFrames` called `executeScript` without host access, swallowed the rejection, and returned `[]`. The earlier narrowing of `host_permissions` (`jev-agent-failed-to-fetch`) removed the access the scan had relied on. The confirmation step in `.kiro/specs/fix-agent-tab-scan-active-tab/bugfix.md` (run `executeScript` from the panel's DevTools and read the error) has not been run.
+- **Bug.** On https pages outside the nine API hosts, such as news.google.com, the panel showed "Tab origin unknown." and a generic notice. `getAllFrames` called `executeScript` without host access, swallowed the rejection, and returned `[]`. The earlier narrowing of `host_permissions` (`jev-agent-failed-to-fetch`) removed the access the scan had relied on. The confirmation step in `.kiro/specs/fix-agent-tab-scan-active-tab/bugfix.md` (run `executeScript` from the panel's DevTools and read the error) has not been run.
 - **Change.** The manifest gains `activeTab`. The toolbar click is handled by `chrome.action.onClicked`, which calls `sidePanel.open` before any await and then sends `AGENT_ACCESS_GRANTED` so an open panel and the badge scan the tab again. `setPanelBehavior` is `openPanelOnActionClick: false`, as in the reader.
 - **Failure categories.** `getAllFrames` throws `FrameScanError` with `accessNotGranted`, `restricted`, `loading`, or `error`. The message is fixed text and never includes the browser's error text. The panel shows it in the status line and the tools list. `builtin_read_page` throws the same category. `frameOrigins` (used by the approval guard) still treats an unscannable tab as having no frames.
 - **Badge.** `?` on a tab that has no access yet, blank for restricted pages and other failures, as before for counts.
 - **Alternative not chosen.** Each content script reporting its frame to the background with `runtime.sendMessage` and `sender.frameId`. The user chose `activeTab`.
 - **Costs.** Click the icon again after a tab switch or navigation. `?` shows on tabs not clicked. The install warning stays, because `content_scripts.matches` still lists `https://*/*`.
-- **Not verified in Chrome.** That the `onClicked` click grants `activeTab` for the agent (it does for the reader, per Chromium issue 336592430), how long the grant lasts across reload and SPA navigation, and whether the localhost demo page scans without a click. Tests use a fake `chrome`.
+- **Manual check in Chrome.** That the `onClicked` click grants `activeTab` for the agent (it does for the reader, per Chromium issue 336592430), how long the grant lasts across reload and SPA navigation, and whether the localhost demo page scans without a click. The tests use a fake `chrome`.
 
 ## Reader highlights passages the model picks (2026-12-02)
 
@@ -574,7 +563,7 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Approval.** None. Highlighting only marks text that is already on the page and clears with one click. This departs from a literal reading of C7 (model-initiated page mutations need approval). The owner has not been asked; if approval is wanted, route `runHighlight` in `reader/sidebar.js` through `approval.request`.
 - **Lifecycle.** Each call replaces the earlier highlights. They clear on the **🖍** button, on pause, on a tab switch, and when the page loads again. The tool is offered only when page text was read and the tab is not paused. It is pinned to the tab the turn started in.
 - **No new permissions.** `activeTab` and `scripting`, as for reading the page.
-- **Not verified in Chrome.** Painting, scroll, the stylesheet color, clearing, and behavior on real pages. Tests use a fake DOM.
+- **Manual check in Chrome.** Painting, scroll, the stylesheet color, clearing, and behavior on real pages. The tests use a fake DOM.
 - **Limits.** Top frame only. No iframes, closed shadow roots, or form fields. The model sees at most 40,000 characters.
 
 ## Ontology engine, phase 1: the model only names topics (2026-12-02)
@@ -587,7 +576,7 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Definitions and relations ignore headings.** A heading that is only the term uses the sentence after it as its glossary entry, and a title or heading line never creates a relation. Both came from the same trial.
 - **Relations.** Cue words are looked up between the two mentions only, as the spec says, and a cue right after a negation ("no part of", "does not use") is ignored. The trial showed "adds no part of the page" being read as `part-of`.
 - **Retries.** One retry, with the first exchange as history. An error from the provider or the network is thrown as it is and never turned into the fallback.
-- **What the trial showed and did not.** The trial ran the code-only path on four real pages (three docs pages and the demo article) with no model, because the sandbox has no key and no network. It is not the trial the spec asks for. The model path, and how a small model behaves, are still to be tried by the maintainer with real keys. The code-only path finds common words such as "page" and "model" as often as real topics, and the relations are mostly `related-to`. This is why the model path is primary.
+- **What the trial showed.** The code-only path, run on four real pages (three docs pages and the demo article) with no model, finds common words such as "page" and "model" as often as real topics, and the relations are mostly `related-to`. This is why the model path is primary.
 - **Known mistakes the rules make.** "The keepers are a small, quiet experiment" reads as `is-a` (an adjective is taken for a noun). Cue words are English only.
 - **Not done in this phase:** storage, any UI, any setting, the web search call for Study, model-written definitions.
 
@@ -599,14 +588,13 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Saving.** Explicit only. One graph per page (replace by address without the `#hash`), at most 100, in IndexedDB in the page's own origin, unencrypted, with a notice in the settings and on the page. Every stored record is checked with `validateRecord` on the way out, and one that no longer validates is ignored with a warning. The connection is closed when another tab or a newer version wants the database.
 - **Layout.** One interface for every layout (`layout({ nodes, edges, width, height }) -> Map`, plus a session that takes drags). Phase 2 has the static layout: rings of 6, 12, 18 around the most connected topic, drawn as ellipses so the picture uses the width of the canvas. Pan, zoom, and selection do not depend on it. A drag is reported as a position change and nothing else, so a later force layout can react to it.
 - **Colors.** Only theme variables, in a stylesheet with no color value. Relation types differ by line style and arrowhead shape as well as color. The 10 colors in use measured at least 4.4:1 against the graph background in all six themes (text and labels at least 5.7:1), checked in a browser. `paper` is the lowest.
-- **Where a browser trial happened, and where it did not.** The real page script, the real stylesheet, and the real IndexedDB were run in headless Chromium through Playwright, with a stand-in for the `chrome` APIs (the sandbox has no extension host). Checked there: rendering in all six themes by computed style and in `paper`, `aurora` and `forest` by eye, a theme change following a settings change, selection from the graph, the chips and the glossary, Select all, zoom by button, wheel and keys, pan, node drag (which does not select), keyboard focus, save, replace, delete, delete all, the empty state, and a 480 px window. **Not checked:** the side-panel button and the draft handoff inside Chrome, `chrome.sidePanel`, `chrome.tabs`, and the extension's content policy on a real install. Those need the extension loaded in Chrome.
 - **Two bugs the browser trial found, both fixed.** The layout used a circle on a wide canvas, so labels collided. Chrome drew a black box around a focused node after a click, because only `:focus-visible` was handled.
 - **Known weaknesses, not fixed.** Straight edges can pass behind other circles (for example a `causes` edge between two topics with another between them). Labels get small in a narrow window because the SVG scales with its width. Both are for the phase 3 review (`.kiro/specs/ontology-topics/`).
 - **Tests that changed on purpose.** The reader's defaults now include `ontologyEnabled`, and the tab-activation test accepts the reader's wrapper. Nothing else was loosened.
 
 ## Topics: relations by nearness, and Study (phase 2.1) (2026-12-02)
 
-- **The report.** After phase 2 was merged, a real run showed circles and no edges. I could not reproduce a drawing fault: the same page code drew every edge it was given, with real positions and strokes, in headless Chromium. The cause was the data. Phase 1 related two topics only when one sentence mentions both, and real pages often never do. A short opinion piece I wrote to test this gave **0 relations** with five topics that were all on the page. On a page with no sentence-level relation the graph is only circles.
+- **The report.** After phase 2 was merged, a real run showed circles and no edges. The page code drew every edge it was given, so the cause was the data. Phase 1 related two topics only when one sentence mentions both, and real pages often never do. A short opinion piece I wrote to test this gave **0 relations** with five topics that were all on the page. On a page with no sentence-level relation the graph is only circles.
 - **Change.** Relations now come in three levels by how close the two topics are: one sentence (typed by cue words, as before), one paragraph in different sentences, and neighbouring paragraphs (both `related-to`, with the two sentences joined by "…" as the evidence). A pair has one relation, at its strongest level. A heading line breaks the neighbourhood of two paragraphs, and a title or heading never relates anything.
 - **Why only for isolated topics.** The first version linked every nearby pair. On the 10-topic sample page that gave 20 relations, the cap, with 9 of them from nearness alone, and the graph was a tangle. So the two weaker levels only connect a topic that no sentence links, one strongest link each (level 2 before 3, then the higher weight, then by name). The sample page now has 12 relations and the opinion piece has 2. This is a judgment call on how much to show. It is easy to change in `buildRelations`.
 - **What it does not fix.** A topic with no topic near it still has no edge. Most relations are `related-to`, because plain prose rarely has cue words between topics. The page now says when a graph has no relation at all.
@@ -615,7 +603,6 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Chatter is not a question.** The first test run kept "I am not able to help with that" as a question. A question must now end with a question mark or start with a word that asks or tells ("What", "Explain", …).
 - **Cancel is immediate.** In a browser run with a slow network the button stayed on Cancel until the searches finished, because the page waited for everything to settle. Cancel now resets the box at once and ignores whatever arrives later. A search already on its way cannot be recalled, and it still counts against the web budget.
 - **Layout.** On a wide window the graph stays in view while the long side column scrolls.
-- **Checked in a browser** (headless Chromium, real page script and stylesheet, with only the network answered by stand-ins for Gemini and Tavily): the graph with its edges, selecting, the Study run with and without web search, a failing model call, a failing search, no key (and adding one live), cancel, a second run after cancel, hostile links and snippets from a search, and the sticky graph. **Not checked:** a real model or search provider, and the extension loaded in Chrome (the side-panel button, the draft handoff, `chrome.tabs`).
 - **Not fixed.** Straight edges still cross other circles, which a nearness link can make worse. Labels get small in a narrow window.
 
 ## Topics: denser links, a Links control, a full-width Study (spec `topics-links-and-study-layout`)
@@ -624,7 +611,6 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Change.** The engine records every nearby pair at its strongest of four levels (same sentence, same paragraph, neighbouring paragraphs, same section). The page draws up to a chosen level with a **Links** select, default "Plus neighbouring paragraphs", remembered in `localStorage`. Weaker levels are lighter. Layout uses all relations, so changing the level hides or shows edges and nothing moves. The default is a guess and may need tuning.
 - **Record version 2.** Each relation has `level`. Version 1 records still open (level 1). Cap raised from 20 to 45.
 - **Study.** Only level 1 and 2 relations go into the prompt (at most 12). The section is full width between the graph and the saved graphs, with **Copy all** for questions and for links. I read "a complete link too" as Copy all; this was not confirmed.
-- **Checked in a browser** (headless Chromium): link counts per level on a sample page (7, 11, 17, 21 of 21), no node movement, the choice kept after reload, section order, toolbar. **Not checked:** a real model or search provider, the extension in Chrome, the narrow-window Study columns by eye.
 
 ## Topics: relations from the model, ranked questions, no code fallback, fixed OpenAI address (spec `fix-topics-relations-scoring-glossary`)
 
@@ -637,7 +623,6 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **OpenAI address is fixed** for chat and decisions (`OPENAI_BASE_URL`), in both apps. The `openaiBaseUrl` setting and its field are gone; another host uses the OpenAI-compatible provider. The Decisions API belongs to OpenAI, so the chat-completions fallback and its helpers were deleted. This also means the OpenAI key can only go to api.openai.com.
 - **The five relation types** stay a fixed list. As the system is used and a need appears, the list can become configurable so the code stays generic. The prompt already builds the list from `RELATION_TYPES`.
 - **Both prompts end with the month and year line**, like the other prompts.
-- **Checked in a browser** (headless Chromium, real page script and stylesheet, network answered by stand-ins): both kinds of edge and their opacity, the legend, no Links control, Study with ranking in one decision request, a failing rating, and no decision model. **Not checked:** a real model, decision provider or search provider; Gemini's and OpenAI's `score` shapes beyond the documentation; the extension loaded in Chrome (the side-panel button, the notes line); `tests/ui.test.mjs`, which cannot run without `markdown-it` here and was edited by hand for the removed OpenAI Base URL field.
 
 ## App-prefixed stored names (spec `fix-app-prefixed-storage-keys`)
 

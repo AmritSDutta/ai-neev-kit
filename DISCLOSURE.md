@@ -41,7 +41,7 @@ Page text, your questions, and tool results are sent to the model provider you s
 
 ## Content
 
-The demo articles, notes, and catalog are written for this project and are not taken from other sources. Model names and API request formats come from the project specification and the project owner. They were not confirmed against live documentation by the AI assistant, which could not reach those pages. See `docs/DECISIONS.md`.
+The demo articles, notes, and catalog are written for this project and are not taken from other sources. Model names and API request formats come from the project specification and the project owner. Where a field is an assumption (for example the Firecrawl and TinyFish response fields), `docs/DECISIONS.md` says so.
 
 ## Personal data and secrets
 

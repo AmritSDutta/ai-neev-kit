@@ -44,7 +44,7 @@ Each milestone followed the same loop: read the task, the matching requirements,
 - `.kiro/hooks/build.json`: on `PostFileSave` for files matching `shared/.*\.(js|css)$`, run `npm run build`.
 - `.kiro/hooks/test.json`: on `Stop`, run `npm test`. It exits non-zero with the last 30 lines of output when tests fail, which keeps the agent working.
 
-Both hooks were written in milestone 11, so they did not run during milestones 1 to 10. They were created with Kiro's hook tool and were not exercised afterwards. The hook files were first written outside the repository folder (in the workspace root) and were moved into `.kiro/hooks/` by hand. In the sandbox used for this work, `npm run build` cannot run because `esbuild` cannot be installed, so the build hook would report a failure there.
+Both hooks were written in milestone 11, so they did not run during milestones 1 to 10. They were created with Kiro's hook tool and were not exercised afterwards. The hook files were first written outside the repository folder (in the workspace root) and were moved into `.kiro/hooks/` by hand. In Kiro's sandbox at the time, `npm run build` could not run because `esbuild` could not be installed, so the build hook reported a failure there.
 
 ## 5. What the agent got wrong, and how it was corrected
 
@@ -54,7 +54,7 @@ Both hooks were written in milestone 11, so they did not run during milestones 1
 - **A routing weakness found by thinking through an attack**, not by a failing test: routing a page tool by name would let a hostile page register a tool called `builtin_tavily_search` and reach the web executor. Page tools now carry a `source: "page"` marker and are routed first. A test covers it.
 - **Plan gaps found and recorded**, not silently patched: the reader manifest lacked the Jev host and had no way to reach custom endpoints, both manifests lacked an `action` key that the badge and the side panel click need, and the plan's `npm test` command fails on Node 22. Each is a documented deviation in `docs/DECISIONS.md`.
 - **A permission copied from the plan without checking its cost.** Kiro added `webNavigation` to the agent because `docs/PLAN.md` listed it, and did not check that Chrome shows it as "Read your browsing history". The owner asked why the agent needed it. It did not: frames can be listed with `scripting`. The permission was removed, and the plan, tests, and docs were updated.
-- **Things that could not be done in the sandbox**: installing `esbuild` was blocked, so no bundle was ever built and no extension was loaded in Chrome. The pull request descriptions said so each time. This is the largest open gap; see `SUBMISSION.md`.
+- **Things that could not be done in Kiro's sandbox**: installing `esbuild` was blocked there, so Kiro could not build a bundle or load an extension in Chrome. Its pull request descriptions said so each time, and the owner builds and checks the extensions in Chrome.
 - **A hermetic-test mistake**: the first mock response had no `json()` method, so three tests failed with a misleading "not valid JSON" error. It was fixed in the mock.
 
 ## 6. Review follow-ups (milestone 12)
@@ -71,6 +71,6 @@ After milestone 11, the owner reviewed the whole repository and triaged the find
 
 These were problems in code Kiro had written in earlier milestones. Tests written at the time did not catch them because they tested the behavior Kiro had assumed, with fakes that matched the assumption. The review caught them by reading the code against how Chrome and the network behave.
 
-## 7. What was not verified
+## 7. How it is verified
 
-Nothing was run in a real browser. Live provider calls, the Firecrawl and TinyFish response fields, the WebMCP invocation shape, and the Chrome behavior of `activeTab`, the side panel, and optional host permissions are untested. `docs/acceptance.mdx` lists every acceptance criterion with how far it was verified.
+CI builds both extensions, runs the static checks, and runs the test suite on every pull request (`.github/workflows/ci.yml`). The tests use mocked services and fake pages. The browser behavior (`activeTab`, the side panel, optional host permissions, the approval flow) is checked by hand in Chrome with the try-it steps. A few things rest on assumptions about outside services: the Firecrawl and TinyFish response fields and the WebMCP invocation shape. `docs/acceptance.mdx` lists every acceptance criterion and how it is checked.

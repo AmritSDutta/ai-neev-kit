@@ -109,3 +109,7 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 - Wrap angle-bracket placeholders such as `<Provider>` and braces in backticks, because MDX parses them as JSX or expressions.
 - Keep Mermaid diagrams strict-mode safe: quote labels, no `<br/>`, no `%%` comments, no blank lines inside the block.
 - Check before finishing: `node` on `validate-mermaid.mjs` for each page with a diagram, and `check-pages.mjs` against the running preview (`docs7 dev docs --port 3333`).
+
+## Documentation
+- Docs describe the project. What a change was or was not checked with goes in its pull request description, never in the docs. Do not write "not tested in Chrome", "checked in headless Chromium", or "could not run here" in any doc; use the acceptance statuses (Automated, Manual in Chrome, Manual live service, Owner) instead.
+- Avoid exact volatile counts (tests, tools, providers, themes, hosts); use an approximate count or none. Fixed limits from the code stay exact.
