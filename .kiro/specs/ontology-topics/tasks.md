@@ -4,13 +4,15 @@ Each phase is one pull request. A phase is done when its tasks are checked, `npm
 
 ## Phase 1: shared ontology engine (`shared/ontology/`)
 
-- [ ] 1.1 Fix the contracts: the record v1 shape, the view data shape, the limits constants. Write `shared/ontology/model.js` with `validateRecord`, `urlKey`, `buildGraph`. _1.7 to 1.9_
-- [ ] 1.2 `schema.js`: `normalizeForMatch`, `slugKey`, `parseAnalysis`, `groundRecord`. Include the plural folding and the definition-source downgrade. _1.3 to 1.5, 1.7_
-- [ ] 1.3 `analyze.js`: prompt, the call through `sendChat` with no tools, fenced-reply parsing, one repair call, `OntologyError`. _1.1, 1.2, 1.6_
-- [ ] 1.4 `study.js`: `buildStudyPrompt`, `parseStudy`, `studyQueries`, `normalizeLinks`. _1.10, 1.11_
-- [ ] 1.5 Tests (`tests/ontology-*.test.mjs`): the table of replies, slugs for non-Latin labels, tampered records, graph building, the retry path, the study functions, and a check that `normalizeForMatch` agrees with the reader's highlight finder on the same strings. Confirm `shared/ontology/` has no `chrome.*`, DOM, or storage use. _1.12, A1_
-- [ ] 1.6 **Try it on real pages.** Run `analyzePage` against three or four real pages with a real key, read the output, and adjust the prompt and folding. Record what was tried in `docs/DECISIONS.md`. This is the only way to learn how usable the model's output is. _Not verified yet_
-- [ ] 1.7 Docs: `docs/shared-library.mdx`, `docs/limits.mdx` (and the drift test's `LIMITS` list), `docs/DECISIONS.md`. _1.13, A7_
+- [ ] 1.1 Fix the contracts and the limits: the record v1 shape, the view data shape, `ONTOLOGY_LIMITS` (5 to 10 topics, 20 relations, 12,000 input characters). Write `model.js` with `validateRecord`, `urlKey`, `buildGraph`. _1.10, 1.11_
+- [ ] 1.2 `text.js`: `normalizeForMatch`, `splitSentences`, `findOccurrences`, `slugKey`. _1.5, 1.10_
+- [ ] 1.3 `read.js`: the tolerant reader for topics and questions (fences, prose around JSON, bare arrays, bullet lists, any key names, objects, trailing commas). _1.3, A9_
+- [ ] 1.4 `build.js`: grounding and counting, variant merging, scoring, selection of 5 to 10 with the top-up and the `short` case, glossary sentences, relations with the cue-word table, and `codeCandidates`. _1.5 to 1.9_
+- [ ] 1.5 `analyze.js`: the short prompt, the one call through `sendChat` with no tools, the one retry, the fallback rule (no fallback for provider or network errors), and `OntologyError`. _1.1, 1.2, 1.4, 1.9_
+- [ ] 1.6 `study.js`: `buildStudyPrompt`, `parseStudy` (keys attached by code), `studyQueries`, `normalizeLinks`. _1.12_
+- [ ] 1.7 Tests (`tests/ontology-*.test.mjs`): the table of replies for models of different strength, the 5 to 10 range, one test per cue type, folding, the fallback, determinism, non-Latin keys, tampered records, and a check that `normalizeForMatch` agrees with the reader's highlight finder on the same strings. Confirm `shared/ontology/` has no `chrome.*`, DOM, storage, clock, or randomness. _1.13, 1.14, A1, A10_
+- [ ] 1.8 **Try it on real pages with more than one model.** Run `analyzePage` on three or four real pages with a strong model and a small one, read the output, and adjust the prompt, the folding, and the cue words. Record what was tried in `docs/DECISIONS.md`. This is the only way to learn how good the rule-based glossary and relations are. _Not verified yet_
+- [ ] 1.9 Docs: `docs/shared-library.mdx`, `docs/limits.mdx` (and the drift test's `LIMITS` list), `docs/DECISIONS.md`. _1.15, A7_
 
 ## Phase 2: reader Topics page
 
