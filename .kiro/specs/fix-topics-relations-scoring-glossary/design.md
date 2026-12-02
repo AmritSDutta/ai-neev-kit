@@ -62,19 +62,19 @@ The TypeSafe, Gemini and OpenAI decision APIs all take several questions in one 
 2. If `decision.isReady(settings)` and there is at least one question, ONE `decideMany` request scores them with the same `signal`. When it returns, the view reorders and shows the scores. The page does not wait for scoring to show questions.
 3. The final result has `scores: { off: true } | { items: ({value, tier} | null)[], unscored: number } | { error }`.
 
-**`view.js` `renderStudy`:** each question shows a small badge `good (3/4)` with `textContent`. Error: one muted line "Scoring failed: <error>. The questions are shown unscored." Some unscored: "N questions could not be scored." Not configured: nothing. Cancel resets the section as before and ignores a late result.
+**`view.js` `renderStudy`:** each question shows a small badge `good (3/4)` with `textContent`. Error: one muted line "Scoring failed: <error>. The questions are shown unscored." Some unscored: "N questions could not be scored." Not configured: one muted line, "Set a decision model in Settings to rank these questions." Cancel resets the section as before and ignores a late result.
 
 **Prompts and the date line (2.12).** `analyze.js` and `shared/ontology/study.js` system instructions end with `DATE_LINE`. `sendChat` already runs `fillDate` over the system instruction. The scoring state ends with `fillDate(DATE_LINE)`.
 
 **Privacy.** The Study notice in `reader/ontology.html` and `docs/security.mdx` say that, with a decision model set, the topics, definitions, relations and the suggested questions go to the decision provider in one request. The page does not.
 
-## OpenAI decision provider: OpenAI only, `gpt-6-luna` only (2.13)
+## OpenAI decision provider: OpenAI's endpoint only (2.13)
 
-`shared/decision/openai.js` is reduced to the Decisions API path: fixed base `https://api.openai.com/v1`, fixed model. Removed: the `try/catch` that turned 404 or 405 into a chat call, `post`, the chat-completions code, `assertSecureBaseUrl` import, and in `common.js` the helpers used only by that path (`buildAnswerSchema`, `buildPrompt`, `normalizeLlmAnswer`, `parseJsonText`) after a check that nothing else imports them. Tests for the removed path go with them (`tests/decision-adapters.test.mjs`).
+`shared/decision/openai.js` is reduced to the Decisions API path with the base fixed in code (`https://api.openai.com/v1`) and the model from `decisionOpenaiModel`. Removed: the `try/catch` that turned 404 or 405 into a chat call, `post`, the chat-completions code, the `assertSecureBaseUrl` import, and in `common.js` the helpers used only by that path (`buildAnswerSchema`, `buildPrompt`, `normalizeLlmAnswer`, `parseJsonText`) after a check that nothing else imports them. Tests for the removed path go with them (`tests/decision-adapters.test.mjs`).
 
-`shared/data/settings.js`: `OPENAI_DECISION_MODELS = ["gpt-6-luna"]`, `decisionOpenaiModel` defaults to its first entry and joins `ALLOWED`, as `decisionGeminiModel` does. `shared/ui/settings.js`: the field becomes a select like Gemini's. Docs: `decision-models.mdx`, `settings.mdx`, `DECISIONS.md`, `PLAN.md` where they describe the fallback or the free text model.
+`shared/ui/settings.js`: the OpenAI decision panel keeps the Model text field and its hint becomes "Uses the OpenAI key from the language model section. Decisions always go to api.openai.com." `openaiBaseUrl` leaves the OpenAI entry of `testInputs`, so changing the chat base URL no longer marks a decision test as stale. The model setting and its default (`gpt-6-luna`) are not changed. Docs: `decision-models.mdx`, `settings.mdx`, `DECISIONS.md`, `PLAN.md` where they describe the fallback or the base URL.
 
-Open point: `decisionReady` is true when `openaiApiKey` is set. If the user's chat base URL is a proxy, that key belongs to the proxy, and sending it to `api.openai.com` would hand it to a different party. Proposal: the OpenAI decision provider is ready only when `openaiBaseUrl` is OpenAI's own, and Settings says why when it is not. To be confirmed with the user.
+Open point, not decided by the user: `decisionReady` is true when `openaiApiKey` is set. If the chat base URL is a proxy, that key belongs to the proxy, and the decision call would send it to `api.openai.com`. Default if the user does not object: the OpenAI decision provider is ready only when `openaiBaseUrl` is OpenAI's own, and Settings says why when it is not.
 
 ## 3. Glossary
 
