@@ -10,10 +10,23 @@ import { urlKey } from "./model.js";
 
 /* ---------- the page, prepared once ---------- */
 
+const MAX_SENTENCES = 5000;
+
+/** The page as sentences. Each sentence knows its block: the line of the page text it came from (a paragraph, a list item, a heading). */
 function preparePage(snapshot) {
   const text = typeof snapshot?.text === "string" ? snapshot.text : "";
+  const sentences = [];
+  let block = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const parts = splitSentences(line);
+    if (!parts.length) continue;
+    for (const original of parts) {
+      if (sentences.length < MAX_SENTENCES) sentences.push({ original, folded: normalizeForMatch(original), block });
+    }
+    block += 1;
+  }
   return {
-    sentences: splitSentences(text).map((original) => ({ original, folded: normalizeForMatch(original) })),
+    sentences,
     title: normalizeForMatch(snapshot?.title),
     headings: (Array.isArray(snapshot?.headings) ? snapshot.headings : []).map(normalizeForMatch).filter(Boolean),
   };
@@ -243,23 +256,40 @@ function mentionsIn(folded, terms) {
   return all.filter((m) => !all.some((o) => o !== m && o.index !== m.index && o.start <= m.start && o.end >= m.end && (o.end - o.start) > (m.end - m.start)));
 }
 
+/**
+ * Relations between the kept topics, by how close together they appear. The closest is the strongest:
+ *   1. in one sentence: typed by the cue words between them, and `weight` is the number of such sentences;
+ *   2. in one paragraph, but in different sentences: `related-to`, and `weight` is the number of such paragraphs;
+ *   3. in neighbouring paragraphs: `related-to`, and `weight` is the number of such neighbours.
+ * A pair gets one relation, at the strongest level it has. The evidence is the sentence (level 1), or the two sentences that
+ * mention them with "…" between (levels 2 and 3). Titles and headings never relate anything.
+ */
 function buildRelations(terms, page) {
-  const pairs = new Map(); // "i|j" -> { a, b, weight, kinds: Map }
   const titles = new Set([page.title, ...page.headings].filter(Boolean));
-  for (const s of page.sentences) {
-    if (titles.has(s.folded)) continue; // a title or a heading names things, it does not relate them
+  const related = (i, j) => contains(terms[i], terms[j]) || contains(terms[j], terms[i]);
+  const keyOf = (i, j) => (i < j ? `${i}|${j}` : `${j}|${i}`);
+  const level1 = new Map(); // pair -> { a, b, weight, kinds: Map, blocks: Set }
+  const blocks = new Map(); // block -> Map(term index -> { sentenceIndex, sentence }) the first sentence of the block that mentions it
+
+  page.sentences.forEach((s, sentenceIndex) => {
+    if (titles.has(s.folded)) return; // a title or a heading names things, it does not relate them
     const mentions = mentionsIn(s.folded, terms).sort((x, y) => x.start - y.start || x.end - y.end);
     const first = new Map();
     for (const m of mentions) if (!first.has(m.index)) first.set(m.index, m);
     const present = [...first.values()].sort((x, y) => x.start - y.start);
+    const inBlock = blocks.get(s.block) ?? new Map();
+    for (const m of present) if (!inBlock.has(m.index)) inBlock.set(m.index, { sentenceIndex, sentence: s });
+    if (present.length) blocks.set(s.block, inBlock);
+
     for (let i = 0; i < present.length; i++) {
       for (let j = i + 1; j < present.length; j++) {
         const earlier = present[i];
         const later = present[j];
-        if (contains(terms[earlier.index], terms[later.index]) || contains(terms[later.index], terms[earlier.index])) continue;
-        const [a, b] = earlier.index < later.index ? [earlier.index, later.index] : [later.index, earlier.index];
-        const pair = pairs.get(`${a}|${b}`) ?? { a, b, weight: 0, kinds: new Map() };
+        if (related(earlier.index, later.index)) continue;
+        const key = keyOf(earlier.index, later.index);
+        const pair = level1.get(key) ?? { weight: 0, kinds: new Map(), blocks: new Set() };
         pair.weight += 1;
+        pair.blocks.add(s.block);
         const cue = later.start >= earlier.end ? findCue(s.folded, earlier.end, later.start) : null;
         const type = cue ? cue.type : "related-to";
         const from = cue && cue.reverse ? later.index : earlier.index;
@@ -268,21 +298,87 @@ function buildRelations(terms, page) {
         const known = pair.kinds.get(kind);
         if (known) known.count += 1;
         else pair.kinds.set(kind, { type, from, to, count: 1, order: cue ? cue.order : 99, evidence: s.original });
-        pairs.set(`${a}|${b}`, pair);
+        level1.set(key, pair);
+      }
+    }
+  });
+
+  // levels 2 and 3
+  const level2 = new Map(); // pair -> { weight, from, to, evidence }
+  const level3 = new Map();
+  const passage = (x, y) => {
+    const [a, b] = x.sentenceIndex <= y.sentenceIndex ? [x, y] : [y, x];
+    return { a, b, text: `${a.sentence.original} … ${b.sentence.original}` };
+  };
+  const note = (map, i, j, x, y) => {
+    const key = keyOf(i, j);
+    const known = map.get(key);
+    if (known) {
+      known.weight += 1;
+      return;
+    }
+    const p = passage(x, y);
+    const aIsI = p.a === x ? i : j;
+    map.set(key, { weight: 1, from: aIsI, to: aIsI === i ? j : i, evidence: p.text });
+  };
+  const order = [...blocks.keys()].sort((x, y) => x - y);
+  for (const b of order) {
+    const here = [...blocks.get(b).entries()];
+    for (let i = 0; i < here.length; i++) {
+      for (let j = i + 1; j < here.length; j++) {
+        const [ti, xi] = here[i];
+        const [tj, xj] = here[j];
+        if (related(ti, tj) || level1.get(keyOf(ti, tj))?.blocks.has(b)) continue; // already linked inside one sentence of this paragraph
+        note(level2, ti, tj, xi, xj);
+      }
+    }
+    const next = blocks.get(b + 1);
+    if (!next) continue; // not a neighbour: a heading or a gap lies between
+    for (const [ti, xi] of blocks.get(b)) {
+      for (const [tj, xj] of next) {
+        if (ti === tj || related(ti, tj)) continue;
+        note(level3, ti, tj, xi, xj);
       }
     }
   }
-  const edges = [];
-  for (const pair of pairs.values()) {
-    const kinds = [...pair.kinds.values()];
+
+  const strong = [];
+  for (const one of level1.values()) {
+    const kinds = [...one.kinds.values()];
     const typed = kinds.filter((k) => k.type !== "related-to");
     const pool = typed.length ? typed : kinds;
     pool.sort((x, y) => y.count - x.count || x.order - y.order || x.from - y.from || x.to - y.to);
-    const chosen = pool[0];
-    edges.push({ from: chosen.from, to: chosen.to, type: chosen.type, evidence: clipText(chosen.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: pair.weight });
+    const c = pool[0];
+    strong.push({ level: 1, from: c.from, to: c.to, type: c.type, evidence: clipText(c.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: one.weight });
   }
-  edges.sort((x, y) => y.weight - x.weight || (terms[x.from].label + terms[x.to].label < terms[y.from].label + terms[y.to].label ? -1 : 1));
-  return edges.slice(0, ONTOLOGY_LIMITS.maxRelations);
+
+  // Passages that only sit close together are weaker evidence, so they add a relation only to connect a topic that no
+  // sentence links, and then just its strongest one. Otherwise a page full of nearby topics would be a tangle of weak lines.
+  const weakFor = new Map(); // topic index -> candidate relations, strongest first
+  for (const [key, e] of [...level2.entries(), ...level3.entries()]) {
+    if (level1.has(key)) continue;
+    const level = level2.has(key) ? 2 : 3;
+    const chosen = level === 2 ? level2.get(key) : level3.get(key);
+    const edge = { level, from: chosen.from, to: chosen.to, type: "related-to", evidence: clipText(chosen.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: chosen.weight };
+    for (const end of [edge.from, edge.to]) weakFor.set(end, [...(weakFor.get(end) ?? []), edge]);
+  }
+  const name = (e) => terms[e.from].label + terms[e.to].label;
+  const byStrength = (x, y) => x.level - y.level || y.weight - x.weight || (name(x) < name(y) ? -1 : name(x) > name(y) ? 1 : 0);
+  const connected = new Set(strong.flatMap((e) => [e.from, e.to]));
+  const weak = [];
+  const alphabetical = terms.map((t, index) => index).sort((x, y) => (terms[x].label < terms[y].label ? -1 : terms[x].label > terms[y].label ? 1 : 0));
+  for (const index of alphabetical) {
+    if (connected.has(index)) continue;
+    const best = (weakFor.get(index) ?? []).sort(byStrength)[0];
+    if (!best) continue;
+    weak.push(best);
+    connected.add(best.from);
+    connected.add(best.to);
+  }
+
+  strong.sort((x, y) => y.weight - x.weight || (name(x) < name(y) ? -1 : name(x) > name(y) ? 1 : 0));
+  weak.sort(byStrength);
+  return [...strong, ...weak].slice(0, ONTOLOGY_LIMITS.maxRelations).map(({ level, ...edge }) => edge);
 }
 
 /* ---------- the record ---------- */

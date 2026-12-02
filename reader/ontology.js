@@ -9,7 +9,9 @@ import { createDraftStore } from "./ontology/draft.js";
 import { createStaticLayout } from "./ontology/layout-static.js";
 import { createSelection } from "./ontology/interact.js";
 import { createGraphView, VIEW } from "./ontology/graph.js";
-import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved } from "./ontology/view.js";
+import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, renderStudy, renderStudyBusy } from "./ontology/view.js";
+import { runStudy } from "./ontology/study.js";
+import { studyButtonState } from "./ontology/button-state.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,6 +22,7 @@ async function main() {
   settingsStore.onChanged((next) => {
     settings = next;
     applyTheme(document, settings.theme); // a theme chosen in the side panel or the settings page
+    drawStudyControls(); // a key added or removed changes whether Study can run
   });
 
   const message = $("message");
@@ -36,13 +39,84 @@ async function main() {
   }
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
-  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null };
+  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null };
   const selection = createSelection({ onChange: onSelectionChange });
   const chosen = () => new Set(selection.keys);
 
   /* ---------- drawing ---------- */
 
+  /** The Study button and its hint, from what is selected and what is set up. */
+  function drawStudyControls() {
+    const info = studyButtonState({
+      hasRecord: Boolean(state.record),
+      selected: selection.size,
+      running: state.study !== null,
+      providerReady: settingsStore.providerReady(settings),
+    });
+    $("study").textContent = info.label;
+    $("study").disabled = info.disabled;
+    $("study-hint").textContent = info.hint;
+  }
+
+  /** Stops a Study run in progress and clears what it showed. Nothing from Study is kept. */
+  function resetStudy() {
+    state.study?.controller.abort();
+    state.study = null;
+    $("study-results").replaceChildren();
+  }
+
+  async function study() {
+    if (state.study) {
+      // Cancel takes effect at once. A search that is already on its way cannot be recalled, and its answer is ignored below.
+      resetStudy();
+      drawStudyControls();
+      return;
+    }
+    if (!state.record || !selection.size) return;
+    settings = await settingsStore.loadSettings();
+    if (!settingsStore.providerReady(settings)) {
+      say("Set up a language model first: open Settings and add an API key.", "error");
+      drawStudyControls();
+      return;
+    }
+    say("");
+    const controller = new AbortController();
+    const mine = { controller };
+    state.study = mine;
+    renderStudyBusy(document, $("study-results"));
+    drawStudyControls();
+    try {
+      const result = await runStudy({ record: state.record, keys: selection.keys, settings, signal: controller.signal });
+      if (controller.signal.aborted || state.study !== mine) return; // cancelled, or another graph was opened meanwhile
+      const labels = new Map(state.record.terms.map((t) => [t.key, t.label]));
+      renderStudy(document, $("study-results"), result, labels, {
+        onSelect: (key) => { if (!selection.has(key)) selection.toggle(key); },
+        onCopy: (text) => copy(text),
+      });
+    } catch (err) {
+      if (!controller.signal.aborted && state.study === mine) {
+        $("study-results").replaceChildren();
+        say(err?.message || "Study failed.", "error");
+      }
+    } finally {
+      if (state.study === mine) {
+        state.study = null;
+        drawStudyControls();
+      }
+    }
+  }
+
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      say("Copied.", "ok");
+    } catch {
+      say("Could not copy. Select the text and copy it by hand.", "error");
+    }
+  }
+
   function drawSide() {
+    drawStudyControls();
     if (!state.record) return;
     const toggle = (key) => selection.toggle(key);
     renderTopTerms(document, $("top-terms"), state.record, { selected: chosen(), onToggle: toggle });
@@ -88,6 +162,7 @@ async function main() {
   }
 
   function show(record, { saved }) {
+    resetStudy(); // what Study showed belongs to the graph that was open
     state.record = record;
     state.query = "";
     $("glossary-search").value = "";
@@ -101,11 +176,13 @@ async function main() {
   }
 
   function showNothing() {
+    resetStudy();
     state.record = null;
     state.saved = false;
     $("current").replaceChildren();
     $("workspace").hidden = true;
     $("empty").hidden = false;
+    drawStudyControls();
     drawSaved();
   }
 
@@ -161,6 +238,7 @@ async function main() {
     }
   });
 
+  $("study").addEventListener("click", () => study());
   $("zoom-in").addEventListener("click", () => state.graphView?.viewport.zoomIn());
   $("zoom-out").addEventListener("click", () => state.graphView?.viewport.zoomOut());
   $("zoom-reset").addEventListener("click", () => state.graphView?.viewport.reset());

@@ -132,6 +132,14 @@ test("parseStudy keeps good questions, drops short, long, and linked ones, and c
   assert.ok(out.every((q) => q.question.length >= 10 && q.question.length <= 200 && !/https?:|www\./i.test(q.question)));
 });
 
+test("chatter is not a question, and questions without a question mark are still kept when they ask or tell", () => {
+  const r = record();
+  const keys = [keyOf(r, "session")];
+  const reply = JSON.stringify({ questions: ["I am not able to help with that.", "Sure, here are some questions", "Here you go, enjoy your study", "Explain how a session timeout works", "What is a session", "Why do sessions end?"] });
+  assert.deepEqual(parseStudy(reply, r, keys).map((q) => q.question), ["Explain how a session timeout works", "What is a session", "Why do sessions end?"]);
+  assert.deepEqual(parseStudy("I cannot help with that request, sorry.", r, keys), []);
+});
+
 test("the code, not the model, links each question to the selected topics it mentions", () => {
   const r = record();
   const keys = [keyOf(r, "session"), keyOf(r, "cookie"), keyOf(r, "proxy")];

@@ -29,3 +29,19 @@ export function topicsButtonState({ enabled, running, hasTab, paused, providerRe
           : "";
   return { hidden: false, disabled: reason !== "", label: reason || ANALYZE_LABEL, icon: "🗺" };
 }
+
+export const STUDY_LABEL = "Suggest questions and reading";
+export const STUDY_CANCEL_LABEL = "Cancel";
+
+/**
+ * The Study button on the Topics page, as a pure function of the page's state.
+ * @returns {{ disabled: boolean, running: boolean, label: string, hint: string }} `hint` says why it is off, or what it will use.
+ */
+export function studyButtonState({ hasRecord, selected, running, providerReady }) {
+  if (running) return { disabled: false, running: true, label: STUDY_CANCEL_LABEL, hint: "Working…" };
+  const off = (hint) => ({ disabled: true, running: false, label: STUDY_LABEL, hint });
+  if (!hasRecord) return off("Open a graph first.");
+  if (!providerReady) return off("Set up a language model in Settings first.");
+  if (!selected) return off("Select terms, or use Select all.");
+  return { disabled: false, running: false, label: STUDY_LABEL, hint: `${selected} ${selected === 1 ? "topic" : "topics"} selected.` };
+}

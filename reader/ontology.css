@@ -98,6 +98,14 @@
   }
 }
 
+/* The side column can be long (details, study results, glossary). The graph stays in view beside it. */
+@media (min-width: 901px) {
+  .topics-graph {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 .topics-main h2,
 .topics-saved h2 {
   margin: 0 0 8px;
@@ -195,7 +203,7 @@
 
 .edge-related-to .edge-line {
   stroke: var(--muted);
-  stroke-width: 1.2;
+  stroke-width: 1.5;
 }
 
 .arrow {
@@ -417,6 +425,92 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--muted);
+}
+
+/* ---- study ---- */
+
+.study-actions {
+  margin: 8px 0;
+}
+
+.study-notice {
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.study-heading {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+
+.study-query {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.study-questions,
+.study-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.study-question {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+
+.study-question-text {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.study-question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-small {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+.study-copy {
+  margin-left: auto;
+  padding: 1px 10px;
+  font-size: 12px;
+}
+
+.study-link-title {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.study-link-host {
+  margin-left: 8px;
+  font-size: 12px;
+}
+
+.study-link-snippet {
+  margin: 2px 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.study-error {
+  margin: 4px 0;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.study-note {
+  margin: 4px 0;
 }
 
 /* ---- saved graphs ---- */

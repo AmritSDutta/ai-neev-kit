@@ -237,6 +237,17 @@ test("notes say how the graph was built: without the model, short, cut, and with
   assert.match(notesFor({ ...base, dropped: 1 })[0], /1 suggested topic was left out because it is not on the page/);
 });
 
+test("a graph with no relations says so, so a page of bare circles is explained", () => {
+  const rec = record();
+  rec.relations = [];
+  assert.match(notesFor(rec).join(" "), /No relations were found between these topics on this page/);
+  assert.ok(!notesFor(record()).join(" ").includes("No relations were found"));
+  const doc = new SvgDocument();
+  const c = doc.createElement("div");
+  renderHeader(doc, c, rec, { saved: false });
+  assert.match(c.textContent, /only the topics/);
+});
+
 test("the top terms show every topic with its count, most important first, and a click toggles it", () => {
   const rec = record();
   const doc = new SvgDocument();
