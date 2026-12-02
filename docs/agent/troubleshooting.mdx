@@ -26,7 +26,10 @@ Source: `agent/background.js`, `agent/sidebar.js`, `agent/guard.js`, `agent/fram
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `This page has not registered any tools.` | The page offers none, or loaded before the extension | Reload the tab. For the demo, open `http://127.0.0.1:8000/agent-demo.html`. |
-| `This tab does not allow extensions, or the page has not finished loading.` | No frame answered. Pages such as `chrome://` and the Web Store refuse content scripts. | Use a normal `http`, `https`, or `file` page and press **↻** (Refresh tools). |
+| `Click the extension icon to grant page access.` | The agent only reads a tab after you click its toolbar icon. The grant ends on navigation and does not carry over to other tabs. The toolbar badge shows `?` on such tabs. | Click the toolbar icon while the tab is active. |
+| `This page does not allow extensions.` | Pages such as `chrome://` and the Web Store refuse extensions. | Use a normal `http` or `https` page. |
+| `The page has not finished loading. Try Refresh in a moment.` | No frame answered yet. | Wait for the page to load and press **↻** (Refresh tools). |
+| The badge shows `?` | You have not clicked the toolbar icon on this tab, so the agent cannot count its tools | Click the toolbar icon on the tab. |
 | The badge is blank but the panel lists tools | The badge updates on a short delay, and clears on navigation | Wait a second, or reload the tab. |
 | `N tools from cross-origin frames are hidden.` | An embedded frame from another origin registered tools | Turn on **Include tools from cross-origin frames** in Settings, if you trust that site. |
 | A tool vanished after the page changed | The page removed it, or its description changed | Press **↻** (Refresh tools). The list follows the page. |

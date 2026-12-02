@@ -1,7 +1,7 @@
 // Service worker: toolbar badge, side panel behavior, and bridge injection into open tabs.
 
-import { listFrameTools, makeFrameApi } from "./frames.js";
-import { badgeText, PAUSED_BADGE } from "./tools.js";
+import { listFrameTools, makeFrameApi, FrameScanError } from "./frames.js";
+import { badgeText, PAUSED_BADGE, ACCESS_BADGE } from "./tools.js";
 import { createPauseStore } from "../shared/ui/pause.js";
 import { nextRescanDelay } from "./rescan.js";
 import { restrictStorageAccess } from "./storage-access.js";
@@ -30,8 +30,19 @@ async function updateBadge(tabId) {
     const count = frames.reduce((n, f) => n + f.tools.length, 0);
     await chrome.action.setBadgeText({ tabId, text: badgeText(count) });
     if (count > 0) await chrome.action.setBadgeBackgroundColor({ tabId, color: "#2f6fed" });
-  } catch {
-    // the tab may be gone or may not allow extensions
+  } catch (err) {
+    // A tab the user has not clicked is not readable yet: show "?" instead of claiming it has no tools.
+    // A page that refuses extensions, or a tab that is gone, shows no badge.
+    try {
+      if (err instanceof FrameScanError && err.category === "accessNotGranted") {
+        await chrome.action.setBadgeText({ tabId, text: ACCESS_BADGE });
+        await chrome.action.setBadgeBackgroundColor({ tabId, color: "#6b7280" });
+      } else if (err instanceof FrameScanError) {
+        await chrome.action.setBadgeText({ tabId, text: "" });
+      }
+    } catch {
+      // the tab may be gone
+    }
   }
 }
 
@@ -65,13 +76,26 @@ async function injectIntoOpenTabs() {
   }
 }
 
+// Chrome does not grant activeTab when the panel opens through setPanelBehavior({ openPanelOnActionClick: true })
+// (https://issues.chromium.org/issues/336592430, closed as intended). A click handled by action.onClicked does grant
+// it, so the automatic behavior is off and the click opens the panel itself, as the reader does.
+function handleClicksHere() {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  handleClicksHere();
   injectIntoOpenTabs();
 });
 
-chrome.runtime.onStartup?.addListener(() => {
-  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+chrome.runtime.onStartup?.addListener(handleClicksHere);
+
+chrome.action.onClicked.addListener((tab) => {
+  // Must run in the click itself, before any await, or Chrome rejects it as not started by the user.
+  chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  // An open panel and the badge scan the tab again now that it may be read. No open panel means nobody listens.
+  chrome.runtime.sendMessage({ type: "AGENT_ACCESS_GRANTED", tabId: tab.id }).catch(() => {});
+  if (tab.id != null) scheduleBadge(tab.id, 100);
 });
 
 chrome.tabs.onUpdated.addListener((tabId, info) => {

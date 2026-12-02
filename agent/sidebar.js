@@ -25,7 +25,7 @@ import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-
 import { renderToolList } from "./tool-list.js";
 import { pageReadResult, PAGE_READ_PAUSED_ERROR } from "./page-read.js";
 import { extractPage } from "../shared/page/extract.js";
-import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi } from "./frames.js";
+import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi, FrameScanError, SCAN_MESSAGES, classifyScanError } from "./frames.js";
 import {
   buildToolsWithReport, PAGE_TOOL_LIMITS, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
 } from "./tools.js";
@@ -148,7 +148,22 @@ async function main() {
           continue;
         }
         setStatus("Looking for page tools…");
-        const frames = await listFrameTools({ api, tabId });
+        let frames;
+        try {
+          frames = await listFrameTools({ api, tabId });
+        } catch (err) {
+          if (!(err instanceof FrameScanError)) throw err;
+          if (session.token !== token) continue;
+          if (isPaused()) { refreshAgain = true; continue; }
+          // The tab cannot be scanned: say why, and send the model nothing from it.
+          canReadPage = false;
+          pageBanner.hide();
+          session.setTools([]);
+          session.setTopHost(null);
+          showTools({ tools: [], hidden: 0, notice: err.message });
+          setStatus(err.message);
+          continue;
+        }
         if (session.token !== token) continue; // the tab changed while we waited
         if (isPaused()) { refreshAgain = true; continue; } // paused while we waited: go round once more to clear it
         const top = topOrigin(frames);
@@ -164,7 +179,7 @@ async function main() {
         showTools({
           tools: visible, hidden,
           notice: !frames.length
-            ? "This tab does not allow extensions, or the page has not finished loading."
+            ? SCAN_MESSAGES.loading
             : unavailable || "This page has not registered any tools.",
         });
         setStatus(top ? `Tab origin: ${top}` : "Tab origin unknown.");
@@ -238,11 +253,17 @@ async function main() {
       if (!gate.isCurrent(turn) || session.token !== turnToken) throw new Error("The active tab changed during this turn.");
       if (isPaused()) throw new Error(PAGE_READ_PAUSED_ERROR);
       budget.useRead();
-      const [injection] = await chrome.scripting.executeScript({
-        target: { tabId: turnTab, frameIds: [0] },
-        func: extractPage,
-        args: [{ includeSelection: true }],
-      });
+      let injection;
+      try {
+        [injection] = await chrome.scripting.executeScript({
+          target: { tabId: turnTab, frameIds: [0] },
+          func: extractPage,
+          args: [{ includeSelection: true }],
+        });
+      } catch (err) {
+        // The same reasons the tool scan gives, so the model can tell the user what to do.
+        throw new FrameScanError(classifyScanError(err));
+      }
       return pageReadResult(injection?.result, args?.offset);
     };
     const runPage = async (tool, args) => {
@@ -353,6 +374,8 @@ async function main() {
   });
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (sender.id === chrome.runtime.id && message?.type === "WEBMCP_TOOLS_CHANGED" && sender.tab?.id === session.tabId) scheduleChangeRefresh();
+    // The toolbar click grants page access for that tab: scan it again now.
+    if (sender.id === chrome.runtime.id && message?.type === "AGENT_ACCESS_GRANTED" && message.tabId === session.tabId) scheduleRefresh(0);
     return false;
   });
 

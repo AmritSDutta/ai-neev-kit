@@ -687,7 +687,9 @@ No `web_accessible_resources`.
 - Preserve frame identity; encode names as `_<frameId>_<name>`. Frames of a tab are found
   with `chrome.scripting.executeScript({ allFrames: true })`, whose results carry each
   `frameId`; the agent does not use `webNavigation` (Chrome shows it as "Read your browsing
-  history").
+  history"). The scan needs `activeTab`: the toolbar click is handled by `action.onClicked`, which
+  opens the panel, and a failed scan throws a `FrameScanError` (`accessNotGranted`, `restricted`,
+  `loading`, `error`) instead of returning no frames.
 - `background.js` updates the badge (clearing it when a tab starts loading, through
   `chrome.tabs.onUpdated`) and injects bridge scripts into existing tabs on install.
 - Side panel:

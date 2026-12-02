@@ -12,21 +12,49 @@ import { sanitizeTool } from "../shared/webmcp/index.js";
  */
 export const FRAME_PROBE = () => location.href;
 
+/** Why a tab could not be scanned. The messages are fixed text and never include the error's own text. */
+export const SCAN_MESSAGES = {
+  accessNotGranted: "Click the extension icon to grant page access.",
+  restricted: "This page does not allow extensions.",
+  loading: "The page has not finished loading. Try Refresh in a moment.",
+  error: "Could not scan this tab.",
+};
+
+/** Thrown by `getAllFrames` when the scan fails. `category` is a key of `SCAN_MESSAGES`. */
+export class FrameScanError extends Error {
+  constructor(category) {
+    super(SCAN_MESSAGES[category] ?? SCAN_MESSAGES.error);
+    this.name = "FrameScanError";
+    this.category = SCAN_MESSAGES[category] ? category : "error";
+  }
+}
+
+/** Sorts an `executeScript` failure into one category. Pages Chrome never lets an extension touch come first. */
+export function classifyScanError(err) {
+  const text = String(err?.message ?? err ?? "");
+  if (/chrome:\/\/|chrome-extension:\/\/|chrome-error:|devtools:\/\/|extensions gallery|web store|cannot be scripted/i.test(text)) return "restricted";
+  if (/must request permission|cannot access contents of (the page|url)|activeTab/i.test(text)) return "accessNotGranted";
+  if (/loading|was removed|no frame with id|frame.*(not|no longer) (exist|available)|error page|no tab with id/i.test(text)) return "loading";
+  return "error";
+}
+
 /**
  * Builds the `api` object the functions below expect, from the extension's `chrome` object.
- * A tab that does not allow extensions (such as a chrome:// page) gives no frames instead of an error.
+ * `getAllFrames` throws a `FrameScanError` when the scan fails, so a missing grant, a restricted page
+ * (such as chrome://), a page still loading, and an unexpected error stay distinguishable.
  */
 export function makeFrameApi(chromeApi) {
   return {
     async getAllFrames(tabId) {
+      let results;
       try {
-        const results = await chromeApi.scripting.executeScript({ target: { tabId, allFrames: true }, func: FRAME_PROBE });
-        return (Array.isArray(results) ? results : [])
-          .filter((r) => Number.isInteger(r?.frameId))
-          .map((r) => ({ frameId: r.frameId, url: typeof r.result === "string" ? r.result : "" }));
-      } catch {
-        return [];
+        results = await chromeApi.scripting.executeScript({ target: { tabId, allFrames: true }, func: FRAME_PROBE });
+      } catch (err) {
+        throw new FrameScanError(classifyScanError(err));
       }
+      return (Array.isArray(results) ? results : [])
+        .filter((r) => Number.isInteger(r?.frameId))
+        .map((r) => ({ frameId: r.frameId, url: typeof r.result === "string" ? r.result : "" }));
     },
     sendMessage: (tabId, frameId, message) => chromeApi.tabs.sendMessage(tabId, message, { frameId }),
   };
@@ -51,7 +79,7 @@ async function frameList(api, tabId) {
 /**
  * Lists the tools in every frame. Each tool gets the real `frameId` of the frame that answered and
  * that frame's real `origin`. Anything a page says about its own frame or origin is overwritten.
- * Frames that do not answer are skipped.
+ * Frames that do not answer are skipped. Throws a `FrameScanError` when the tab cannot be scanned at all.
  */
 export async function listFrameTools({ api, tabId, timeoutMs = 10000 }) {
   const frames = await frameList(api, tabId);
@@ -74,7 +102,13 @@ export async function listFrameTools({ api, tabId, timeoutMs = 10000 }) {
 
 /** Map of frameId -> current origin, read from each frame's own content script. */
 export async function frameOrigins({ api, tabId, timeoutMs = 3000 }) {
-  const frames = await frameList(api, tabId);
+  let frames;
+  try {
+    frames = await frameList(api, tabId);
+  } catch (err) {
+    if (err instanceof FrameScanError) return new Map(); // an unscannable tab has no frames to compare
+    throw err;
+  }
   const map = new Map();
   await Promise.all(frames.map(async (frame) => {
     try {

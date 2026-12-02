@@ -463,7 +463,7 @@ test("the panel mounts the check and updates it from showTools, which every path
 
 test("nothing outside agent/tool-check/ and the wiring changed in the shared code or the manifest", () => {
   const manifest = JSON.parse(read("agent/manifest.json"));
-  assert.deepEqual(manifest.permissions, ["sidePanel", "scripting", "storage"]);
+  assert.deepEqual(manifest.permissions, ["sidePanel", "scripting", "storage", "activeTab"]);
   assert.deepEqual(manifest.host_permissions, [
     "https://generativelanguage.googleapis.com/*",
     "https://api.openai.com/*",
