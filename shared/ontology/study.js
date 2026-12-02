@@ -8,6 +8,7 @@ import { normalizeForMatch, countVariants, variantsOf, clipText } from "./text.j
 
 export const STUDY_LIMITS = Object.freeze({
   maxSelected: 10,
+  maxRelationLines: 12,
   maxQuestions: 8,
   minQuestionChars: 10,
   maxQuestionChars: 200,
@@ -51,7 +52,11 @@ export function buildStudyPrompt(record, keys) {
     "Topics:",
     ...terms.map((t) => `- ${t.label}: ${clipText(t.definition, 200)}`),
   ];
-  const links = (record.relations ?? []).filter((r) => chosen.has(r.from) && chosen.has(r.to));
+  // only relations that rest on one sentence or one paragraph, strongest first, so a graph with many near-only links does not make a long prompt
+  const links = (record.relations ?? [])
+    .filter((r) => chosen.has(r.from) && chosen.has(r.to) && (r.level ?? 1) <= 2)
+    .sort((a, b) => (a.level ?? 1) - (b.level ?? 1) || b.weight - a.weight)
+    .slice(0, STUDY_LIMITS.maxRelationLines);
   if (links.length) lines.push("", "How they connect:", ...links.map((r) => `- ${label.get(r.from)} ${r.type} ${label.get(r.to)}: ${clipText(r.evidence, 200)}`));
   return { systemInstruction: SYSTEM_INSTRUCTION, message: lines.join("\n"), keys: terms.map((t) => t.key) };
 }

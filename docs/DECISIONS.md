@@ -617,3 +617,11 @@ An independent code review had 11 findings (R1 to R11). Each was checked against
 - **Layout.** On a wide window the graph stays in view while the long side column scrolls.
 - **Checked in a browser** (headless Chromium, real page script and stylesheet, with only the network answered by stand-ins for Gemini and Tavily): the graph with its edges, selecting, the Study run with and without web search, a failing model call, a failing search, no key (and adding one live), cancel, a second run after cancel, hostile links and snippets from a search, and the sticky graph. **Not checked:** a real model or search provider, and the extension loaded in Chrome (the side-panel button, the draft handoff, `chrome.tabs`).
 - **Not fixed.** Straight edges still cross other circles, which a nearness link can make worse. Labels get small in a narrow window.
+
+## Topics: denser links, a Links control, a full-width Study (spec `topics-links-and-study-layout`)
+
+- **The feedback.** After a real run: topics, glossary and questions were good, edges too sparse. The earlier rule connected only topics no sentence linked, one link each.
+- **Change.** The engine records every nearby pair at its strongest of four levels (same sentence, same paragraph, neighbouring paragraphs, same section). The page draws up to a chosen level with a **Links** select, default "Plus neighbouring paragraphs", remembered in `localStorage`. Weaker levels are lighter. Layout uses all relations, so changing the level hides or shows edges and nothing moves. The default is a guess and may need tuning.
+- **Record version 2.** Each relation has `level`. Version 1 records still open (level 1). Cap raised from 20 to 45.
+- **Study.** Only level 1 and 2 relations go into the prompt (at most 12). The section is full width between the graph and the saved graphs, with **Copy all** for questions and for links. I read "a complete link too" as Copy all; this was not confirmed.
+- **Checked in a browser** (headless Chromium): link counts per level on a sample page (7, 11, 17, 21 of 21), no node movement, the choice kept after reload, section order, toolbar. **Not checked:** a real model or search provider, the extension in Chrome, the narrow-window Study columns by eye.

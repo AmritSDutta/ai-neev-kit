@@ -18,10 +18,12 @@ test("a record the engine builds is valid", () => {
   assert.equal(validateRecord(record()), true);
 });
 
-test("validateRecord refuses anything that is not exactly a version 1 record", () => {
+test("validateRecord refuses anything that is not exactly a version 1 or version 2 record", () => {
   const good = record();
   const tampered = [
-    (r) => { r.version = 2; },
+    (r) => { r.version = 3; },
+    (r) => { r.version = 0; },
+    (r) => { r.version = "2"; },
     (r) => { r.extra = true; },
     (r) => { delete r.dropped; },
     (r) => { r.source.extra = 1; },
@@ -43,8 +45,13 @@ test("validateRecord refuses anything that is not exactly a version 1 record", (
     (r) => { r.relations[0].type = "likes"; },
     (r) => { r.relations[0].evidence = ""; },
     (r) => { r.relations[0].weight = 0; },
+    (r) => { delete r.relations[0].level; },
+    (r) => { r.relations[0].level = 0; },
+    (r) => { r.relations[0].level = 5; },
+    (r) => { r.relations[0].level = "1"; },
+    (r) => { r.relations[0].level = 1.5; },
     (r) => { r.relations.push({ ...r.relations[0], from: r.relations[0].to, to: r.relations[0].from }); },
-    (r) => { r.relations = Array.from({ length: 21 }, () => r.relations[0]); },
+    (r) => { r.relations = Array.from({ length: 46 }, () => r.relations[0]); },
   ];
   for (const [i, change] of tampered.entries()) {
     const bad = clone(good);
@@ -52,6 +59,41 @@ test("validateRecord refuses anything that is not exactly a version 1 record", (
     assert.equal(validateRecord(bad), false, `tamper ${i} was accepted`);
   }
   for (const value of [null, undefined, 5, "x", [], {}]) assert.equal(validateRecord(value), false);
+});
+
+/** The record as version 1 saved it: no `level` on any relation. */
+const asVersion1 = (r) => {
+  const old = clone(r);
+  old.version = 1;
+  for (const rel of old.relations) delete rel.level;
+  return old;
+};
+
+test("a record the engine builds is version 2, and every relation has a level from 1 to 4", () => {
+  const r = record();
+  assert.equal(r.version, 2);
+  assert.ok(r.relations.length > 0);
+  assert.ok(r.relations.every((rel) => [1, 2, 3, 4].includes(rel.level)));
+  assert.equal(validateRecord(r), true);
+});
+
+test("a version 1 record, saved before relations had a level, is still valid and its relations read as level 1", () => {
+  const old = asVersion1(record());
+  assert.equal(validateRecord(old), true);
+  assert.ok(buildGraph(old).edges.every((e) => e.level === 1));
+  assert.equal(buildGraph(record()).edges[0].level, record().relations[0].level);
+});
+
+test("the two versions are never mixed: a version 1 record may not have a level, and a version 2 record must", () => {
+  const withLevel = asVersion1(record());
+  withLevel.relations[0].level = 1;
+  assert.equal(validateRecord(withLevel), false);
+  const missing = clone(record());
+  delete missing.relations[0].level;
+  assert.equal(validateRecord(missing), false);
+  const upgraded = asVersion1(record());
+  upgraded.version = 2;
+  assert.equal(validateRecord(upgraded), false, "relabelling an old record as version 2 without levels is refused");
 });
 
 test("a short record is valid only when it says it is short", () => {
@@ -98,6 +140,29 @@ test("the study prompt holds only the selected topics, their definitions, and th
   assert.doesNotMatch(message, /load balancer|proxy/i, "unselected topics are not sent");
   assert.ok(!message.includes(sessionPage().text));
   assert.match(systemInstruction, /JSON only/);
+});
+
+test("the study prompt uses only relations at level 1 or 2, strongest first, at most 12 of them", () => {
+  const r = clone(record());
+  r.terms = Array.from({ length: 10 }, (_, i) => ({ ...r.terms[0], key: `topic-${i}`, label: `topic ${i}`, score: 1 - i / 100, definition: `Topic ${i} is a thing.` }));
+  const keys = r.terms.map((t) => t.key);
+  r.relations = [];
+  let n = 0;
+  for (let i = 0; i < keys.length; i++) {
+    for (let j = i + 1; j < keys.length; j++) {
+      const level = (n % 4) + 1;
+      r.relations.push({ from: keys[i], to: keys[j], type: "related-to", evidence: `Evidence number ${n} at level ${level}.`, weight: 1 + (n % 3), level });
+      n += 1;
+    }
+  }
+  const { message } = buildStudyPrompt(r, keys);
+  const lines = message.split("\n").filter((l) => /Evidence number \d+ at level \d\./.test(l));
+  assert.equal(lines.length, STUDY_LIMITS.maxRelationLines);
+  assert.equal(STUDY_LIMITS.maxRelationLines, 12);
+  assert.ok(lines.every((l) => /at level [12]\./.test(l)), "level 3 and 4 relations are not in the prompt");
+  assert.ok(/at level 1\./.test(lines[0]), "level 1 comes first");
+  const old = asVersion1(record());
+  assert.match(buildStudyPrompt(old, old.terms.map((t) => t.key)).message, /How they connect/, "a version 1 record's relations count as level 1");
 });
 
 test("the study prompt needs a selection, ignores unknown keys, and uses at most 10 topics", () => {

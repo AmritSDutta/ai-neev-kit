@@ -12,6 +12,7 @@ import { createGraphView, VIEW } from "./ontology/graph.js";
 import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, renderStudy, renderStudyBusy } from "./ontology/view.js";
 import { runStudy } from "./ontology/study.js";
 import { studyButtonState } from "./ontology/button-state.js";
+import { LINK_LEVELS, loadLevel, saveLevel, readLevel } from "./ontology/links.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,7 +40,23 @@ async function main() {
   }
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
-  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null };
+  // how many levels of relation to draw: a preference of this page, remembered on this device
+  const storage = (() => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, maxLevel: loadLevel(storage) };
+  const levelSelect = $("link-level");
+  levelSelect.replaceChildren(...LINK_LEVELS.map(({ level, label }) => {
+    const option = document.createElement("option");
+    option.value = String(level);
+    option.textContent = label;
+    return option;
+  }));
+  levelSelect.value = String(state.maxLevel);
   const selection = createSelection({ onChange: onSelectionChange });
   const chosen = () => new Set(selection.keys);
 
@@ -121,7 +138,7 @@ async function main() {
     const toggle = (key) => selection.toggle(key);
     renderTopTerms(document, $("top-terms"), state.record, { selected: chosen(), onToggle: toggle });
     renderGlossary(document, $("glossary"), state.record, { query: state.query, selected: chosen(), onToggle: toggle });
-    renderDetails(document, $("details"), state.record, state.focusKey);
+    renderDetails(document, $("details"), state.record, state.focusKey, { maxLevel: state.maxLevel });
     const n = selection.size;
     $("selection-count").textContent = n ? `${n} selected` : "";
   }
@@ -137,7 +154,7 @@ async function main() {
     const graph = buildGraph(state.record);
     const layout = createStaticLayout({ nodes: graph.nodes, edges: graph.edges, width: VIEW.width, height: VIEW.height });
     state.graphView?.destroy();
-    state.graphView = createGraphView({ doc: document, graph, layout, selection, view: VIEW });
+    state.graphView = createGraphView({ doc: document, graph, layout, selection, view: VIEW, maxLevel: state.maxLevel });
     $("graph").replaceChildren(state.graphView.element);
   }
 
@@ -152,10 +169,14 @@ async function main() {
     }
   }
 
+  function drawHeader() {
+    if (state.record) renderHeader(document, $("current"), state.record, { saved: state.saved, maxLevel: state.maxLevel });
+  }
+
   /** The status, the Save button, and the saved list, without touching the graph (so zoom and selection stay). */
   function markSaved(saved) {
     state.saved = saved;
-    renderHeader(document, $("current"), state.record, { saved });
+    drawHeader();
     $("save").disabled = saved || !graphs;
     $("save").textContent = saved ? "Saved" : "Save";
     drawSaved();
@@ -170,6 +191,7 @@ async function main() {
     state.focusKey = null;
     $("empty").hidden = true;
     $("workspace").hidden = false;
+    $("study-section").hidden = false;
     drawGraph();
     drawSide();
     markSaved(saved);
@@ -181,6 +203,7 @@ async function main() {
     state.saved = false;
     $("current").replaceChildren();
     $("workspace").hidden = true;
+    $("study-section").hidden = true;
     $("empty").hidden = false;
     drawStudyControls();
     drawSaved();
@@ -238,6 +261,13 @@ async function main() {
     }
   });
 
+  levelSelect.addEventListener("change", () => {
+    state.maxLevel = readLevel(levelSelect.value);
+    saveLevel(storage, state.maxLevel);
+    state.graphView?.setMaxLevel(state.maxLevel); // only shows and hides: nothing is redrawn, so the view and the selection stay
+    drawHeader();
+    drawSide();
+  });
   $("study").addEventListener("click", () => study());
   $("zoom-in").addEventListener("click", () => state.graphView?.viewport.zoomIn());
   $("zoom-out").addEventListener("click", () => state.graphView?.viewport.zoomOut());

@@ -4,6 +4,7 @@
 import { el } from "../../shared/ui/dom.js";
 import { normalizeForMatch } from "../../shared/ontology/text.js";
 import { relationLabel } from "./graph.js";
+import { visibleRelations, hiddenCount } from "./links.js";
 
 const byLabel = (a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }) || (a.key < b.key ? -1 : 1);
 
@@ -14,24 +15,30 @@ export function formatDate(iso) {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** Notes about how the graph was built, as plain sentences. */
-export function notesFor(record) {
+/**
+ * Notes about how the graph was built, as plain sentences. `maxLevel` is how many levels of relation the page shows (1 to 4), so the
+ * note can say when relations exist but the chosen level hides every one of them.
+ */
+export function notesFor(record, { maxLevel = 4 } = {}) {
   const notes = [];
   if (record.source.mode === "code") notes.push("Built without the model: the model's reply could not be used, so the topics were found by code.");
   if (record.source.short) notes.push("This page had fewer than 5 topics.");
   if (record.source.truncated) notes.push(`Only the first ${record.source.analyzedChars.toLocaleString("en-US")} characters of the page were sent to the model. Counts use the whole page text.`);
   if (!record.relations.length) notes.push("No relations were found between these topics on this page, so the graph shows only the topics. Topics that never appear close together on the page are not linked.");
+  if (record.relations.length && !visibleRelations(record.relations, maxLevel).length) {
+    notes.push("Every relation of this graph is hidden by the Links control. Choose a wider level above the graph to see them.");
+  }
   if (record.dropped > 0) notes.push(`${record.dropped} suggested ${record.dropped === 1 ? "topic was" : "topics were"} left out because ${record.dropped === 1 ? "it is" : "they are"} not on the page.`);
   return notes;
 }
 
 /** The page title, its address, and the notes. */
-export function renderHeader(doc, container, record, { saved }) {
+export function renderHeader(doc, container, record, { saved, maxLevel = 4 }) {
   const title = el(doc, "h2", "graph-title", record.source.title || "(untitled page)");
   const address = el(doc, "p", "graph-address muted", record.source.url);
   const status = el(doc, "p", "graph-status", saved ? "Saved on this device." : "Not saved yet. Click Save to keep it.");
   const list = el(doc, "ul", "graph-notes");
-  for (const note of notesFor(record)) list.append(el(doc, "li", "", note));
+  for (const note of notesFor(record, { maxLevel })) list.append(el(doc, "li", "", note));
   container.replaceChildren(title, address, status, ...(list.children.length ? [list] : []));
 }
 
@@ -76,7 +83,7 @@ export function renderGlossary(doc, container, record, { query = "", selected = 
 }
 
 /** The details of one topic: its definition and each relation it takes part in, with the sentence that shows it. */
-export function renderDetails(doc, container, record, key) {
+export function renderDetails(doc, container, record, key, { maxLevel = 4 } = {}) {
   const term = record.terms.find((t) => t.key === key);
   if (!term) {
     container.replaceChildren(el(doc, "p", "empty muted", "Select a topic in the graph, the top terms, or the glossary to see its details."));
@@ -88,8 +95,11 @@ export function renderDetails(doc, container, record, key) {
   const definition = el(doc, "p", "details-definition", term.definition);
   const source = el(doc, "p", "details-source muted", term.definitionFrom === "page" ? "A sentence from the page." : "Written by the model.");
   const parts = [head, facts, definition, source];
-  const related = record.relations.filter((r) => r.from === key || r.to === key);
-  parts.push(el(doc, "h4", "details-subtitle", related.length ? "Relations" : "No relations found for this topic."));
+  const all = record.relations.filter((r) => r.from === key || r.to === key);
+  const related = visibleRelations(all, maxLevel);
+  const hidden = hiddenCount(all, maxLevel);
+  parts.push(el(doc, "h4", "details-subtitle", related.length ? "Relations" : all.length ? "No relations at this level." : "No relations found for this topic."));
+  if (hidden) parts.push(el(doc, "p", "details-hidden muted", `${hidden} more ${hidden === 1 ? "relation is" : "relations are"} hidden at this level. Choose a wider level in the Links control above the graph.`));
   if (related.length) {
     const list = el(doc, "ul", "relation-list");
     for (const r of related) {
@@ -136,27 +146,56 @@ export function renderStudyBusy(doc, container) {
   container.replaceChildren(el(doc, "p", "empty muted", "Asking the model for questions…"));
 }
 
+/** The questions as plain text for Copy all: one numbered question per line. */
+export const questionsText = (items) => items.map((q, i) => `${i + 1}. ${q.question}`).join("\n");
+
 /**
- * The result of a Study run: the questions, each with the topics it is about and a Copy button, and the reading links grouped by
- * the topic searched for. Links are plain anchors to `http` and `https` addresses that the search provider returned; they open in a
- * new tab and are never fetched here.
+ * The reading links as plain text for Copy all: for each topic that has links, its name on one line, then one line per link
+ * (`- Title: address`), with a blank line between topics. Only the addresses the search provider returned, as normalized.
+ */
+export function linksText(groups) {
+  return groups
+    .filter((g) => g.links?.length)
+    .map((g) => `${g.query}\n${g.links.map((l) => `- ${l.title}: ${l.url}`).join("\n")}`)
+    .join("\n\n");
+}
+
+function columnHead(doc, title, copyAll) {
+  const head = el(doc, "div", "study-column-head");
+  head.append(el(doc, "h3", "study-heading", title));
+  if (copyAll) head.append(copyAll);
+  return head;
+}
+
+function copyAllButton(doc, label, text, what, onCopy) {
+  const button = el(doc, "button", "study-copy-all", "Copy all");
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", () => onCopy(text, what));
+  return button;
+}
+
+/**
+ * The result of a Study run, in two columns: the questions (each with the topics it is about and a Copy button, and Copy all for the
+ * whole list), and the reading links grouped by the topic searched for (with Copy all for the whole list). Links are plain anchors to
+ * `http` and `https` addresses that the search provider returned; they open in a new tab and are never fetched here.
  * @param {object} result from `runStudy`
  * @param {Map<string, string>} labels topic key -> label
- * @param {{ onSelect?: (key: string) => void, onCopy?: (text: string) => void }} [handlers]
+ * @param {{ onSelect?: (key: string) => void, onCopy?: (text: string, what: string) => void }} [handlers]
  */
 export function renderStudy(doc, container, result, labels, { onSelect = () => {}, onCopy = () => {} } = {}) {
-  const parts = [];
-  if (result.capped) parts.push(el(doc, "p", "study-note muted", "Study used the 10 most frequent of the selected topics."));
+  const note = result.capped ? el(doc, "p", "study-note muted", "Study used the 10 most frequent of the selected topics.") : null;
 
-  const qHead = el(doc, "h3", "study-heading", "Questions to explore");
-  parts.push(qHead);
+  const questions = el(doc, "div", "study-column study-column-questions");
+  const items = result.questions.items ?? [];
+  questions.append(columnHead(doc, "Questions to explore", items.length ? copyAllButton(doc, "Copy all the questions", questionsText(items), "all the questions", onCopy) : null));
   if (result.questions.error) {
-    parts.push(el(doc, "p", "study-error", `Could not get questions: ${result.questions.error}`));
-  } else if (!result.questions.items.length) {
-    parts.push(el(doc, "p", "empty muted", "The model did not suggest any usable questions. Try again."));
+    questions.append(el(doc, "p", "study-error", `Could not get questions: ${result.questions.error}`));
+  } else if (!items.length) {
+    questions.append(el(doc, "p", "empty muted", "The model did not suggest any usable questions. Try again."));
   } else {
     const list = el(doc, "ol", "study-questions");
-    for (const item of result.questions.items) {
+    for (const item of items) {
       const row = el(doc, "li", "study-question");
       row.append(el(doc, "p", "study-question-text", item.question));
       const meta = el(doc, "div", "study-question-meta");
@@ -170,24 +209,26 @@ export function renderStudy(doc, container, result, labels, { onSelect = () => {
       const copy = el(doc, "button", "study-copy", "Copy");
       copy.type = "button";
       copy.setAttribute("aria-label", `Copy the question: ${item.question}`);
-      copy.addEventListener("click", () => onCopy(item.question));
+      copy.addEventListener("click", () => onCopy(item.question, "the question"));
       meta.append(copy);
       row.append(meta);
       list.append(row);
     }
-    parts.push(list);
+    questions.append(list);
   }
 
-  parts.push(el(doc, "h3", "study-heading", "Further reading"));
+  const links = el(doc, "div", "study-column study-column-links");
+  const text = result.links.groups ? linksText(result.links.groups) : "";
+  links.append(columnHead(doc, "Further reading", text ? copyAllButton(doc, "Copy all the links", text, "all the links", onCopy) : null));
   if (result.links.off) {
-    parts.push(el(doc, "p", "empty muted", "Web search is off. Turn it on in Settings to see reading links."));
+    links.append(el(doc, "p", "empty muted", "Web search is off. Turn it on in Settings to see reading links."));
   } else if (result.links.error) {
-    parts.push(el(doc, "p", "study-error", `Could not search: ${result.links.error}`));
+    links.append(el(doc, "p", "study-error", `Could not search: ${result.links.error}`));
   } else {
     for (const group of result.links.groups) {
-      parts.push(el(doc, "h4", "study-query", `About ${group.query}`));
-      if (group.error) parts.push(el(doc, "p", "study-error", `The search failed: ${group.error}`));
-      else if (!group.links.length) parts.push(el(doc, "p", "empty muted", "No links were found."));
+      links.append(el(doc, "h4", "study-query", `About ${group.query}`));
+      if (group.error) links.append(el(doc, "p", "study-error", `The search failed: ${group.error}`));
+      else if (!group.links.length) links.append(el(doc, "p", "empty muted", "No links were found."));
       else {
         const list = el(doc, "ul", "study-links");
         for (const link of group.links) {
@@ -200,9 +241,12 @@ export function renderStudy(doc, container, result, labels, { onSelect = () => {
           if (link.snippet) item.append(el(doc, "p", "study-link-snippet muted", link.snippet));
           list.append(item);
         }
-        parts.push(list);
+        links.append(list);
       }
     }
   }
-  container.replaceChildren(...parts);
+
+  const columns = el(doc, "div", "study-columns");
+  columns.append(questions, links);
+  container.replaceChildren(...(note ? [note] : []), columns);
 }

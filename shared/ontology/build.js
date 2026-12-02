@@ -6,30 +6,33 @@ import { ONTOLOGY_LIMITS, KEEP_RULE, RELATION_TYPES, OntologyError } from "./com
 import {
   normalizeForMatch, splitSentences, clipText, countOccurrences, countVariants, firstOccurrence, occurrenceSpans, variantsOf, slugKey, wordCount,
 } from "./text.js";
-import { urlKey } from "./model.js";
+import { urlKey, RECORD_VERSION } from "./model.js";
 
 /* ---------- the page, prepared once ---------- */
 
 const MAX_SENTENCES = 5000;
 
-/** The page as sentences. Each sentence knows its block: the line of the page text it came from (a paragraph, a list item, a heading). */
+/**
+ * The page as sentences. Each sentence knows its `block` (the line of the page text it came from: a paragraph, a list item, a
+ * heading) and its `section` (a number that goes up at each heading line, so everything under one heading shares it).
+ */
 function preparePage(snapshot) {
   const text = typeof snapshot?.text === "string" ? snapshot.text : "";
+  const headings = (Array.isArray(snapshot?.headings) ? snapshot.headings : []).map(normalizeForMatch).filter(Boolean);
+  const headingSet = new Set(headings);
   const sentences = [];
   let block = 0;
+  let section = 0;
   for (const line of text.split(/\r?\n/)) {
     const parts = splitSentences(line);
     if (!parts.length) continue;
+    if (headingSet.has(normalizeForMatch(line))) section += 1;
     for (const original of parts) {
-      if (sentences.length < MAX_SENTENCES) sentences.push({ original, folded: normalizeForMatch(original), block });
+      if (sentences.length < MAX_SENTENCES) sentences.push({ original, folded: normalizeForMatch(original), block, section });
     }
     block += 1;
   }
-  return {
-    sentences,
-    title: normalizeForMatch(snapshot?.title),
-    headings: (Array.isArray(snapshot?.headings) ? snapshot.headings : []).map(normalizeForMatch).filter(Boolean),
-  };
+  return { sentences, title: normalizeForMatch(snapshot?.title), headings };
 }
 
 const countInPage = (page, variants) => page.sentences.reduce((n, s) => n + countVariants(s.folded, variants), 0);
@@ -257,19 +260,22 @@ function mentionsIn(folded, terms) {
 }
 
 /**
- * Relations between the kept topics, by how close together they appear. The closest is the strongest:
+ * Relations between the kept topics, by how close together they appear. Every nearby pair gets one relation, at the strongest
+ * level it has (`level` in the result):
  *   1. in one sentence: typed by the cue words between them, and `weight` is the number of such sentences;
  *   2. in one paragraph, but in different sentences: `related-to`, and `weight` is the number of such paragraphs;
- *   3. in neighbouring paragraphs: `related-to`, and `weight` is the number of such neighbours.
- * A pair gets one relation, at the strongest level it has. The evidence is the sentence (level 1), or the two sentences that
- * mention them with "…" between (levels 2 and 3). Titles and headings never relate anything.
+ *   3. in neighbouring paragraphs (a heading line between them breaks it): `related-to`, `weight` the number of such neighbours;
+ *   4. under the same heading, but not nearer: `related-to`, and `weight` is the number of such sections.
+ * The evidence is the sentence (level 1), or the two sentences that mention the topics with "…" between (levels 2 to 4). Titles and
+ * headings never relate anything. The reader decides how many levels to draw; this function keeps them all.
  */
 function buildRelations(terms, page) {
   const titles = new Set([page.title, ...page.headings].filter(Boolean));
   const related = (i, j) => contains(terms[i], terms[j]) || contains(terms[j], terms[i]);
   const keyOf = (i, j) => (i < j ? `${i}|${j}` : `${j}|${i}`);
-  const level1 = new Map(); // pair -> { a, b, weight, kinds: Map, blocks: Set }
+  const level1 = new Map(); // pair -> { weight, kinds: Map, blocks: Set }
   const blocks = new Map(); // block -> Map(term index -> { sentenceIndex, sentence }) the first sentence of the block that mentions it
+  const sections = new Map(); // section -> the same
 
   page.sentences.forEach((s, sentenceIndex) => {
     if (titles.has(s.folded)) return; // a title or a heading names things, it does not relate them
@@ -278,8 +284,16 @@ function buildRelations(terms, page) {
     for (const m of mentions) if (!first.has(m.index)) first.set(m.index, m);
     const present = [...first.values()].sort((x, y) => x.start - y.start);
     const inBlock = blocks.get(s.block) ?? new Map();
-    for (const m of present) if (!inBlock.has(m.index)) inBlock.set(m.index, { sentenceIndex, sentence: s });
-    if (present.length) blocks.set(s.block, inBlock);
+    const inSection = sections.get(s.section) ?? new Map();
+    for (const m of present) {
+      const where = { sentenceIndex, sentence: s };
+      if (!inBlock.has(m.index)) inBlock.set(m.index, where);
+      if (!inSection.has(m.index)) inSection.set(m.index, where);
+    }
+    if (present.length) {
+      blocks.set(s.block, inBlock);
+      sections.set(s.section, inSection);
+    }
 
     for (let i = 0; i < present.length; i++) {
       for (let j = i + 1; j < present.length; j++) {
@@ -303,13 +317,10 @@ function buildRelations(terms, page) {
     }
   });
 
-  // levels 2 and 3
-  const level2 = new Map(); // pair -> { weight, from, to, evidence }
+  // levels 2, 3 and 4: the two sentences that mention the topics, the earlier one first
+  const level2 = new Map();
   const level3 = new Map();
-  const passage = (x, y) => {
-    const [a, b] = x.sentenceIndex <= y.sentenceIndex ? [x, y] : [y, x];
-    return { a, b, text: `${a.sentence.original} … ${b.sentence.original}` };
-  };
+  const level4 = new Map();
   const note = (map, i, j, x, y) => {
     const key = keyOf(i, j);
     const known = map.get(key);
@@ -317,9 +328,9 @@ function buildRelations(terms, page) {
       known.weight += 1;
       return;
     }
-    const p = passage(x, y);
-    const aIsI = p.a === x ? i : j;
-    map.set(key, { weight: 1, from: aIsI, to: aIsI === i ? j : i, evidence: p.text });
+    const [a, b] = x.sentenceIndex <= y.sentenceIndex ? [x, y] : [y, x];
+    const aIsI = a === x ? i : j;
+    map.set(key, { weight: 1, from: aIsI, to: aIsI === i ? j : i, evidence: `${a.sentence.original} … ${b.sentence.original}` });
   };
   const order = [...blocks.keys()].sort((x, y) => x - y);
   for (const b of order) {
@@ -341,44 +352,38 @@ function buildRelations(terms, page) {
       }
     }
   }
-
-  const strong = [];
-  for (const one of level1.values()) {
-    const kinds = [...one.kinds.values()];
-    const typed = kinds.filter((k) => k.type !== "related-to");
-    const pool = typed.length ? typed : kinds;
-    pool.sort((x, y) => y.count - x.count || x.order - y.order || x.from - y.from || x.to - y.to);
-    const c = pool[0];
-    strong.push({ level: 1, from: c.from, to: c.to, type: c.type, evidence: clipText(c.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: one.weight });
+  for (const here of sections.values()) {
+    const list = [...here.entries()];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const [ti, xi] = list[i];
+        const [tj, xj] = list[j];
+        if (related(ti, tj)) continue;
+        note(level4, ti, tj, xi, xj);
+      }
+    }
   }
 
-  // Passages that only sit close together are weaker evidence, so they add a relation only to connect a topic that no
-  // sentence links, and then just its strongest one. Otherwise a page full of nearby topics would be a tangle of weak lines.
-  const weakFor = new Map(); // topic index -> candidate relations, strongest first
-  for (const [key, e] of [...level2.entries(), ...level3.entries()]) {
-    if (level1.has(key)) continue;
-    const level = level2.has(key) ? 2 : 3;
-    const chosen = level === 2 ? level2.get(key) : level3.get(key);
-    const edge = { level, from: chosen.from, to: chosen.to, type: "related-to", evidence: clipText(chosen.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: chosen.weight };
-    for (const end of [edge.from, edge.to]) weakFor.set(end, [...(weakFor.get(end) ?? []), edge]);
+  const edges = [];
+  const keys = new Set([...level1.keys(), ...level2.keys(), ...level3.keys(), ...level4.keys()]);
+  for (const key of keys) {
+    const one = level1.get(key);
+    if (one) {
+      const kinds = [...one.kinds.values()];
+      const typed = kinds.filter((k) => k.type !== "related-to");
+      const pool = typed.length ? typed : kinds;
+      pool.sort((x, y) => y.count - x.count || x.order - y.order || x.from - y.from || x.to - y.to);
+      const c = pool[0];
+      edges.push({ level: 1, from: c.from, to: c.to, type: c.type, evidence: clipText(c.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: one.weight });
+      continue;
+    }
+    const level = level2.has(key) ? 2 : level3.has(key) ? 3 : 4;
+    const e = (level === 2 ? level2 : level === 3 ? level3 : level4).get(key);
+    edges.push({ level, from: e.from, to: e.to, type: "related-to", evidence: clipText(e.evidence, ONTOLOGY_LIMITS.maxEvidenceChars), weight: e.weight });
   }
   const name = (e) => terms[e.from].label + terms[e.to].label;
-  const byStrength = (x, y) => x.level - y.level || y.weight - x.weight || (name(x) < name(y) ? -1 : name(x) > name(y) ? 1 : 0);
-  const connected = new Set(strong.flatMap((e) => [e.from, e.to]));
-  const weak = [];
-  const alphabetical = terms.map((t, index) => index).sort((x, y) => (terms[x].label < terms[y].label ? -1 : terms[x].label > terms[y].label ? 1 : 0));
-  for (const index of alphabetical) {
-    if (connected.has(index)) continue;
-    const best = (weakFor.get(index) ?? []).sort(byStrength)[0];
-    if (!best) continue;
-    weak.push(best);
-    connected.add(best.from);
-    connected.add(best.to);
-  }
-
-  strong.sort((x, y) => y.weight - x.weight || (name(x) < name(y) ? -1 : name(x) > name(y) ? 1 : 0));
-  weak.sort(byStrength);
-  return [...strong, ...weak].slice(0, ONTOLOGY_LIMITS.maxRelations).map(({ level, ...edge }) => edge);
+  edges.sort((x, y) => x.level - y.level || y.weight - x.weight || (name(x) < name(y) ? -1 : name(x) > name(y) ? 1 : 0));
+  return edges.slice(0, ONTOLOGY_LIMITS.maxRelations);
 }
 
 /* ---------- the record ---------- */
@@ -426,7 +431,7 @@ export function buildRecord({ candidates, snapshot, mode = "model", meta = {} })
   if (!kept.length) throw new OntologyError("No topics could be found on this page.");
 
   const keys = uniqueKeys(kept.map((e) => e.label));
-  const relations = buildRelations(kept, page).map((r) => ({ from: keys[r.from], to: keys[r.to], type: RELATION_TYPES.includes(r.type) ? r.type : "related-to", evidence: r.evidence, weight: r.weight }));
+  const relations = buildRelations(kept, page).map((r) => ({ from: keys[r.from], to: keys[r.to], type: RELATION_TYPES.includes(r.type) ? r.type : "related-to", evidence: r.evidence, weight: r.weight, level: r.level }));
   const terms = kept.map((e, i) => {
     const sentence = glossarySentence(e, page);
     return {
@@ -441,7 +446,7 @@ export function buildRecord({ candidates, snapshot, mode = "model", meta = {} })
   });
 
   return {
-    version: 1,
+    version: RECORD_VERSION,
     id: String(meta.id ?? ""),
     source: {
       url: urlKey(snapshot?.url),

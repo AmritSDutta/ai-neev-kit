@@ -74,13 +74,25 @@ test("a record that is not valid is refused on save", async () => {
   assert.equal(await store.count(), 0);
 });
 
+test("a graph saved before relations had a level (version 1) still opens", async () => {
+  const store = createGraphStore({ backend: createMemoryBackend() });
+  const old = recordFor("https://a.example/old", "id-old");
+  old.version = 1;
+  for (const rel of old.relations) delete rel.level;
+  await store.put(old);
+  const opened = await store.get("id-old");
+  assert.equal(opened.version, 1);
+  assert.deepEqual(opened, old);
+  assert.equal((await store.list()).length, 1);
+});
+
 test("a stored record that no longer validates is ignored with a warning, and the others still load", async () => {
   const backend = createMemoryBackend();
   const warnings = [];
   const store = createGraphStore({ backend, warn: (m) => warnings.push(m) });
   await store.put(recordFor("https://a.example/good", "id-good"));
   const broken = recordFor("https://a.example/broken", "id-broken");
-  broken.version = 2;
+  broken.version = 3;
   await backend.put({ urlKey: "https://a.example/broken", savedAt: "2026-12-02T00:00:00.000Z", record: broken });
   await backend.put({ urlKey: "https://a.example/junk", savedAt: "2026-12-02T00:00:00.000Z", record: { hello: "world" } });
   await backend.put({ urlKey: "https://a.example/nodate", record: recordFor("https://a.example/nodate") });

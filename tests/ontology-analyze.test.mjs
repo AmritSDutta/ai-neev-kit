@@ -164,7 +164,7 @@ test("a record never holds the page text, the reply, or a key", async () => {
   const json = JSON.stringify(record);
   assert.ok(!json.includes("SECRET-KEY"));
   assert.ok(!json.includes(sessionPage().text));
-  assert.ok(json.length < 5000, `record is ${json.length} characters`);
+  assert.ok(json.length < 20000, `record is ${json.length} characters`);
 });
 
 /* ---------- the engine stays pure ---------- */

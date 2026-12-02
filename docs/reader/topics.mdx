@@ -53,6 +53,8 @@ The colors come from the theme you chose in the side panel, and a change follows
 
 ## Study: more questions and reading
 
+The **Study** section is full width, between the graph and **Saved graphs**. Questions and links sit in two columns (one column in a narrow window). Each column has **Copy all**: the questions as a numbered list, the links as each topic's name followed by `- Title: url` lines. Each question also keeps its own **Copy**.
+
 Select the topics you want to dig into (a circle, a top term, a glossary entry, or **Select all**) and click **Suggest questions and reading** in the **Study** box.
 
 - **Questions.** The model suggests up to 8 questions about the selected topics. Each shows the selected topics it mentions as small buttons (a click selects that topic) and a **Copy** button. Clicking a question does nothing else: it is not sent to the chat.
@@ -81,7 +83,7 @@ The model has one job: to name the page's main topics. Everything else is worked
 
 - The glossary and the relations are rule-based and coarse. They never invent anything, but they can miss a relation that spans several sentences, and they can mistake an adjective for a noun.
 - The cue words that give a relation its type are English. On a page in another language every relation is `related`.
-- Plain prose rarely has cue words, so most relations are `related`. A topic that no sentence links is joined to a topic that appears in the same paragraph, or in the next or previous one, so a page whose topics never share a sentence still has a graph. A topic with nothing near it stays alone, and when no relation is found at all the header says so.
+- Plain prose rarely has cue words, so most relations are `related`. The engine records every pair of topics that are near each other, at four levels (same sentence, same paragraph, neighbouring paragraphs, same section). The **Links** control above the graph chooses how many levels to draw. The default is **Plus neighbouring paragraphs**, and your choice is remembered on this device. Weaker levels are drawn lighter, and the graph does not move when you change the level. A topic with nothing near it stays alone, and when no relation is found at all the header says so.
 - Straight edges can pass behind other circles. Dragging a circle clears it.
 - The graph is drawn at a fixed size and scaled to the window, so on a narrow window the labels get small. Zoom in with **+**.
 - Only the top frame of a page is read, and only the first 40,000 characters. The model is sent at most 12,000.

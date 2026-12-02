@@ -261,7 +261,7 @@ const script = read("reader/ontology.js");
 const css = read("reader/ontology.css");
 
 test("the page has the Study section, its button, its hint, a notice about what is sent, and a results area", () => {
-  assert.match(page, /<section aria-label="Study" class="study">/);
+  assert.match(page, /<section id="study-section" class="topics-study study" aria-label="Study" hidden>/);
   assert.match(page, /<button id="study" type="button" class="primary">Suggest questions and reading<\/button>/);
   assert.match(page, /id="study-hint"/);
   assert.match(page, /id="study-results" class="study-results" aria-live="polite"/);
@@ -288,14 +288,145 @@ test("Study keeps nothing: it writes to no storage, and nothing in it fetches, o
 });
 
 test("the stylesheet styles every class Study creates, with theme variables only", () => {
-  for (const c of ["study-question", "study-question-text", "study-question-meta", "study-copy", "study-link-title", "study-link-host", "study-link-snippet", "study-error", "study-notice", "study-heading", "chip-small"]) {
+  for (const c of ["study-question", "study-question-text", "study-question-meta", "study-copy", "study-link-title", "study-link-host", "study-link-snippet", "study-error", "study-notice", "study-heading", "chip-small", "study-copy-all", "study-columns", "study-column-head", "topics-study"]) {
     assert.match(css, new RegExp(`\\.${c}\\b`), `.${c} has no rule`);
   }
-  const study = css.slice(css.indexOf("/* ---- study ---- */"), css.indexOf("/* ---- saved graphs ---- */"));
+  const study = css.slice(css.indexOf("/* ---- study"), css.indexOf("/* ---- saved graphs ---- */"));
   assert.doesNotMatch(study, /#[0-9a-fA-F]{3,8}\b|\brgb|\bhsl/);
   assert.match(study, /var\(--danger\)/);
 });
 
 test("Study is part of the reader only, and the agent is untouched", () => {
   for (const f of ["agent/sidebar.js", "agent/options.js", "agent/tools.js"]) assert.doesNotMatch(read(f), /runStudy|ontology/i, f);
+});
+
+/* ---------- the layout: a full-width section, two columns, and Copy all ---------- */
+
+import { questionsText, linksText, renderDetails, notesFor, renderHeader } from "../reader/ontology/view.js";
+
+test("the Study section is a direct child of the page, after the graph and its side column and before the saved graphs, and not in the side column", () => {
+  const study = page.indexOf('id="study-section"');
+  const workspaceEnd = page.indexOf('<section class="topics-saved"');
+  const side = page.indexOf('<aside class="topics-side">');
+  const sideEnd = page.indexOf("</aside>");
+  assert.ok(study > sideEnd && study < workspaceEnd, "after the aside, before the saved graphs");
+  assert.ok(!page.slice(side, sideEnd).includes("study"), "nothing of Study is left in the side column");
+  assert.ok(page.indexOf('id="workspace"') < study, "after the workspace");
+  assert.match(page.slice(sideEnd, study), /<\/div>/, "the workspace closes before the Study section");
+});
+
+test("the Study section is hidden and shown together with the graph", () => {
+  assert.match(script, /\$\("workspace"\)\.hidden = false;\s*\$\("study-section"\)\.hidden = false;/);
+  assert.match(script, /\$\("workspace"\)\.hidden = true;\s*\$\("study-section"\)\.hidden = true;/);
+});
+
+test("on a wide window the results are two columns, and on a narrow one they are one", () => {
+  assert.match(css, /\.study-columns \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/);
+  assert.match(css, /@media \(max-width: 900px\) \{\s*\.study-columns \{\s*grid-template-columns: 1fr;/);
+  assert.match(css, /\.topics-study \{[^}]*border: 1px solid var\(--border\)/);
+});
+
+test("renderStudy puts the questions and the links in two columns, each with its own Copy all", async () => {
+  const rec = record();
+  const result = await run({ record: rec });
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  const copied = [];
+  renderStudy(doc, c, result, labelsOf(rec), { onCopy: (text, what) => copied.push([text, what]) });
+  const columns = byClass(c, "study-columns");
+  assert.equal(columns.length, 1);
+  assert.equal(columns[0].children.length, 2);
+  assert.ok(columns[0].children[0].className.includes("study-column-questions") && columns[0].children[1].className.includes("study-column-links"));
+  const buttons = byClass(c, "study-copy-all");
+  assert.equal(buttons.length, 2);
+  assert.deepEqual(buttons.map((b) => b.getAttribute("aria-label")), ["Copy all the questions", "Copy all the links"]);
+  assert.ok(buttons[0].parentNode.parentNode.className.includes("study-column-questions"));
+  assert.ok(buttons[1].parentNode.parentNode.className.includes("study-column-links"));
+  buttons[0].click();
+  buttons[1].click();
+  assert.equal(copied[0][1], "all the questions");
+  assert.equal(copied[1][1], "all the links");
+  assert.equal(copied[0][0], questionsText(result.questions.items));
+  assert.equal(copied[1][0], linksText(result.links.groups));
+  byClass(c, "study-copy")[0].click();
+  assert.deepEqual(copied[2], ["How does a session timeout work?", "the question"], "a single question still has its own Copy");
+});
+
+test("Copy all questions is a numbered list, one question per line", () => {
+  assert.equal(questionsText([{ question: "First one?", keys: [] }, { question: "Second one?", keys: ["a"] }]), "1. First one?\n2. Second one?");
+  assert.equal(questionsText([]), "");
+});
+
+test("Copy all links is, for each topic with links, its name and one line per link, with a blank line between topics", () => {
+  const groups = [
+    { query: "proxy", links: [{ title: "Guide", url: "https://a.example/p", host: "a.example", snippet: "s" }, { title: "More", url: "https://b.example/", host: "b.example", snippet: "" }] },
+    { query: "cookie", links: [], error: "boom" },
+    { query: "keepalive", links: [{ title: "Keepalive", url: "https://c.example/k", host: "c.example", snippet: "" }] },
+  ];
+  assert.equal(linksText(groups), "proxy\n- Guide: https://a.example/p\n- More: https://b.example/\n\nkeepalive\n- Keepalive: https://c.example/k");
+  assert.equal(linksText([{ query: "x", links: [] }]), "");
+  assert.equal(linksText([]), "");
+});
+
+test("a Copy all button only appears when there is something to copy", () => {
+  const rec = record();
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderStudy(doc, c, { keys: [], capped: false, questions: { error: "x" }, links: { off: true } }, labelsOf(rec));
+  assert.equal(byClass(c, "study-copy-all").length, 0);
+  renderStudy(doc, c, { keys: [], capped: false, questions: { items: [] }, links: { groups: [{ query: "a", links: [] }] } }, labelsOf(rec));
+  assert.equal(byClass(c, "study-copy-all").length, 0);
+  renderStudy(doc, c, { keys: [], capped: false, questions: { items: [{ question: "Why is it so?", keys: [] }] }, links: { off: true } }, labelsOf(rec));
+  assert.equal(byClass(c, "study-copy-all").length, 1, "the questions have one, the links (off) do not");
+});
+
+test("Copy all says Copied. on success and the plain refusal message otherwise, and copies exactly the list", () => {
+  const copy = script.slice(script.indexOf("async function copy("), script.indexOf("function drawSide()"));
+  assert.match(copy, /await navigator\.clipboard\.writeText\(text\);\s*say\("Copied\.", "ok"\);/);
+  assert.match(copy, /say\("Could not copy\. Select the text and copy it by hand\.", "error"\)/);
+  assert.match(script, /onCopy: \(text\) => copy\(text\)/);
+});
+
+test("the details at a level show only the relations at that level, and say how many are hidden", () => {
+  const rec = record();
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  const key = rec.relations[0].from;
+  const mine = rec.relations.filter((r) => r.from === key || r.to === key);
+  renderDetails(doc, c, rec, key, { maxLevel: 4 });
+  assert.equal(byClass(c, "relation-item").length, mine.length);
+  assert.equal(byClass(c, "details-hidden").length, 0);
+  const weak = { ...rec, relations: [...rec.relations, { from: key, to: rec.terms.find((t) => t.key !== key && !mine.some((m) => m.from === t.key || m.to === t.key))?.key ?? rec.terms[1].key, type: "related-to", evidence: "A … B.", weight: 1, level: 4 }] };
+  const total = weak.relations.filter((r) => r.from === key || r.to === key).length;
+  renderDetails(doc, c, weak, key, { maxLevel: 3 });
+  assert.equal(byClass(c, "relation-item").length, total - 1);
+  assert.match(c.textContent, /1 more relation is hidden at this level\. Choose a wider level in the Links control above the graph\./);
+  renderDetails(doc, c, weak, key, { maxLevel: 4 });
+  assert.equal(byClass(c, "relation-item").length, total);
+});
+
+test("a topic whose relations are all hidden at the chosen level says so", () => {
+  const rec = record();
+  const key = rec.terms[0].key;
+  const other = rec.terms[1].key;
+  const only = { ...rec, relations: [{ from: key, to: other, type: "related-to", evidence: "A … B.", weight: 1, level: 4 }] };
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderDetails(doc, c, only, key, { maxLevel: 2 });
+  assert.match(c.textContent, /No relations at this level\./);
+  assert.match(c.textContent, /1 more relation is hidden/);
+});
+
+test("the header says so when the chosen level hides every relation, and not otherwise", () => {
+  const rec = record();
+  const weak = { ...rec, relations: rec.relations.map((r) => ({ ...r, level: 4 })) };
+  assert.match(notesFor(weak, { maxLevel: 3 }).join(" "), /Every relation of this graph is hidden by the Links control/);
+  assert.ok(!notesFor(weak, { maxLevel: 4 }).join(" ").includes("hidden by the Links control"));
+  assert.ok(!notesFor(rec, { maxLevel: 4 }).join(" ").includes("hidden by the Links control"));
+  const none = { ...rec, relations: [] };
+  assert.ok(!notesFor(none, { maxLevel: 1 }).join(" ").includes("hidden by the Links control"), "no relations at all is a different note");
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderHeader(doc, c, weak, { saved: false, maxLevel: 2 });
+  assert.match(c.textContent, /hidden by the Links control/);
 });
