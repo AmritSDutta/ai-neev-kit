@@ -23,6 +23,11 @@ class SvgDocument extends FakeDocument {
 
 const record = () => buildRecord({
   candidates: ["session", "session timeout", "idle connection", "load balancer", "cookie", "token refresh", "proxy"],
+  relations: [
+    { from: "session", to: "cookie", type: "uses" },
+    { from: "session timeout", to: "session", type: "part-of" },
+    { from: "load balancer", to: "proxy", type: "related-to" },
+  ],
   snapshot: sessionPage(),
   meta: { id: "id-1", analyzedAt: "2026-12-02T00:00:00.000Z", provider: "p", model: "m" },
 });
@@ -225,22 +230,21 @@ test("the header shows the title, the address, and whether the graph is saved", 
   assert.match(c.textContent, /Saved on this device\./);
 });
 
-test("notes say how the graph was built: without the model, short, cut, and with topics left out", () => {
+test("notes say how the graph was built: short, cut, and with topics left out", () => {
   const base = record();
-  assert.deepEqual(notesFor({ ...base, source: { ...base.source, mode: "model", short: false, truncated: false }, dropped: 0 }), []);
-  const notes = notesFor({ ...base, source: { ...base.source, mode: "code", short: true, truncated: true, analyzedChars: 12000 }, dropped: 2 });
-  assert.equal(notes.length, 4);
-  assert.match(notes[0], /^Built without the model/);
-  assert.match(notes[1], /fewer than 5 topics/);
-  assert.match(notes[2], /12,000 characters/);
-  assert.match(notes[3], /2 suggested topics were left out/);
+  assert.deepEqual(notesFor({ ...base, source: { ...base.source, short: false, truncated: false }, dropped: 0 }), []);
+  const notes = notesFor({ ...base, source: { ...base.source, short: true, truncated: true, analyzedChars: 12000 }, dropped: 2 });
+  assert.equal(notes.length, 3);
+  assert.match(notes[0], /fewer than 5 topics/);
+  assert.match(notes[1], /12,000 characters/);
+  assert.match(notes[2], /2 suggested topics were left out/);
   assert.match(notesFor({ ...base, dropped: 1 })[0], /1 suggested topic was left out because it is not on the page/);
 });
 
 test("a graph with no relations says so, so a page of bare circles is explained", () => {
   const rec = record();
   rec.relations = [];
-  assert.match(notesFor(rec).join(" "), /No relations were found between these topics on this page/);
+  assert.match(notesFor(rec).join(" "), /No relations were found between these topics/);
   assert.ok(!notesFor(record()).join(" ").includes("No relations were found"));
   const doc = new SvgDocument();
   const c = doc.createElement("div");
@@ -291,7 +295,9 @@ test("the details show the definition and each relation with its evidence senten
   const term = rec.terms.find((t) => t.key === relation.from);
   assert.match(c.textContent, new RegExp(term.label));
   assert.ok(c.textContent.includes(term.definition));
-  assert.ok(byTag(c, "blockquote").some((b) => b.textContent === relation.evidence));
+  const page = rec.relations.find((r) => r.origin === "page");
+  renderDetails(doc, c, rec, page.from);
+  assert.ok(byTag(c, "blockquote").some((b) => b.textContent === page.evidence), "a page relation shows its sentence");
   const lonely = { ...rec, relations: [] };
   renderDetails(doc, c, lonely, rec.terms[0].key);
   assert.match(c.textContent, /No relations found for this topic\./);
@@ -323,4 +329,20 @@ test("formatDate gives text for a date and nothing for a bad one", () => {
   assert.match(formatDate("2026-12-02T10:00:00.000Z"), /2026/);
   assert.equal(formatDate("not a date"), "");
   assert.equal(formatDate(undefined), "");
+});
+
+/* ---------- the origin of a relation ---------- */
+
+test("an edge carries its origin as a class, and the tooltip of a general one says no sentence states it", () => {
+  const rec = record();
+  const { view, graph } = draw(rec);
+  const groups = byClass(view.element, "edge");
+  assert.equal(groups.length, graph.edges.length);
+  for (const g of groups) assert.match(g.className, /\bedge-origin-(page|general)\b/);
+  const general = groups.filter((g) => /edge-origin-general/.test(g.className));
+  const page = groups.filter((g) => /edge-origin-page/.test(g.className));
+  assert.ok(general.length > 0 && page.length > 0);
+  assert.match(byTag(general[0], "title")[0].textContent, /general knowledge, not stated on this page/);
+  assert.ok(!/general knowledge/.test(byTag(page[0], "title")[0].textContent));
+  assert.equal(typeof view.setMaxLevel, "undefined", "there is no level control any more");
 });

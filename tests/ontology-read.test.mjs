@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readTopics, readQuestions, readStrings } from "../shared/ontology/read.js";
+import { readTopics, readQuestions, readStrings, readRelations } from "../shared/ontology/read.js";
 import { ONTOLOGY_LIMITS } from "../shared/ontology/common.js";
 
 /* Replies that stand for models of different strength. Each row has one defined result. */
@@ -65,4 +65,37 @@ test("readQuestions reads lists and objects the same way, and keeps question mar
 
 test("readStrings keeps the order of the reply", () => {
   assert.deepEqual(readStrings('["c", "a", "b"]'), ["c", "a", "b"]);
+});
+
+/* ---------- relations ---------- */
+
+test("readRelations reads the list under relations, with common names for the ends and the type", () => {
+  const reply = JSON.stringify({ topics: ["a", "b"], relations: [{ from: "a", to: "b", type: "uses" }, { source: "b", target: "a", relation: "Part Of" }, { subject: "a", object: "c", kind: "is_a" }] });
+  assert.deepEqual(readRelations(reply), [
+    { from: "a", to: "b", type: "uses" },
+    { from: "b", to: "a", type: "part-of" },
+    { from: "a", to: "c", type: "is-a" },
+  ]);
+});
+
+test("readRelations copes with fences, prose, other key names, and returns nothing for anything else", () => {
+  const list = '[{"from": "x", "to": "y", "type": "causes"}]';
+  assert.equal(readRelations('```json\n{"topics": ["x"], "relations": ' + list + "}\n```").length, 1);
+  assert.equal(readRelations('Sure! {"links": ' + list + "} Done.").length, 1);
+  assert.equal(readRelations('{"edges": ' + list + "}").length, 1);
+  for (const bad of [undefined, null, "", "no json here", "[]", '{"topics": ["a"]}', '{"relations": "none"}', '{"relations": [1, "x", null, [], {}]}', '{"relations": [{"from": "a"}]}', "{broken"]) {
+    assert.deepEqual(readRelations(bad), [], String(bad));
+  }
+});
+
+test("readRelations drops items whose names are too long, and returns at most maxRelations", () => {
+  const long = "x".repeat(ONTOLOGY_LIMITS.maxLabelChars + 1);
+  assert.deepEqual(readRelations(JSON.stringify({ relations: [{ from: long, to: "b", type: "uses" }] })), []);
+  const many = Array.from({ length: 100 }, (_, i) => ({ from: `a${i}`, to: `b${i}`, type: "uses" }));
+  assert.equal(readRelations(JSON.stringify({ relations: many })).length, ONTOLOGY_LIMITS.maxRelations);
+});
+
+test("readTopics still reads the topics when the reply also has relations", () => {
+  const reply = JSON.stringify({ topics: ["alpha one", "beta"], relations: [{ from: "alpha one", to: "beta", type: "uses" }] });
+  assert.deepEqual(readTopics(reply), ["alpha one", "beta"]);
 });
