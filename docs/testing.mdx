@@ -7,7 +7,7 @@ description: The node --test suites and the hermetic end-to-end test that runs w
 
 Source: `docs/PLAN.md` section 9 and checks H1 to H4 in section 11. The code is in `tests/`.
 
-Run the suites with `npm test`. A healthy run on the last full pass reported 351 tests: 350 passing, 1 skipped (the Windows symlink test), 0 failing.
+Run the suites with `npm test`. The suite has about 1,000 tests. A healthy run reports `# fail 0`. On Windows without Developer Mode, the symlink test reports as skipped.
 
 ## Rules
 
@@ -32,7 +32,7 @@ Run the suites with `npm test`. A healthy run on the last full pass reported 351
 | `egress-guard.test.mjs` | The fetch and scrape approval rule: allowed hosts, asking, denial, timeout, budget, and the real web tools |
 | `turn.test.mjs` | The turn gate, and a whole turn cancelled by a tab switch: no second model call, and no change to the new turn's screen |
 | `agent.test.mjs` | Agent manifest and pages, the bridge, frame messaging, tab state, tool list and routing, `guardedExecute` (approval, timeout, origin drift, cross-origin, tab switch), the approval bar, the tools accordion |
-| `playground.test.mjs` | The static server (config, traversal and dotfile refusal, methods, symlinks), the pages, the polyfill and six sample tools, the demo page script on a fake page, and the shared runtime working against the polyfill. This test opens a socket on `127.0.0.1` only |
+| `playground.test.mjs` | The static server (config, traversal and dotfile refusal, methods, symlinks), the pages, the polyfill and its sample tools, the demo page script on a fake page, and the shared runtime working against the polyfill. This test opens a socket on `127.0.0.1` only |
 | `reader-extract.test.mjs` | Page extraction over a fake DOM: removed elements, container preference, whitespace, headings, the 40,000 cap, selection, no page changes, a self-contained function |
 | `reader.test.mjs` | Reader manifest and pages, prompt and `[p1]` sections, tools (never page tools), decision routing, source chips, notes, store, host permissions, the context panel and notes list |
 | `decision.test.mjs` | One active provider, normalization, readiness |

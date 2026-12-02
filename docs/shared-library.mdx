@@ -9,7 +9,7 @@ Source: `docs/PLAN.md` sections 5.1 to 5.10 and the files under `shared/`. This 
 
 ## How to read this page
 
-Start with the module table to find the folder you need. The key functions below it are the ones apps call. Everything else is an internal helper. `http.js` is the shared HTTP helper (timeout, one retry, key redaction) used by web research and by the decision adapters, and `common.js` holds the question validation the three decision adapters share.
+Start with the module table to find the folder you need. The key functions below it are the ones apps call. Everything else is an internal helper. `http.js` is the shared HTTP helper (timeout, one retry, key redaction) used by web research and by the decision adapters, and `common.js` holds the question validation the decision adapters share.
 
 ## Modules
 
@@ -61,7 +61,7 @@ Only one web provider's tools are declared at a time. Together the built-ins hav
 - `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })` returns `{ appendUser, appendAssistant, appendToolCall, appendToolResult, appendError, showThinking, hideThinking, clear, getInput, setInput, setSendEnabled }`. See [Chat window](#chat-window).
 - `mountSettings({ container, store, config })` renders the settings panel. See [Settings](/settings).
 - `applyTheme(document, id)` and `mountThemePicker(select, { value, onChange })` apply and pick a theme.
-- `mountThemeSelector({ select, document, value, save, onSaveError })` is the side panel's header selector. It shows the saved theme (`aurora` if the value is not one of the six), applies a choice at once, and calls `save(id)`. If `save` fails, it goes back to the last saved theme and calls `onSaveError`. `sync(id)` follows a change made elsewhere.
+- `mountThemeSelector({ select, document, value, save, onSaveError })` is the side panel's header selector. It shows the saved theme (`aurora` if the value is not one of the themes), applies a choice at once, and calls `save(id)`. If `save` fails, it goes back to the last saved theme and calls `onSaveError`. `sync(id)` follows a change made elsewhere.
 
 ## Ontology engine
 
@@ -100,7 +100,7 @@ Known limits. The glossary is coarse and can mistake an adjective for a noun ("t
 
 ## Styles
 
-`shared/ui/theme.css` (tokens and base), `chat.css`, `settings.css`, and `approval.css` are joined into one `dist/theme.css` by the build. They have no `@import`, no `url()`, and no remote reference. The six themes are selected by `data-theme` on `<html>`.
+`shared/ui/theme.css` (tokens and base), `chat.css`, `settings.css`, and `approval.css` are joined into one `dist/theme.css` by the build. They have no `@import`, no `url()`, and no remote reference. The themes are selected by `data-theme` on `<html>`.
 
 ## Rules every module follows
 

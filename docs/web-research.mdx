@@ -9,7 +9,7 @@ Source: `docs/PLAN.md` sections 5.5, 5.6, 5.7, and 2 (C8, C12). The registry is 
 
 ## One active provider
 
-Web search works like the LLM provider choice. You can store keys for all three providers. The `webSearchProvider` setting selects exactly one provider, or `none`.
+Web search works like the LLM provider choice. You can store a key for every provider. The `webSearchProvider` setting selects exactly one provider, or `none`.
 
 - `webSearchEnabled` is the master switch. When it is `false`, no web tools exist.
 - `activeWebIntegration(settings)` returns a provider only when `webSearchEnabled` is `true`, the provider is not `none`, and that provider's key is not empty. Tavily is the exception: its key is optional, and with an empty key it runs in keyless mode (free, rate-limited).
@@ -72,7 +72,7 @@ Keys go only in the header. A key never goes in the URL. If the live Firecrawl A
 
 ## HTTP behavior
 
-All three modules use `shared/web/http.js`.
+Every provider module uses `shared/web/http.js`.
 
 - Timeout: 30 seconds, and 60 seconds for Firecrawl scrape. The timer covers reading the response body, so a server that sends headers and then stalls still fails on time. This also applies to LLM and decision calls.
 - One retry after 1,000 ms on HTTP 429 or 503. No other status is retried.

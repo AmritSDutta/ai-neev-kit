@@ -23,7 +23,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | `manifest_version` | `3` |
 | `minimum_chrome_version` | `116` |
 | `permissions` | `sidePanel`, `scripting`, `storage` |
-| `host_permissions` | Nine API hosts, listed below |
+| `host_permissions` | The fixed API hosts, listed below |
 | `action` | `default_title` only. There is no popup. |
 | `background` | `dist/background.js`, a module service worker |
 | `side_panel` | `sidebar.html` |
@@ -38,7 +38,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | `activeTab` | Lets the agent scan the tab whose toolbar icon you clicked, and read it for `builtin_read_page`. The grant covers that tab only and ends when it navigates. It adds no install warning. |
 | `storage` | Saves settings and encrypted keys in `chrome.storage.local`. |
 
-The nine `host_permissions` entries below are for the agent's own API calls (LLM providers, decision models, built-in tools). They do not control which pages the content scripts can run on — that is a separate grant, `content_scripts.matches`, covered next.
+The `host_permissions` entries below are for the agent's own API calls (LLM providers, decision models, built-in tools). They do not control which pages the content scripts can run on — that is a separate grant, `content_scripts.matches`, covered next.
 
 ## API hosts in the manifest
 
@@ -89,9 +89,9 @@ Extension pages load only their own scripts and styles. They allow no inline scr
 
 ## What the agent does not request
 
-- No `tabs` permission. The agent can read tab URLs only because the content scripts match `https://*/*` and the three loopback hosts, and it uses them just to skip pages that refuse injection.
+- No `tabs` permission. The agent can read tab URLs only because the content scripts match `https://*/*` and the loopback hosts, and it uses them just to skip pages that refuse injection.
 - No `web_accessible_resources`. Pages cannot load the extension's files.
-- No broad network permission. `host_permissions` names the nine fixed API hosts above; API calls go only to the provider you select.
+- No broad network permission. `host_permissions` names only the fixed API hosts above; API calls go only to the provider you select.
 
 ## Next
 

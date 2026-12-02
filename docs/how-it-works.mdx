@@ -68,7 +68,7 @@ flowchart TD
 
 1. **Tool list.** The panel gathers page tools from every frame of the active tab, adds the active web provider's tools and `builtin_decide` when they are enabled, and applies the caps from [Limits and timeouts](/limits).
 2. **Routing.** A `builtin_` web tool goes to the web registry. `builtin_decide` goes to the decision module. Any other name goes to the page, through the bridge.
-3. **Guard.** Every model-requested page call goes through `guardedExecute`. A read-only tool runs only if the page's own runtime confirms the flag at execution time. Everything else needs your approval. See [Agent](/agent/overview) for the eight guard steps.
+3. **Guard.** Every model-requested page call goes through `guardedExecute`. A read-only tool runs only if the page's own runtime confirms the flag at execution time. Everything else needs your approval. See [Agent](/agent/overview) for the guard steps.
 4. **Result.** The page's answer returns through the bridge as plain JSON. The panel shows a tool card, and the model continues.
 
 A web search or a decision call in the same message follows the same loop but skips approval. Those tools are read-only and counted against a per-turn budget.

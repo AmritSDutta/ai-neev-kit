@@ -20,7 +20,7 @@ ai-neev-kit is a public, dependency-light Chrome MV3 repository with three top-l
 - C8: All external HTTP calls use `https`. `http` is allowed only for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) in custom LLM base URLs.
 - C9: The repository must be public with an MIT `LICENSE`, and `.kiro/` must be committed (never gitignored).
 - C10: No secrets, `.env` files, or personal data are committed.
-- C11: Total tool declarations sent to an LLM are capped at 20 tools and 40,000 characters.
+- C11: Total tool declarations sent to an LLM are capped at 23 tools and 44,000 characters (page tools 15 and 32,000; built-ins 8 and 12,000), see `TOOL_LIMITS` in `shared/llm/schema.js`.
 - C12: Every network request has a timeout and every tool result is size-capped.
 - C13: `shared/webmcp/` contains all WebMCP discovery/execution logic and never imports `chrome.*`; apps supply transport.
 
@@ -91,7 +91,7 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 - Keys travel only in the documented header. Never put a key in a URL, error, log, or committed file.
 
 ## Caps, timeouts, and errors
-- Tool declarations: 20 tools, 2,000 characters per description, 8,000 per schema, 40,000 total.
+- Tool declarations: 23 tools, 2,000 characters per description, 8,000 per schema, 44,000 total.
 - Tool result sent back to the LLM: 32,000 characters, marked `[truncated N chars]`.
 - Web results: default 5 (maximum 10), 2,000 characters per snippet or content, 12,000 per tool result, marked ` …[truncated]`.
 - HTTP timeout 30 s (Firecrawl scrape 60 s). One retry on 429 or 503 after 1,000 ms.

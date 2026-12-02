@@ -11,7 +11,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 
 ## Summary
 
-- **Verified in the build environment:** `npm run build`, `npm run check`, `npm run package`, and `npm test` all succeed. The last run reported 350 passing tests, 1 skipped, and 0 failing. Both zips unpack with `manifest.json` at the root.
+- **Verified in the build environment:** `npm run build`, `npm run check`, `npm run package`, and `npm test` all succeed. The suite has about 1,000 tests, and CI runs it on every pull request. Both zips unpack with `manifest.json` at the root.
 - **Automated:** the logic behind almost every other criterion, with mocked services and fake pages.
 - **Open, needs Chrome:** loading both extensions with no console errors (2), the side panel wiring, the approval flow in a real browser (24 to 31, 33), and CSP and hostile-metadata checks in a real browser (37, 38).
 - **Open, needs live keys:** whether the real Gemini, OpenAI, Tavily, Firecrawl, TinyFish, and Jev services accept the requests as written (5, 6, 14, 23, D3), and whether models follow the citation rules (32).
@@ -56,7 +56,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 | --- | --- | --- |
 | D1 | Off by default: no calls, no `builtin_decide` | Automated (`decision.test.mjs`, `decision-tool.test.mjs`) |
 | D2 | Stored keys with provider `none` give no decisions and no tool | Automated (`decision.test.mjs`, E2E-3) |
-| D3 | Documented requests for all three, and one normalized shape | Automated against mocks (`decision-adapters.test.mjs`, E2E-3). **Not checked against the live Jev, Gemini, or OpenAI APIs.** |
+| D3 | Documented requests for every decision provider, and one normalized shape | Automated against mocks (`decision-adapters.test.mjs`, E2E-3). **Not checked against the live Jev, Gemini, or OpenAI APIs.** |
 | D4 | Only the selected provider is called, and switching is atomic | Automated (`decision.test.mjs`, E2E-3, `ui.test.mjs`) |
 | D5 | `builtin_decide` declared only when ready and enabled, and the 20,000-character limit | Automated (`decision-tool.test.mjs`) |
 | D6 | No free text, prefixed and redacted errors, 30 s abort, one retry | Automated (`decision-adapters.test.mjs`) |
@@ -75,7 +75,7 @@ Source: the tests (`tests/hermetic-e2e.test.mjs` and the other files in `tests/`
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 24 | Six playground tools with origin and read-only badges | Automated for the tool list and the polyfill (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
+| 24 | The playground tools with origin and read-only badges | Automated for the tool list and the polyfill (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
 | 25 | A read-only tool runs without approval | Automated (`agent.test.mjs`) |
 | 26 | A mutating tool prompts, Deny changes nothing, Allow once runs | Automated for the guard, the approval bar, and the page round trip (`agent.test.mjs`, `playground.test.mjs`). **Open in Chrome.** |
 | 27 | Always allow lasts until a tab switch | Automated (`agent.test.mjs`) |
@@ -149,7 +149,7 @@ These come from the review recorded in `docs/DECISIONS.md` ("Review follow-ups")
 
 | Item | Status |
 | --- | --- |
-| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** All four pass. `npm test` reported 350 passing, 1 skipped (the symlink test, which Windows blocks without Developer Mode), 0 failing. That count is from before the review follow-ups, which add tests, so run it again. |
+| `npm run build`, `npm test`, `npm run check`, `npm run package` succeed | **Done.** They all pass, and CI runs them on every pull request. `npm test` runs about 1,000 tests; on Windows without Developer Mode the symlink test reports as skipped. |
 | Both packaged zips load unpacked | **Partly done.** Both zips unpack and have `manifest.json` at the root. Loading them in Chrome is **open.** |
 | `.kiro/` has steering, one spec, and two hooks, committed | **Done.** |
 | One web provider and one decision provider at a time | Done and tested. |

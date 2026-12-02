@@ -20,7 +20,7 @@ The shared library and the demo pages have no runtime dependencies. The extensio
 
 ## Third-party services and APIs
 
-The services in the first four rows are called only when you enter a key and select the service. The last two need no key and have no setting: the model can use them in both apps whenever you ask about a word or a calculation. The tests make no call to any of them.
+The language model, web, and decision services are called only when you enter a key and select the service. The dictionary and math services need no key and have no setting: the model can use them in both apps whenever you ask about a word or a calculation. The tests make no call to any of them.
 
 | Service | Used for |
 | --- | --- |
