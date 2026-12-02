@@ -110,10 +110,10 @@ test("loadSettingsWithStatus names the keys that could not be unlocked, and load
   const other = make();
   const mine = make();
   const storage = fakeStorage({
-    geminiApiKey: await other.encryptString("G-KEY"),
-    openaiApiKey: await mine.encryptString("O-KEY"),
+    reader_geminiApiKey: await other.encryptString("G-KEY"),
+    reader_openaiApiKey: await mine.encryptString("O-KEY"),
   });
-  const store = createSettingsStore({ encryption: mine, storage });
+  const store = createSettingsStore({ app: "reader", encryption: mine, storage });
   const status = await store.loadSettingsWithStatus();
   assert.deepEqual(status.unreadable, ["geminiApiKey"]);
   assert.equal(status.unavailable, false);
@@ -125,7 +125,7 @@ test("loadSettingsWithStatus names the keys that could not be unlocked, and load
 });
 
 test("a key that was never entered is not reported as unreadable", async () => {
-  const store = createSettingsStore({ encryption: make(), storage: fakeStorage() });
+  const store = createSettingsStore({ app: "reader", encryption: make(), storage: fakeStorage() });
   assert.deepEqual((await store.loadSettingsWithStatus()).unreadable, []);
 });
 
@@ -133,20 +133,20 @@ test("saving other settings does not overwrite a key that could not be unlocked"
   const other = make();
   const mine = make();
   const lost = await other.encryptString("G-KEY");
-  const storage = fakeStorage({ geminiApiKey: lost });
-  const store = createSettingsStore({ encryption: mine, storage });
+  const storage = fakeStorage({ reader_geminiApiKey: lost });
+  const store = createSettingsStore({ app: "reader", encryption: mine, storage });
   await store.saveSettings({ theme: "aurora", geminiApiKey: "" }); // the form sends the empty value it was shown
-  assert.equal(storage.data.geminiApiKey, lost, "the stored value is kept");
+  assert.equal(storage.data.reader_geminiApiKey, lost, "the stored value is kept");
   await store.saveSettings({ geminiApiKey: "NEW-KEY" });
   assert.equal((await store.loadSettings()).geminiApiKey, "NEW-KEY", "typing a new key replaces it");
 });
 
 test("clearing a key that can be unlocked still clears it", async () => {
   const mine = make();
-  const storage = fakeStorage({ geminiApiKey: await mine.encryptString("G-KEY") });
-  const store = createSettingsStore({ encryption: mine, storage });
+  const storage = fakeStorage({ reader_geminiApiKey: await mine.encryptString("G-KEY") });
+  const store = createSettingsStore({ app: "reader", encryption: mine, storage });
   await store.saveSettings({ geminiApiKey: "" });
-  assert.equal(storage.data.geminiApiKey, "");
+  assert.equal(storage.data.reader_geminiApiKey, "");
 });
 
 /* ---------- no saving on a volatile key ---------- */
@@ -162,13 +162,13 @@ test("requirePersistentKey: stored keys come back as unavailable, not as never e
   delete globalThis.indexedDB;
   const maker = make();
   const vault = make({ requirePersistentKey: true });
-  const storage = fakeStorage({ geminiApiKey: await maker.encryptString("G-KEY") });
-  const store = createSettingsStore({ encryption: vault, storage });
+  const storage = fakeStorage({ reader_geminiApiKey: await maker.encryptString("G-KEY") });
+  const store = createSettingsStore({ app: "reader", encryption: vault, storage });
   const status = await store.loadSettingsWithStatus();
   assert.equal(status.unavailable, true);
   assert.equal(status.settings.geminiApiKey, "");
   await assert.rejects(store.saveSettings({ openaiApiKey: "O-KEY" }), /Secure key storage is not available/);
-  assert.equal(storage.data.openaiApiKey, undefined, "nothing is written");
+  assert.equal(storage.data.reader_openaiApiKey, undefined, "nothing is written");
 });
 
 test("by default the vault still falls back to a key in memory", async () => {
@@ -218,7 +218,7 @@ async function mountWith(store) {
 test("the settings page says a saved key could not be unlocked, naming it", async () => {
   const other = make();
   const mine = make();
-  const store = createSettingsStore({ encryption: mine, storage: fakeStorage({ geminiApiKey: await other.encryptString("G-KEY") }) });
+  const store = createSettingsStore({ app: "reader", encryption: mine, storage: fakeStorage({ reader_geminiApiKey: await other.encryptString("G-KEY") }) });
   const { notice } = await mountWith(store);
   assert.equal(notice.hidden, false);
   assert.match(notice.textContent, /Your saved key could not be unlocked\. Please enter it again: Gemini\./);
@@ -226,7 +226,7 @@ test("the settings page says a saved key could not be unlocked, naming it", asyn
 
 test("the settings page shows no notice when every key can be read", async () => {
   const mine = make();
-  const store = createSettingsStore({ encryption: mine, storage: fakeStorage({ geminiApiKey: await mine.encryptString("G-KEY") }) });
+  const store = createSettingsStore({ app: "reader", encryption: mine, storage: fakeStorage({ reader_geminiApiKey: await mine.encryptString("G-KEY") }) });
   const { notice } = await mountWith(store);
   assert.equal(notice.hidden, true);
   assert.equal(notice.textContent, "");
@@ -236,8 +236,9 @@ test("the settings page says when secure key storage is not available", async ()
   delete globalThis.indexedDB;
   const maker = make();
   const store = createSettingsStore({
+    app: "reader",
     encryption: make({ requirePersistentKey: true }),
-    storage: fakeStorage({ geminiApiKey: await maker.encryptString("G-KEY") }),
+    storage: fakeStorage({ reader_geminiApiKey: await maker.encryptString("G-KEY") }),
   });
   const { notice } = await mountWith(store);
   assert.equal(notice.hidden, false);

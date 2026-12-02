@@ -11,7 +11,21 @@ Source: `docs/PLAN.md` sections 5.1, 5.2, and 5.8, and constraints C6 and C8. Th
 
 Settings live in `chrome.storage.local`. `saveSettings` encrypts every sensitive key before writing. `loadSettings` decrypts them. Missing keys get defaults. Unknown keys are ignored.
 
-`createSettingsStore({ encryption, defaults, storage, changeSource })` builds the store. `encryption` is a vault. `defaults` holds app-specific defaults merged over the shared ones. `storage` and `changeSource` default to the extension's `chrome.storage.local` and its change event, and tests pass fakes instead.
+### Stored names
+
+Every value an app stores starts with its storage name and an underscore. Each provider keeps its own key: `<app>_geminiApiKey`, `<app>_openaiApiKey`, `<app>_customApiKey`, and so on for the web and decision providers.
+
+| Value | Reader | Agent (WebMCP Explorer) | Area |
+| --- | --- | --- | --- |
+| Every setting in the table below | `reader_<name>` | `explorer_<name>` | `chrome.storage.local` |
+| Saved notes | `reader_notes` | | `chrome.storage.local` |
+| Last tool check | | `explorer_toolCheck` | `chrome.storage.local` |
+| Paused tabs | `reader_pausedTabs` | `explorer_pausedTabs` | `chrome.storage.session` |
+| Unsaved Topics graph | `reader_ontologyDraft` | | `chrome.storage.session` |
+
+Each extension's storage is already private to it, and the Reader and the Agent are separate extensions, so the prefix is a naming rule: it shows which app owns a value and keeps the names apart. It adds no protection the browser does not already give. Values stored under the older, unprefixed names are not read or moved: after updating, enter your keys once again.
+
+`createSettingsStore({ app, encryption, defaults, storage, changeSource })` builds the store. `app` is the app's storage name, `reader` or `explorer` (the Agent), and every setting is stored as `<app>_<name>`, for example `reader_openaiApiKey` or `explorer_customBaseUrl`. Callers keep the plain names (`settings.openaiApiKey`); only the store knows the stored names. `encryption` is a vault. `defaults` holds app-specific defaults merged over the shared ones. `storage` and `changeSource` default to the extension's `chrome.storage.local` and its change event, and tests pass fakes instead.
 
 - `saveSettings(partial)` writes only the keys you pass and returns the full decrypted settings.
 - A value whose type differs from the default's type (for example a string for `maxWebResults`) is ignored. Load falls back to the default, and save skips the key.

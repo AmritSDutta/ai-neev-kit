@@ -14,5 +14,5 @@ export function createAgentVault() {
 }
 
 export function createAgentStore(options = {}) {
-  return createSettingsStore({ encryption: options.encryption ?? createAgentVault(), defaults: AGENT_DEFAULTS, ...options });
+  return createSettingsStore({ app: "explorer", encryption: options.encryption ?? createAgentVault(), defaults: AGENT_DEFAULTS, ...options });
 }

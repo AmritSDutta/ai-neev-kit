@@ -232,13 +232,13 @@ test("jevApiKey is in SENSITIVE_KEYS and is stored encrypted, then round-trips",
     async set(obj) { Object.assign(data, obj); },
   };
   const encryption = createVault({ dbName: `pres_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
-  const store = createSettingsStore({ encryption, storage });
+  const store = createSettingsStore({ app: "reader", encryption, storage });
   for (const key of ["sk-jev-abc123", `k-${word()}-${word()}`]) {
     await store.saveSettings({ jevApiKey: key, decisionProvider: "jev" });
-    assert.notEqual(data.jevApiKey, key);
-    assert.ok(data.jevApiKey.startsWith("enc:v1:"));
+    assert.notEqual(data.reader_jevApiKey, key);
+    assert.ok(data.reader_jevApiKey.startsWith("enc:v1:"));
     assert.ok(!JSON.stringify(data).includes(key));
-    assert.equal(data.decisionProvider, "jev");
+    assert.equal(data.reader_decisionProvider, "jev");
     assert.equal((await store.loadSettings()).jevApiKey, key);
   }
 });

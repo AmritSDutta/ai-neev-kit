@@ -116,7 +116,7 @@ const KEYS = {
   tinyfish: "test-tinyfish-key", jev: "test-jev-key",
 };
 const vault = createVault({ dbName: "ai_neev_kit_e2e", storeName: "keys", keyId: "master", prefix: "enc:v1:" });
-const store = createSettingsStore({ encryption: vault, defaults: { confirmToolCalls: true, includeCrossOriginTools: false, includeSelection: true, decisionRouting: false } });
+const store = createSettingsStore({ app: "explorer", encryption: vault, defaults: { confirmToolCalls: true, includeCrossOriginTools: false, includeSelection: true, decisionRouting: false } });
 
 async function saveSettings(partial) {
   return store.saveSettings({
@@ -151,7 +151,7 @@ function sequence(replies) {
 
 test("E2E-1 chat turn: a function call reaches the original tool object, usage is normalized, history carries over", async () => {
   const settings = await saveSettings({});
-  assert.ok(storageData.geminiApiKey.startsWith("enc:v1:"), "the key must be encrypted at rest");
+  assert.ok(storageData.explorer_geminiApiKey.startsWith("enc:v1:"), "the key must be encrypted at rest, under the app-prefixed name");
   assert.ok(!JSON.stringify(storageData).includes(KEYS.gemini));
   assert.equal(settings.geminiApiKey, KEYS.gemini);
   assert.equal(store.providerReady(settings), true);

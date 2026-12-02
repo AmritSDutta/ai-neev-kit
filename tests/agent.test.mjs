@@ -696,7 +696,9 @@ test("the agent store uses the agent vault id, the agent defaults, and the stand
   assert.equal(s.includeCrossOriginTools, false);
   assert.equal(s.confirmToolCalls, true);
   await store.saveSettings({ geminiApiKey: "K", includeCrossOriginTools: true });
-  assert.match(data.geminiApiKey, /^enc:v1:/);
+  assert.match(data.explorer_geminiApiKey, /^enc:v1:/);
+  assert.ok(Object.keys(data).every((k) => k.startsWith("explorer_")), "every stored name has the explorer_ prefix");
+  assert.match(read("agent/store.js"), /app: "explorer"/);
   assert.equal((await store.loadSettings()).includeCrossOriginTools, true);
 });
 

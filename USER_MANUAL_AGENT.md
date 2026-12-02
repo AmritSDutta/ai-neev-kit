@@ -75,6 +75,8 @@ Chrome warns that WebMCP Explorer can "read and change all your data on all webs
 4. Click **Test connection**. Wait for a line such as `Google Gemini: OK · 420 ms`.
 5. Click **Save**.
 
+**After updating to this version:** settings are now stored under the app's own names, so enter your keys once again. Nothing else changes.
+
 **Save only unlocks after a passing test.** Whenever you change a provider, model, base URL, or key, Save is disabled until **Test connection** passes for that tab. A note next to Save names the tabs still to test. Changing only a checkbox does not need a test.
 
 Your keys are encrypted and stored only on this computer. WebMCP Explorer and the Reader keep separate settings, so set up each one separately.

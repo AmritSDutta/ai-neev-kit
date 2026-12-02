@@ -38,7 +38,7 @@ test("exports", () => {
 });
 
 test("defaults on empty storage", async () => {
-  const store = createSettingsStore({ encryption: vault(), storage: fakeStorage() });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage: fakeStorage() });
   const s = await store.loadSettings();
   assert.equal(s.llmProvider, "gemini");
   assert.equal(s.geminiModel, GEMINI_MODELS[0]);
@@ -55,6 +55,7 @@ test("defaults on empty storage", async () => {
 
 test("app-specific defaults are merged", async () => {
   const store = createSettingsStore({
+    app: "reader",
     encryption: vault(), storage: fakeStorage(),
     defaults: { confirmToolCalls: true, includeCrossOriginTools: false },
   });
@@ -65,15 +66,15 @@ test("app-specific defaults are merged", async () => {
 
 test("sensitive keys are encrypted at rest and decrypted on load", async () => {
   const storage = fakeStorage();
-  const store = createSettingsStore({ encryption: vault(), storage });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
   const secrets = Object.fromEntries(SENSITIVE_KEYS.map((k) => [k, `value-of-${k}`]));
   const saved = await store.saveSettings({ ...secrets, theme: "ember" });
   for (const k of SENSITIVE_KEYS) {
-    assert.match(storage.data[k], /^enc:v1:/, k);
-    assert.ok(!storage.data[k].includes(`value-of-${k}`));
+    assert.match(storage.data[`reader_${k}`], /^enc:v1:/, k);
+    assert.ok(!storage.data[`reader_${k}`].includes(`value-of-${k}`));
     assert.equal(saved[k], `value-of-${k}`);
   }
-  assert.equal(storage.data.theme, "ember");
+  assert.equal(storage.data.reader_theme, "ember");
   const loaded = await store.loadSettings();
   for (const k of SENSITIVE_KEYS) assert.equal(loaded[k], `value-of-${k}`);
   assert.ok(!JSON.stringify(storage.data).includes("value-of-"));
@@ -81,14 +82,14 @@ test("sensitive keys are encrypted at rest and decrypted on load", async () => {
 
 test("empty sensitive values are stored as empty strings", async () => {
   const storage = fakeStorage();
-  const store = createSettingsStore({ encryption: vault(), storage });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
   await store.saveSettings({ geminiApiKey: "" });
-  assert.equal(storage.data.geminiApiKey, "");
+  assert.equal(storage.data.reader_geminiApiKey, "");
 });
 
 test("unknown keys are ignored on save and load", async () => {
   const storage = fakeStorage({ bogus: "x" });
-  const store = createSettingsStore({ encryption: vault(), storage });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
   await store.saveSettings({ evil: "y", theme: "mono" });
   assert.ok(!("evil" in storage.data));
   const s = await store.loadSettings();
@@ -98,17 +99,17 @@ test("unknown keys are ignored on save and load", async () => {
 });
 
 test("values of the wrong type fall back to defaults", async () => {
-  const storage = fakeStorage({ maxWebResults: "lots", webSearchEnabled: "yes" });
-  const store = createSettingsStore({ encryption: vault(), storage });
+  const storage = fakeStorage({ reader_maxWebResults: "lots", reader_webSearchEnabled: "yes" });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
   const s = await store.loadSettings();
   assert.equal(s.maxWebResults, 5);
   assert.equal(s.webSearchEnabled, false);
   await store.saveSettings({ maxWebResults: "9" });
-  assert.equal(storage.data.maxWebResults, "lots");
+  assert.equal(storage.data.reader_maxWebResults, "lots");
 });
 
 test("saving a partial update keeps other stored values", async () => {
-  const store = createSettingsStore({ encryption: vault(), storage: fakeStorage() });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage: fakeStorage() });
   await store.saveSettings({ geminiApiKey: "k1", theme: "forest" });
   const s = await store.saveSettings({ openaiApiKey: "k2" });
   assert.equal(s.geminiApiKey, "k1");
@@ -117,7 +118,7 @@ test("saving a partial update keeps other stored values", async () => {
 });
 
 test("providerReady checks only the selected LLM provider", () => {
-  const { providerReady } = createSettingsStore({ encryption: vault(), storage: fakeStorage() });
+  const { providerReady } = createSettingsStore({ app: "reader", encryption: vault(), storage: fakeStorage() });
   assert.equal(providerReady({ llmProvider: "gemini", geminiApiKey: "" }), false);
   assert.equal(providerReady({ llmProvider: "gemini", geminiApiKey: "k" }), true);
   assert.equal(providerReady({ llmProvider: "openai", openaiApiKey: "k" }), true);
@@ -135,11 +136,11 @@ test("providerReady checks only the selected LLM provider", () => {
 test("onChanged notifies with decrypted settings and unsubscribes", async () => {
   const storage = fakeStorage();
   const changes = fakeChanges();
-  const store = createSettingsStore({ encryption: vault(), storage, changeSource: changes });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage, changeSource: changes });
   const seen = [];
   const off = store.onChanged((s) => seen.push(s));
   await store.saveSettings({ geminiApiKey: "abc" });
-  await changes.emit({ geminiApiKey: {} });
+  await changes.emit({ reader_geminiApiKey: {} });
   await changes.emit({ unrelated: {} });
   await changes.emit({ geminiApiKey: {} }, "sync");
   assert.equal(seen.length, 1);
@@ -149,14 +150,14 @@ test("onChanged notifies with decrypted settings and unsubscribes", async () => 
 });
 
 test("sensitive key plain text from legacy storage still loads", async () => {
-  const store = createSettingsStore({ encryption: vault(), storage: fakeStorage({ geminiApiKey: "legacy" }) });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage: fakeStorage({ reader_geminiApiKey: "legacy" }) });
   assert.equal((await store.loadSettings()).geminiApiKey, "legacy");
 });
 
 test("a stored Gemini decision model outside GEMINI_DECISION_MODELS reads as gemini-decision-1 and cannot be saved", async () => {
   const storage = fakeStorage();
-  await storage.set({ decisionGeminiModel: "gemini-3.8-flash" });
-  const store = createSettingsStore({ encryption: vault(), storage });
+  await storage.set({ reader_decisionGeminiModel: "gemini-3.8-flash" });
+  const store = createSettingsStore({ app: "reader", encryption: vault(), storage });
   assert.equal((await store.loadSettings()).decisionGeminiModel, "gemini-decision-1");
   const saved = await store.saveSettings({ decisionGeminiModel: "gemini-3.7-flash", geminiModel: "gemini-3.7-flash" });
   assert.equal(saved.decisionGeminiModel, "gemini-decision-1");

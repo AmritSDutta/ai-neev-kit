@@ -629,9 +629,9 @@ const flush = () => new Promise((r) => setTimeout(r, 30));
 async function settingsSetup({ stored = {}, config = {}, deps = {} } = {}) {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
-  const storage = memoryStorage(stored);
+  const storage = memoryStorage(Object.fromEntries(Object.entries(stored).map(([k, v]) => [`reader_${k}`, v]))); // stored names carry the app prefix
   const encryption = createVault({ dbName: `ui_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
-  const store = createSettingsStore({ encryption, storage, defaults: { confirmToolCalls: true, includeCrossOriginTools: false } });
+  const store = createSettingsStore({ app: "reader", encryption, storage, defaults: { confirmToolCalls: true, includeCrossOriginTools: false } });
   const saved = [];
   const okDeps = { testLlm: async () => ({ ok: true, latencyMs: 1 }), testWeb: async () => ({ ok: true, latencyMs: 1 }), testDecision: async () => ({ ok: true, latencyMs: 1 }) };
   const ui = await mountSettings({
@@ -725,7 +725,7 @@ test("loopback http base URLs are accepted", async () => {
   click("Save");
   await flush();
   assert.equal(status().textContent, "Saved.");
-  assert.equal(storage.data.customBaseUrl, "http://localhost:11434/v1");
+  assert.equal(storage.data.reader_customBaseUrl, "http://localhost:11434/v1");
   assert.equal(saved.length, 1);
 });
 
@@ -741,7 +741,7 @@ test("results per search must be a whole number from 1 to 10", async () => {
   type("Results per search", "8");
   click("Save");
   await flush();
-  assert.equal(storage.data.maxWebResults, 8);
+  assert.equal(storage.data.reader_maxWebResults, 8);
 });
 
 test("saving encrypts every key and calls onSaved with decrypted settings", async () => {
@@ -755,11 +755,11 @@ test("saving encrypts every key and calls onSaved with decrypted settings", asyn
   click("Save");
   await flush();
   assert.equal(status().textContent, "Saved.");
-  assert.match(storage.data.geminiApiKey, /^enc:v1:/);
-  assert.match(storage.data.openaiApiKey, /^enc:v1:/);
-  assert.match(storage.data.tavilyApiKey, /^enc:v1:/);
+  assert.match(storage.data.reader_geminiApiKey, /^enc:v1:/);
+  assert.match(storage.data.reader_openaiApiKey, /^enc:v1:/);
+  assert.match(storage.data.reader_tavilyApiKey, /^enc:v1:/);
   assert.ok(!JSON.stringify(storage.data).includes("SECRET"));
-  assert.equal(storage.data.llmProvider, "openai");
+  assert.equal(storage.data.reader_llmProvider, "openai");
   assert.equal(saved[0].geminiApiKey, "G-SECRET");
   assert.equal(saved[0].tavilyApiKey, "T-SECRET");
   // keys are never written into the visible text of the page
@@ -787,22 +787,22 @@ test("saved settings load back into the form", async () => {
 test("the options page has no theme selector, keeps the saved theme on Save, and follows a theme changed in the side panel", async () => {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
-  const storage = memoryStorage({ theme: "ember" });
+  const storage = memoryStorage({ reader_theme: "ember" });
   const listeners = new Set();
   const changeSource = { addListener: (l) => listeners.add(l), removeListener: (l) => listeners.delete(l) };
   const encryption = createVault({ dbName: `ui_${Math.random()}`, storeName: "keys", keyId: "k", prefix: "enc:v1:" });
-  const store = createSettingsStore({ encryption, storage, changeSource });
+  const store = createSettingsStore({ app: "reader", encryption, storage, changeSource });
   const ui = await mountSettings({ container, store, config: { webIntegrations: WEB_INTEGRATIONS, toggles: [] } });
   assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
   assert.equal(findAll(container, (n) => n.tagName === "SELECT" && byTag(n, "option").some((o) => o.value === "midnight")).length, 0);
 
   findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Save")[0].click();
   await flush();
-  assert.equal(storage.data.theme, "ember", "Save never overwrites the theme");
+  assert.equal(storage.data.reader_theme, "ember", "Save never overwrites the theme");
   assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
 
   await store.saveSettings({ theme: "midnight" }); // the side panel saves a new theme
-  await Promise.all([...listeners].map((l) => l({ theme: { newValue: "midnight" } }, "local")));
+  await Promise.all([...listeners].map((l) => l({ reader_theme: { newValue: "midnight" } }, "local")));
   assert.equal(doc.documentElement.getAttribute("data-theme"), "midnight");
   assert.equal(doc.body.getAttribute("data-theme"), "midnight");
 
@@ -857,11 +857,11 @@ test("switching the web provider keeps the other providers' keys", async () => {
   await passTests();
   click("Save");
   await flush();
-  assert.equal(storage.data.webSearchProvider, "firecrawl");
-  assert.equal(storage.data.tavilyApiKey.startsWith("enc:v1:"), true);
-  assert.equal(storage.data.tinyfishApiKey.startsWith("enc:v1:"), true);
-  assert.notEqual(storage.data.tavilyApiKey, "");
-  assert.equal(before.webSearchProvider, "tavily");
+  assert.equal(storage.data.reader_webSearchProvider, "firecrawl");
+  assert.equal(storage.data.reader_tavilyApiKey.startsWith("enc:v1:"), true);
+  assert.equal(storage.data.reader_tinyfishApiKey.startsWith("enc:v1:"), true);
+  assert.notEqual(storage.data.reader_tavilyApiKey, "");
+  assert.equal(before.reader_webSearchProvider, "tavily");
   const loaded = await store.loadSettings();
   assert.equal(loaded.tavilyApiKey, "TV");
   assert.equal(loaded.firecrawlApiKey, "FC");
@@ -910,8 +910,8 @@ test("decision model: one provider select, a model field per provider, and kept 
   assert.equal(isVisible(panel("Gemini")), true);
   click("Save");
   await flush();
-  assert.equal(storage.data.decisionProvider, "gemini");
-  assert.match(storage.data.jevApiKey, /^enc:v1:/);
+  assert.equal(storage.data.reader_decisionProvider, "gemini");
+  assert.match(storage.data.reader_jevApiKey, /^enc:v1:/);
   assert.equal(controlFor(container, "Expose decision model to the LLM as a tool").checked, false);
 });
 
@@ -1053,7 +1053,7 @@ test("app toggles are saved with the form", async () => {
   toggle.fire("change");
   click("Save");
   await flush();
-  assert.equal(storage.data.confirmToolCalls, false);
+  assert.equal(storage.data.reader_confirmToolCalls, false);
 });
 
 test("every sensitive key has a password field", async () => {
@@ -1117,5 +1117,5 @@ test("web search shows only the selected provider's key, like the language model
   select("Active provider", "firecrawl", 0);
   assert.deepEqual(shown(), [false, true, false]);
   await ui.save();
-  assert.match(String(storage.data.tavilyApiKey), /^enc:v1:/, "the hidden provider's key is still saved, encrypted");
+  assert.match(String(storage.data.reader_tavilyApiKey), /^enc:v1:/, "the hidden provider's key is still saved, encrypted");
 });

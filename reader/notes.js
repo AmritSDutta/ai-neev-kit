@@ -1,6 +1,8 @@
-// Saved notes in chrome.storage.local under "readerNotes". `storage` has promise get/set like chrome.storage.local.
+// Saved notes in chrome.storage.local under "reader_notes". `storage` has promise get/set like chrome.storage.local.
 
-export const NOTES_KEY = "readerNotes";
+import { storedName } from "../shared/data/storage-names.js";
+
+export const NOTES_KEY = storedName("reader", "notes");
 export const VISIBLE_NOTES = 10;
 export const MAX_STORED_NOTES = 100;
 /** The section of the settings page that lists the notes. */

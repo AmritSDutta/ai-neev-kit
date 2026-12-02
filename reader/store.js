@@ -12,5 +12,5 @@ export function createReaderVault() {
 }
 
 export function createReaderStore(options = {}) {
-  return createSettingsStore({ encryption: options.encryption ?? createReaderVault(), defaults: READER_DEFAULTS, ...options });
+  return createSettingsStore({ app: "reader", encryption: options.encryption ?? createReaderVault(), defaults: READER_DEFAULTS, ...options });
 }

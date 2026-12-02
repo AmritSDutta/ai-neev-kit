@@ -5,17 +5,17 @@
 **One helper.** `shared/data/storage-names.js` (new, pure):
 
 ```js
-export const APP_IDS = Object.freeze(["reader", "agent"]);
-export function storedName(app, name) // "reader", "geminiApiKey" -> "reader_geminiApiKey"; throws on an unknown app or an empty name
+export const STORAGE_APPS = Object.freeze(["reader", "explorer"]); // the Agent stores as "explorer" (WebMCP Explorer)
+export function storedName(app, name) // "explorer", "geminiApiKey" -> "explorer_geminiApiKey"; throws on an unknown app or an empty name
 export function settingName(app, stored) // the reverse, or null when the stored name is not this app's
 ```
 
-**Settings store.** `createSettingsStore({ app, encryption, defaults, storage, changeSource })`. `app` is required and checked against `APP_IDS`.
+**Settings store.** `createSettingsStore({ app, encryption, defaults, storage, changeSource })`. `app` is required and checked against `STORAGE_APPS`.
 
 - `loadSettingsWithStatus` asks the area for `knownKeys.map((k) => storedName(app, k))`, then maps the result back to plain names before `sanitize`.
 - `saveSettings(partial)` builds `toWrite` with plain names as today, then writes `{ [storedName(app, k)]: value }`. The "keep an unreadable key" check reads the prefixed names.
 - `onChanged` reacts only when `changes` holds one of this app's stored names.
-- `reader/store.js` passes `app: "reader"`, `agent/store.js` passes `app: "agent"`.
+- `reader/store.js` passes `app: "reader"`, `agent/store.js` passes `app: "explorer"`.
 
 Callers (`sidebar.js`, `options.js`, the settings page, `providers.js`, the decision and web code) keep using `settings.geminiApiKey` and are not touched.
 
@@ -25,8 +25,8 @@ Callers (`sidebar.js`, `options.js`, the settings page, `providers.js`, the deci
 | --- | --- | --- |
 | `readerNotes` | `reader_notes` | `reader/notes.js` (`NOTES_KEY`) |
 | `ontologyDraft` (session) | `reader_ontologyDraft` | `reader/ontology/draft.js` (`DRAFT_KEY`) |
-| `readerPausedTabs`, `agentPausedTabs` (session) | `reader_pausedTabs`, `agent_pausedTabs` | `shared/ui/pause.js` (`pauseKey(app)` becomes `storedName(app, "pausedTabs")`) |
-| `agentToolCheck` | `agent_toolCheck` | `agent/tool-check/store.js` (`TOOL_CHECK_KEY`) |
+| `readerPausedTabs`, `agentPausedTabs` (session) | `reader_pausedTabs`, `explorer_pausedTabs` | `shared/ui/pause.js` (`pauseKey(app)` becomes `storedName(app, "pausedTabs")`) |
+| `agentToolCheck` | `explorer_toolCheck` | `agent/tool-check/store.js` (`TOOL_CHECK_KEY`) |
 
 Every other `chrome.storage` read or write is checked by a search during the work; any name found is added to this table.
 
@@ -34,7 +34,7 @@ Every other `chrome.storage` read or write is checked by a search during the wor
 
 **Tests.** A test that walks every `chrome.storage` get and set in `reader/`, `agent/` and `shared/` (by reading the source) and checks that each name it uses comes from `storedName` or a `*_KEY` constant that starts with the app prefix. Store tests check the stored names, that the two apps' stores in one shared fake area do not see each other's values, and that `onChanged` ignores the other app.
 
-## 2. Lost OpenAI and OpenAI-compatible settings (after confirmation)
+## 2. Lost OpenAI and OpenAI-compatible settings (after confirmation, not in this round)
 
 **Cause (suspected, see bugfix.md).** The options page saves its whole form and never refreshes it, so an older page writes its old hidden fields over newer stored values.
 

@@ -4,7 +4,7 @@
 
 Two problems with how the Reader and the Agent store their settings.
 
-1. **Storage keys carry no app name.** Every setting is stored under a bare name (`geminiApiKey`, `openaiApiKey`, `customApiKey`, `llmProvider`, …), and so are the other stored values (`readerNotes`, `ontologyDraft`, `readerPausedTabs`, `agentPausedTabs`, `agentToolCheck`). The user wants every key to start with the app's name (`reader_`, `agent_`). Each app then owns its keys by name, the two apps can hold different keys for the same provider, and they stay apart from any other code that shares a storage area.
+1. **Storage keys carry no app name.** Every setting is stored under a bare name (`geminiApiKey`, `openaiApiKey`, `customApiKey`, `llmProvider`, …), and so are the other stored values (`readerNotes`, `ontologyDraft`, `readerPausedTabs`, `agentPausedTabs`, `agentToolCheck`). The user wants every key to start with the app's name: `reader_` for the Reader and `explorer_` for the Agent (WebMCP Explorer). Each app then owns its keys by name, the two apps can hold different keys for the same provider, and they stay apart from any other code that shares a storage area.
 2. **OpenAI and OpenAI-compatible settings get lost.** The user reports, for both apps, that after some time the OpenAI key is empty, and the OpenAI-compatible key and base URL are empty. Gemini and the web search settings stay. The user also expects one stored key per provider, which is already the case (`geminiApiKey`, `openaiApiKey`, `customApiKey`). So the cause is not a shared key.
 
 **What is already true, stated so the fix is not oversold.** `chrome.storage.local` and `chrome.storage.session` are already private to each extension: another extension cannot read them, and the Reader and the Agent are two extensions with two separate storage areas. The agent also limits its storage to trusted contexts (`agent/storage-access.js`), so its content scripts cannot read it. The prefix is a naming rule. It keeps the keys apart by name and makes the owner of each key visible. It does not add protection that the browser does not already give.
@@ -17,7 +17,7 @@ Two problems with how the Reader and the Agent store their settings.
 
 `saveSettings` already refuses to replace an unreadable key with an empty value, but it does not refuse to replace a readable one.
 
-**Confirmation step (required before the fix).** In the affected app, open its options page twice. In tab 2, enter an OpenAI key (switching the provider to OpenAI to see the field), pass its test, switch back to Gemini, and save. In tab 1, change only "Results per search" and save. Then run, in either tab's DevTools console:
+**Confirmation step (required before the fix for 1.3 and 1.4; the user will run it later).** The renaming in 2.2 to 2.5 does not depend on it and is done first. In the affected app, open its options page twice. In tab 2, enter an OpenAI key (switching the provider to OpenAI to see the field), pass its test, switch back to Gemini, and save. In tab 1, change only "Results per search" and save. Then run, in either tab's DevTools console:
 
 ```js
 chrome.storage.local.get(["openaiApiKey", "customApiKey", "customBaseUrl"]).then((o) => console.table(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /ApiKey$/.test(k) ? (v ? `stored (${v.length} chars)` : "empty") : v]))))
@@ -27,8 +27,8 @@ If `openaiApiKey` reads `empty`, the cause is confirmed. If it is still stored, 
 
 **Assumptions (to confirm in review).**
 
-- The prefix is the app id and an underscore: `reader_` and `agent_` (for example `reader_openaiApiKey`, `agent_customBaseUrl`). The rest of the name is kept as it is.
-- No migration: nothing has been released, so values stored under the old names are ignored and keys are entered again once. This follows the earlier "no backward compatibility" decision for saved graphs.
+- The prefix is the app's storage name and an underscore: `reader_` and `explorer_` (user decision), for example `reader_openaiApiKey`, `explorer_customBaseUrl`. The rest of the name is kept as it is.
+- No migration (user decision): nothing has been released, so values stored under the old names are ignored and keys are entered again once.
 - The IndexedDB names already carry the app (`ai_neev_kit_reader`, `ai_neev_kit_agent`, `ai_neev_kit_reader_topics`) and stay as they are.
 - The names inside the code stay the same (`settings.geminiApiKey`). Only the stored name changes, in one place.
 
@@ -48,7 +48,7 @@ If `openaiApiKey` reads `empty`, the cause is confirmed. If it is still stored, 
 
 2.1 WHEN the suspected cause of 1.3 is being addressed THEN the system SHALL first have it confirmed with the step above, and the result recorded in the design, before the fix for 1.3 and 1.4 is applied.
 
-2.2 WHEN an app stores any value in `chrome.storage.local` or `chrome.storage.session` THEN the stored name SHALL start with the app id and an underscore (`reader_`, `agent_`). This covers every setting (all of `SHARED_DEFAULTS` and each app's own defaults, including every key in `SENSITIVE_KEYS`), the notes, the Topics draft, the paused tabs, and the tool check result.
+2.2 WHEN an app stores any value in `chrome.storage.local` or `chrome.storage.session` THEN the stored name SHALL start with the app's storage name and an underscore (`reader_`, `explorer_`). This covers every setting (all of `SHARED_DEFAULTS` and each app's own defaults, including every key in `SENSITIVE_KEYS`), the notes, the Topics draft, the paused tabs, and the tool check result.
 
 2.3 WHEN the settings store is created THEN it SHALL require the app id, and it SHALL be the only place that turns a setting name into a stored name and back. `loadSettings`, `saveSettings`, `onChanged`, and the settings page SHALL keep working with the plain setting names, so no caller outside the store changes.
 

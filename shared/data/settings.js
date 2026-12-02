@@ -1,5 +1,7 @@
 // Settings store: shared defaults, encrypted API keys, change notifications.
 
+import { STORAGE_APPS, storedName, settingName } from "./storage-names.js";
+
 export const PROVIDERS = [
   { id: "gemini", label: "Google Gemini", needsKey: "geminiApiKey" },
   { id: "openai", label: "OpenAI", needsKey: "openaiApiKey" },
@@ -82,16 +84,29 @@ function defaultChangeSource() {
 
 /**
  * @param {object} options
+ * @param {"reader"|"explorer"} options.app The app's storage name. Every setting is stored as `<app>_<name>`.
  * @param {{encryptString(s:string):Promise<string>, decryptString(s:string):Promise<string>}} options.encryption
  * @param {object} [options.defaults]     App-specific defaults, merged over SHARED_DEFAULTS.
  * @param {object} [options.storage]      Storage area with promise get/set. Defaults to the extension's local storage.
  * @param {object} [options.changeSource] Object with addListener/removeListener. Defaults to the extension's storage change event.
  */
-export function createSettingsStore({ encryption, defaults = {}, storage, changeSource } = {}) {
+export function createSettingsStore({ app, encryption, defaults = {}, storage, changeSource } = {}) {
+  if (!STORAGE_APPS.includes(app)) throw new Error("createSettingsStore requires the app's storage name");
   if (!encryption) throw new Error("createSettingsStore requires an encryption vault");
   const allDefaults = { ...SHARED_DEFAULTS, ...defaults };
   const knownKeys = Object.keys(allDefaults);
   const sensitive = new Set(SENSITIVE_KEYS);
+  // the only place a setting name becomes a stored name and back
+  const toStoredNames = (names) => names.map((name) => storedName(app, name));
+  const fromStored = (raw) => {
+    const out = {};
+    for (const [key, value] of Object.entries(raw ?? {})) {
+      const name = settingName(app, key);
+      if (name !== null) out[name] = value;
+    }
+    return out;
+  };
+  const readArea = async (names) => fromStored(await area().get(toStoredNames(names)));
 
   const area = () => {
     const a = storage ?? defaultStorageArea();
@@ -122,7 +137,7 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
    * and the settings page uses this to say so instead of showing it as never entered.
    */
   async function loadSettingsWithStatus() {
-    const raw = await area().get(knownKeys);
+    const raw = await readArea(knownKeys);
     const merged = sanitize(raw);
     const unreadable = [];
     let unavailable = false;
@@ -147,7 +162,7 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
     const toWrite = {};
     // A key that is stored but cannot be unlocked shows as empty in the form. Saving that empty value would erase
     // it for good, so an empty value never replaces one that could not be read. Typing a new key does.
-    const stored = await area().get(SENSITIVE_KEYS.filter((key) => key in partial && partial[key] === ""));
+    const stored = await readArea(SENSITIVE_KEYS.filter((key) => key in partial && partial[key] === ""));
     for (const key of knownKeys) {
       if (!(key in partial)) continue;
       const fallback = allDefaults[key];
@@ -155,7 +170,7 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
       if (typeof value !== typeof fallback) continue;
       if (ALLOWED[key] && !ALLOWED[key].includes(value)) continue;
       if (sensitive.has(key) && value === "" && stored[key] && !(await unlock(stored[key])).ok) continue;
-      toWrite[key] = sensitive.has(key) ? await encryption.encryptString(value) : value;
+      toWrite[storedName(app, key)] = sensitive.has(key) ? await encryption.encryptString(value) : value;
     }
     if (Object.keys(toWrite).length) await area().set(toWrite);
     return loadSettings();
@@ -176,7 +191,7 @@ export function createSettingsStore({ encryption, defaults = {}, storage, change
     if (!source) return () => {};
     const listener = async (changes, areaName) => {
       if (areaName && areaName !== "local") return;
-      if (!knownKeys.some((key) => key in changes)) return;
+      if (!knownKeys.some((key) => storedName(app, key) in changes)) return; // another app's names, or not a setting
       callback(await loadSettings());
     };
     source.addListener(listener);

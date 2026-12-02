@@ -57,9 +57,9 @@ If you enter an OpenAI-compatible base URL, Chrome asks for access to that host 
 
 | Data | Where | Protected |
 | --- | --- | --- |
-| API keys | `chrome.storage.local`, as `enc:v1:` text | Yes. AES-GCM-256 with a non-extractable key in IndexedDB, vault `ai_neev_kit_reader` |
-| Other settings | `chrome.storage.local` | No, they are not secret |
-| Saved notes | `chrome.storage.local`, key `readerNotes` | No. Listed, and deleted, in the **Saved notes** section at the bottom of this page. See [Saved notes](/reader/notes) |
+| API keys | `chrome.storage.local`, one per provider (`reader_geminiApiKey`, `reader_openaiApiKey`, `reader_customApiKey`, …), as `enc:v1:` text | Yes. AES-GCM-256 with a non-extractable key in IndexedDB, vault `ai_neev_kit_reader` |
+| Other settings | `chrome.storage.local`, as `reader_<name>` | No, they are not secret |
+| Saved notes | `chrome.storage.local`, key `reader_notes` | No. Listed, and deleted, in the **Saved notes** section at the bottom of this page. See [Saved notes](/reader/notes) |
 
 The agent keeps a separate vault and separate settings. A key entered in the reader is not available to the agent.
 
