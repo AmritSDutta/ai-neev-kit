@@ -7,7 +7,7 @@ export const ONTOLOGY_LIMITS = Object.freeze({
   minTerms: 5,
   maxTerms: 10,
   maxCandidates: 30,
-  maxRelations: 20,
+  maxRelations: 45,
   maxInputChars: 12000,
   maxLabelChars: 80,
   maxLabelWords: 6,

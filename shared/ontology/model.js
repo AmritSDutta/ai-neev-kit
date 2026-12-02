@@ -1,15 +1,18 @@
-// The ontology record (version 1): how to check one, how to name its page, and how to turn it into view-ready data.
+// The ontology record: how to check one, how to name its page, and how to turn it into view-ready data.
+// Version 2 is the current one. A version 1 record (saved before relations had a `level`) is still valid and reads as level 1.
 // Pure: no storage, no DOM. Apps decide where a record is kept.
 
 import { ONTOLOGY_LIMITS, RELATION_TYPES } from "./common.js";
 import { wordCount } from "./text.js";
 
-export const RECORD_VERSION = 1;
+export const RECORD_VERSION = 2;
+export const RELATION_LEVELS = Object.freeze([1, 2, 3, 4]);
 
 const RECORD_KEYS = ["version", "id", "source", "terms", "relations", "dropped"];
 const SOURCE_KEYS = ["url", "title", "analyzedAt", "provider", "model", "truncated", "analyzedChars", "mode", "short"];
 const TERM_KEYS = ["key", "label", "count", "score", "inTitle", "definition", "definitionFrom"];
-const RELATION_KEYS = ["from", "to", "type", "evidence", "weight"];
+const RELATION_KEYS = ["from", "to", "type", "evidence", "weight"]; // version 1
+const RELATION_KEYS_V2 = [...RELATION_KEYS, "level"];
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
@@ -31,10 +34,10 @@ export function urlKey(url) {
   }
 }
 
-/** True only for a version 1 record with exactly the expected fields and every limit respected. */
+/** True only for a version 1 or version 2 record with exactly that version's fields and every limit respected. */
 export function validateRecord(value) {
   const L = ONTOLOGY_LIMITS;
-  if (!isObject(value) || !sameKeys(value, RECORD_KEYS) || value.version !== RECORD_VERSION) return false;
+  if (!isObject(value) || !sameKeys(value, RECORD_KEYS) || (value.version !== 1 && value.version !== 2)) return false;
   if (!isText(value.id, 200) || !isInt(value.dropped)) return false;
 
   const s = value.source;
@@ -57,7 +60,8 @@ export function validateRecord(value) {
   if (!Array.isArray(value.relations) || value.relations.length > L.maxRelations) return false;
   const pairs = new Set();
   for (const r of value.relations) {
-    if (!isObject(r) || !sameKeys(r, RELATION_KEYS)) return false;
+    if (!isObject(r) || !sameKeys(r, value.version === 2 ? RELATION_KEYS_V2 : RELATION_KEYS)) return false;
+    if (value.version === 2 && !RELATION_LEVELS.includes(r.level)) return false;
     if (!keys.has(r.from) || !keys.has(r.to) || r.from === r.to || !RELATION_TYPES.includes(r.type)) return false;
     if (!isText(r.evidence, L.maxEvidenceChars, 1) || !isInt(r.weight, 1)) return false;
     const pair = [r.from, r.to].sort().join("|");
@@ -70,7 +74,7 @@ export function validateRecord(value) {
 /**
  * View-ready data for a valid record. Views read this and never the record's raw arrays.
  * `nodes`: one per topic (`degree` is how many relations touch it, `top` marks the five best scored).
- * `edges`: one per relation. `termByKey`: a Map from key to term.
+ * `edges`: one per relation, with its `level` (1 for a version 1 relation). `termByKey`: a Map from key to term.
  */
 export function buildGraph(record) {
   const terms = Array.isArray(record?.terms) ? record.terms : [];
@@ -85,7 +89,7 @@ export function buildGraph(record) {
   );
   return {
     nodes: terms.map((t) => ({ key: t.key, label: t.label, count: t.count, degree: degree.get(t.key) ?? 0, top: top.has(t.key) })),
-    edges: relations.map((r) => ({ from: r.from, to: r.to, type: r.type, evidence: r.evidence, weight: r.weight })),
+    edges: relations.map((r) => ({ from: r.from, to: r.to, type: r.type, evidence: r.evidence, weight: r.weight, level: r.level ?? 1 })),
     termByKey: new Map(terms.map((t) => [t.key, t])),
   };
 }

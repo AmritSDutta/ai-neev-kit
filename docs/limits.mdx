@@ -131,7 +131,8 @@ The ontology engine is not called by any app yet. Its limits are fixed so that l
 | Topics in a record, at least (fewer only when the page has fewer, then the record says `short`) | 5 | `ONTOLOGY_LIMITS.minTerms` |
 | Topics in a record, at most | 10 | `ONTOLOGY_LIMITS.maxTerms` |
 | Topics read from a model reply | 30 | `ONTOLOGY_LIMITS.maxCandidates` |
-| Relations in a record | 20 | `ONTOLOGY_LIMITS.maxRelations` |
+| Relations in a record | 45 | `ONTOLOGY_LIMITS.maxRelations` |
+| Relations given to the Study prompt | 12 | `STUDY_LIMITS.maxRelationLines` |
 | Characters of page text sent to the model | 12,000 | `ONTOLOGY_LIMITS.maxInputChars` |
 | Characters of a glossary entry | 300 | `ONTOLOGY_LIMITS.maxDefinitionChars` |
 | Characters of a relation's evidence sentence | 300 | `ONTOLOGY_LIMITS.maxEvidenceChars` |

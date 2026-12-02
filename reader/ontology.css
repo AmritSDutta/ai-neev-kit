@@ -206,6 +206,16 @@
   stroke-width: 1.5;
 }
 
+/* The weaker the level, the lighter the whole edge (line, arrowhead, and label), so topics that are only near each other do not
+   compete with the ones a sentence links. */
+.edge-level-2 { opacity: 0.85; }
+.edge-level-3 { opacity: 0.65; }
+.edge-level-4 { opacity: 0.45; }
+
+.edge-hidden {
+  display: none;
+}
+
 .arrow {
   overflow: visible;
 }
@@ -318,6 +328,7 @@
 .legend-causes::before { border-top: 3px dotted var(--warn); }
 .legend-uses::before { border-top: 2px dashed var(--text); }
 .legend-related-to::before { border-top: 1px solid var(--muted); }
+.legend-near::before { border-top: 1px solid var(--muted); opacity: 0.5; }
 
 /* ---- terms, details, glossary ---- */
 
@@ -427,7 +438,64 @@
   color: var(--muted);
 }
 
-/* ---- study ---- */
+/* ---- the links control ---- */
+
+.links-label {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.graph-toolbar #link-level {
+  width: auto;
+}
+
+/* ---- study: a full-width section between the graph and the saved graphs ---- */
+
+.topics-study {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+
+.topics-study h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.study-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .study-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.study-column {
+  min-width: 0;
+}
+
+.study-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.study-column-head .study-heading {
+  margin: 0;
+}
+
+.study-copy-all {
+  padding: 1px 10px;
+  font-size: 12px;
+}
 
 .study-actions {
   margin: 8px 0;

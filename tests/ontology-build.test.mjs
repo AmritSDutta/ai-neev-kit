@@ -258,15 +258,16 @@ test("a title or heading line names things but does not relate them", () => {
   const far = ["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."]; // alpha and beta are four paragraphs apart
   const onlyHeading = pageOf(["Alpha and Beta", ...far], { headings: ["Alpha and Beta"], title: "Alpha and Beta" });
   const record = build(names, onlyHeading);
-  const key = (label) => term(record, label).key;
-  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === [key("alpha"), key("beta")].sort().join()), "the heading alone does not link alpha and beta");
+  const link = record.relations.find((r) => [r.from, r.to].includes(term(record, "alpha").key) && [r.from, r.to].includes(term(record, "beta").key));
+  assert.equal(link.level, 4, "they share only a section, and the heading line is not what links them");
+  assert.equal(link.evidence, "Alpha one. … Beta one.", "the heading is not the evidence");
   const withSentence = pageOf(["Alpha and Beta", "Alpha and beta meet here.", ...far.slice(1)], { headings: ["Alpha and Beta"] });
   const linked = build(names, withSentence);
   const relation = linked.relations.find((r) => [r.from, r.to].includes(term(linked, "alpha").key) && [r.from, r.to].includes(term(linked, "beta").key));
   assert.equal(relation.weight, 1);
+  assert.equal(relation.level, 1);
   assert.equal(relation.evidence, "Alpha and beta meet here.", "the evidence is the sentence of the page, not the heading");
 });
-
 test("a cue word outside the stretch between the two topics is not used", () => {
   const { relation } = rel("Because it rained, the alpha and the beta appear together.");
   assert.equal(relation.type, "related-to");
@@ -294,14 +295,13 @@ test("a topic and the longer topic that contains it are never related to each ot
   assert.equal(record.relations.length, 0);
 });
 
-test("topics that are far apart on the page are never related", () => {
+test("topics that are far apart with a heading between them are never related", () => {
   const names = ["alpha", "beta", "gamma", "delta", "epsilon"];
-  const page = pageOf(["Alpha one. Alpha two.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one. Beta two."]);
+  const page = pageOf(["Alpha one. Alpha two.", "Gamma gamma.", "Next section", "Delta delta.", "Epsilon epsilon.", "Beta one. Beta two."], { headings: ["Next section"] });
   const record = build(names, page);
   const pair = [term(record, "alpha").key, term(record, "beta").key].sort().join();
-  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === pair), "alpha and beta have three paragraphs between them");
+  assert.ok(!record.relations.some((r) => [r.from, r.to].sort().join() === pair), "alpha and beta are in different sections");
 });
-
 /* ---------- relations by how close the topics are ---------- */
 
 const FIVE = ["alpha", "beta", "gamma", "delta", "epsilon"];
@@ -334,31 +334,48 @@ test("topics in neighbouring paragraphs are related, and a heading between them 
   assert.equal(pairOf(split, "alpha", "beta"), undefined, "a heading line lies between the two paragraphs");
 });
 
-test("a link from nearness alone only connects a topic that no sentence links", () => {
+test("every pair of topics that are near each other is recorded at its strongest level, strongest first", () => {
   const page = pageOf([
-    "Alpha uses beta here.", // alpha and beta: one sentence, so both are linked
-    "Gamma sits in this paragraph. Delta also does.", // gamma and delta: one paragraph, and nothing else links them
-    "Epsilon is alone here.", // epsilon is next to gamma and delta
+    "Alpha uses beta here.", // alpha and beta: one sentence
+    "Gamma sits in this paragraph. Delta also does.", // gamma and delta: one paragraph
+    "Epsilon is alone here.", // epsilon is a neighbour of gamma and delta
   ]);
   const record = build(FIVE, page);
-  const sentence = pairOf(record, "alpha", "beta");
-  assert.equal(sentence.type, "uses");
-  assert.equal(sentence.weight, 1);
-  assert.equal(record.relations[0], sentence, "a sentence-level relation is listed first");
-  assert.ok(pairOf(record, "gamma", "delta"), "two topics in one paragraph are connected");
-  const epsilon = term(record, "epsilon").key;
-  assert.equal(record.relations.filter((r) => r.from === epsilon || r.to === epsilon).length, 1, "a neighbour gets only its strongest link");
-  assert.equal(record.relations.length, 3, "alpha and beta are already linked, so nearness adds nothing for them");
-  assert.ok(!pairOf(record, "alpha", "gamma") && !pairOf(record, "beta", "delta"));
+  assert.equal(pairOf(record, "alpha", "beta").level, 1);
+  assert.equal(pairOf(record, "alpha", "beta").type, "uses");
+  assert.equal(pairOf(record, "gamma", "delta").level, 2);
+  assert.equal(pairOf(record, "gamma", "epsilon").level, 3);
+  assert.equal(pairOf(record, "delta", "epsilon").level, 3);
+  assert.equal(pairOf(record, "alpha", "gamma").level, 3, "the paragraph before is a neighbour");
+  assert.equal(pairOf(record, "beta", "delta").level, 3);
+  const levels = record.relations.map((r) => r.level);
+  assert.deepEqual([...levels].sort((a, b) => a - b), levels, "listed from the strongest level to the weakest");
+  assert.equal(record.relations[0], pairOf(record, "alpha", "beta"), "a sentence-level relation is first");
+  assert.ok(validateRecord(record));
+});
+test("topics in one section but not near each other are related at level 4, and a page with no headings is one section", () => {
+  const far = pageOf(["Alpha one.", "Gamma gamma.", "Delta delta.", "Epsilon epsilon.", "Beta one."]);
+  const link = pairOf(build(FIVE, far), "alpha", "beta");
+  assert.equal(link.level, 4);
+  assert.equal(link.type, "related-to");
+  assert.equal(link.weight, 1);
+  assert.equal(link.evidence, "Alpha one. … Beta one.");
 });
 
-test("an isolated topic gets its single strongest link, not one for every neighbour", () => {
-  const record = build(FIVE, pageOf(["Alpha one.", "Beta one. Gamma one.", ...SPACER.slice(1)]));
-  assert.ok(pairOf(record, "alpha", "beta"));
-  assert.ok(pairOf(record, "beta", "gamma"), "beta and gamma share a paragraph");
-  assert.equal(pairOf(record, "alpha", "gamma"), undefined, "alpha is connected already, so its neighbour gamma adds no second link");
+test("a heading line starts a new section: topics under different headings are not related at level 4", () => {
+  const page = pageOf(["Alpha one.", "Gamma gamma.", "Next section", "Delta delta.", "Epsilon epsilon.", "Beta one."], { headings: ["Next section"] });
+  const record = build(FIVE, page);
+  assert.equal(pairOf(record, "alpha", "beta"), undefined);
+  assert.equal(pairOf(record, "alpha", "gamma").level, 3, "next to each other, in the first section");
+  assert.equal(pairOf(record, "delta", "beta").level, 4, "the second section: epsilon lies between them");
 });
 
+test("the weight of a level 4 relation counts the sections that hold both topics", () => {
+  const page = pageOf(["One", "Alpha a.", "Gamma gamma.", "Delta delta.", "Beta b.", "Two", "Alpha again.", "Epsilon epsilon.", "Gamma again.", "Beta again."], { headings: ["One", "Two"] });
+  const link = pairOf(build(FIVE, page), "alpha", "beta");
+  assert.equal(link.level, 4);
+  assert.equal(link.weight, 2);
+});
 test("a sentence-level relation is always kept, whatever nearness would add", () => {
   const page = pageOf(["Alpha uses beta here.", "Alpha and gamma meet here.", "Beta and delta meet here.", "Epsilon here."]);
   const record = build(FIVE, page);
@@ -397,18 +414,19 @@ test("a short opinion piece, where no two topics share a sentence, still gets re
   assert.ok(pairOf(record, "retention", "customer service"));
 });
 
-test("at most 20 relations are kept, heaviest first", () => {
+test("all 45 pairs of ten topics can be recorded, and the cap is 45", () => {
   const names = "alpha beta gamma delta epsilon zeta eta theta iota kappa".split(" ");
   const everyone = `${names.join(" and ")} met.`;
   const page = pageOf([everyone, everyone, "Alpha and beta met again."]);
   const record = build(names, page);
-  assert.equal(record.relations.length, ONTOLOGY_LIMITS.maxRelations);
-  assert.equal(record.relations[0].weight, 3);
+  assert.equal(ONTOLOGY_LIMITS.maxRelations, 45);
+  assert.equal(record.relations.length, 45);
+  assert.equal(record.relations[0].weight, 3, "the pair seen in the most sentences is first");
   const weights = record.relations.map((r) => r.weight);
   assert.deepEqual([...weights].sort((a, b) => b - a), weights);
+  assert.ok(record.relations.every((r) => r.level === 1));
   assert.ok(validateRecord(record));
 });
-
 test("on a page in another language every relation is related-to", () => {
   const page = pageOf(["阿尔法和贝塔一起出现。阿尔法和贝塔又出现。阿尔法。贝塔。"]);
   const record = build(["阿尔法", "贝塔"], page);
@@ -455,11 +473,12 @@ test("a page with no usable words gives no candidates, and buildRecord then repo
 test("the record holds no page text beyond a clipped sentence per topic and per relation", () => {
   const record = build(["session", "cookie", "proxy", "load balancer", "idle connection"], sessionPage());
   const json = JSON.stringify(record);
-  assert.ok(json.length < 4000, `record is ${json.length} characters`);
+  assert.ok(json.length < 20000, `record is ${json.length} characters`);
   assert.ok(!json.includes(sessionPage().text));
   assert.deepEqual(Object.keys(record).sort(), ["dropped", "id", "relations", "source", "terms", "version"]);
+  assert.equal(record.version, 2);
+  assert.ok(record.relations.every((r) => Object.keys(r).sort().join() === "evidence,from,level,to,type,weight"));
 });
-
 test("the source records the address without its hash", () => {
   assert.equal(build(["session"], sessionPage()).source.url, "https://example.com/docs/sessions");
 });

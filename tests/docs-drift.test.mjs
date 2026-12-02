@@ -123,6 +123,7 @@ const LIMITS = [
   ["shared/ontology/study.js", "STUDY_LIMITS.maxQuestions", /maxQuestions:\s*(\d+)/],
   ["shared/ontology/study.js", "STUDY_LIMITS.maxQueries", /maxQueries:\s*(\d+)/],
   ["shared/ontology/study.js", "STUDY_LIMITS.maxLinksPerQuery", /maxLinksPerQuery:\s*(\d+)/],
+  ["shared/ontology/study.js", "STUDY_LIMITS.maxRelationLines", /maxRelationLines:\s*(\d+)/],
 ];
 
 /** The ways a number can be written on the page: 12000, 12,000, 15 s or 15 seconds, 1,500 ms. */
