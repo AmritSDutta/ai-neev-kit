@@ -10,7 +10,7 @@ One shared AI library and two Chrome extensions built on it.
 | --- | --- |
 | `shared/` | The AI library: language models (Gemini and OpenAI-compatible), web research (Tavily, Firecrawl, TinyFish), decision models (Jev, Gemini, OpenAI), encrypted settings, WebMCP page-tool discovery, and the chat and settings UI. Plain JavaScript. The one runtime dependency is `markdown-it`, which formats replies. |
 | `agent/` | Chrome extension. Finds the tools a web page registers (WebMCP), lets a language model use them, and asks you before any tool changes the page. |
-| `reader/` | Chrome extension. A side panel that answers questions about the page you are reading, with citations, and can search the web. It never changes the page's content, and only overlays a notice bar while it can see the page. |
+| `reader/` | Chrome extension. A side panel that answers questions about the page you are reading, with citations, and can search the web. It never changes the page's content. It overlays a notice bar while it can see the page, and highlights passages when you ask where the page talks about something. |
 
 Both extensions import the same `shared/` code. They differ in permissions, features, and layout. Full requirements are in [`docs/PLAN.md`](docs/PLAN.md). Every choice the plan left open is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md). The documentation site source is in [`docs/`](docs/).
 

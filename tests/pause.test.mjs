@@ -146,7 +146,7 @@ test("reader: a paused tab is never read, by any path, and a question sends noth
   assert.match(turn, /const current = paused \? null : \(await refreshSnapshot\(\)\) \?\? snapshot;/);
   assert.match(turn, /const routing = paused \? null : await routeWithDecision/);
   assert.match(turn, /allowedHosts: \(\) => \[paused \? null : hostOfUrl\(current\?\.url\)/, "the page host is not pre-approved while paused");
-  assert.match(turn, /buildSystemInstruction\(\{ snapshot: current, routing, paused \}\)/);
+  assert.match(turn, /buildSystemInstruction\(\{ snapshot: current, routing, paused, canHighlight \}\)/);
 });
 
 test("reader: pausing cancels the reply and approvals, drops the page copy and the banner; resuming reads again", () => {

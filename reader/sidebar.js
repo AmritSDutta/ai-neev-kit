@@ -18,6 +18,7 @@ import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-
 import { createReaderStore } from "./store.js";
 import { extractPage } from "./extract.js";
 import { buildSystemInstruction } from "./prompt.js";
+import { highlightInPage, resetHighlightToolBudget, isHighlightTool, HIGHLIGHT_NAME, HIGHLIGHT_LIMITS } from "./highlight.js";
 import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, buildSourceChips } from "./tools.js";
 import { createNotes, NOTES_KEY, NOTES_HASH } from "./notes.js";
 import { renderContextPanel, originLine } from "./context-panel.js";
@@ -80,6 +81,34 @@ async function main() {
     onClear: () => { history = []; },
   });
 
+  /* ---------- highlights ---------- */
+
+  // Tabs where this panel painted highlights. They end with the page (navigation, reload), so a load clears the entry.
+  const highlighted = new Set();
+  const clearButton = $("clear-highlights");
+  function showClearButton() {
+    clearButton.hidden = !highlighted.has(tabId);
+  }
+  async function paint(id, cmd) {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: id, frameIds: [0] },
+      func: highlightInPage,
+      args: [{ ...cmd, name: HIGHLIGHT_NAME, limits: HIGHLIGHT_LIMITS }],
+    });
+    return injection?.result;
+  }
+  async function clearHighlights(id) {
+    if (id == null || !highlighted.has(id)) return;
+    highlighted.delete(id);
+    showClearButton();
+    try {
+      await paint(id, { action: "clear" });
+    } catch {
+      // no access any more, or the page is gone: its highlights went with it
+    }
+  }
+  clearButton.addEventListener("click", () => clearHighlights(tabId));
+
   const pausedNotice = $("paused-notice");
   const pauseButton = mountPauseButton({ button: $("pause-tab"), appName: "the Reader", onToggle: (on) => setPausedTab(on) });
 
@@ -101,6 +130,7 @@ async function main() {
       chat.setSendEnabled(true);
       snapshot = null;
       snapshotMessage = PAUSED_MESSAGE;
+      clearHighlights(tabId);
       showPause();
       showContext();
     } else {
@@ -211,12 +241,16 @@ async function main() {
     resetDecisionToolBudget();
     resetDictionaryToolBudget();
     resetMathToolBudget();
+    resetHighlightToolBudget();
     const webUrls = [];
+    const turnTab = tabId;
+    const turnToken = tabToken;
 
     try {
       const paused = isPaused();
       // read the page as it is now, including the selection; a paused tab is not read and sends nothing about the page
       const current = paused ? null : (await refreshSnapshot()) ?? snapshot;
+      const canHighlight = !paused && Boolean(current?.text);
       if (!gate.isCurrent(turn)) return;
       const routing = paused ? null : await routeWithDecision({ settings, message: text, snapshot: current });
       // A fetch or scrape the model chose asks first, unless the address is the page's own host or one the user typed.
@@ -230,11 +264,30 @@ async function main() {
         message: text,
         history,
         signal: turn.signal,
-        tools: buildReaderTools(settings),
-        systemInstruction: buildSystemInstruction({ snapshot: current, routing, paused }),
-        executeTool: (tool, args) => executeReaderTool({ tool, args, settings, egress }),
+        tools: buildReaderTools(settings, { canHighlight }),
+        systemInstruction: buildSystemInstruction({ snapshot: current, routing, paused, canHighlight }),
+        executeTool: (tool, args) => executeReaderTool({
+          tool, args, settings, egress,
+          // Pinned to the tab this turn started in. A pause or a tab switch during the turn stops it.
+          runHighlight: async ({ quotes }) => {
+            if (!gate.isCurrent(turn) || tabToken !== turnToken) throw new Error("The active tab changed during this turn.");
+            if (isPaused()) throw new Error("This tab is paused. Resume it to highlight the page.");
+            const result = await paint(turnTab, { action: "highlight", quotes, scroll: true });
+            if (result?.ok && result.ranges > 0) highlighted.add(turnTab);
+            else if (result?.ok) highlighted.delete(turnTab);
+            showClearButton();
+            return result;
+          },
+        }),
         log: (event) => {
           if (!gate.isCurrent(turn)) return;
+          if (isHighlightTool(event.tool.name)) {
+            const badges = ["highlights page"];
+            if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges });
+            else if (event.kind === "tool_result") chat.appendToolResult({ name: event.tool.name, result: event.result, badges });
+            else if (event.kind === "tool_error") chat.appendToolResult({ name: event.tool.name, result: { error: event.error }, isError: true, badges });
+            return;
+          }
           const badges = [isWebTool(event.tool.name) ? "web" : isDictionaryTool(event.tool.name) ? "dictionary" : isMathTool(event.tool.name) ? "math" : "decision", "read-only"];
           if (event.kind === "tool_call") chat.appendToolCall({ name: event.tool.name, args: event.args, badges });
           else if (event.kind === "tool_result") {
@@ -286,6 +339,7 @@ async function main() {
 
   function setTab(id) {
     if (id === tabId) return;
+    clearHighlights(tabId); // highlights belong to the tab they were drawn on, and go when the panel leaves it
     tabId = id;
     tabToken += 1;
     snapshot = null;
@@ -297,6 +351,7 @@ async function main() {
     chat.hideThinking();
     chat.setSendEnabled(true);
     showPause();
+    showClearButton();
     showContext();
     refreshSnapshot();
   }
@@ -308,6 +363,7 @@ async function main() {
     if (windowId === win.id) onActivated(id);
   });
   chrome.tabs.onRemoved.addListener((id) => {
+    highlighted.delete(id);
     optionsTabs.forget(id);
     pauses.forget(id);
   });
@@ -317,10 +373,12 @@ async function main() {
     if (isPaused()) {
       snapshot = null;
       snapshotMessage = PAUSED_MESSAGE;
+      clearHighlights(tabId);
       showContext();
     } else if (!snapshot) refreshSnapshot();
   });
   chrome.tabs.onUpdated.addListener((id, info) => {
+    if (info.status === "loading" && highlighted.delete(id) && id === tabId) showClearButton(); // a new page has no highlights
     if (id === tabId && info.status === "complete") refreshSnapshot();
   });
 

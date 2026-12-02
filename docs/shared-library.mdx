@@ -25,7 +25,7 @@ Start with the module table to find the folder you need. The key functions below
 
 ## Built-in tools
 
-Every tool the shared library declares to the model, by the name the model sees. All are read-only (`readOnlyHint: true`), so none needs approval, except that `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first when an address is not on the page you are on and was not in your message (`shared/web/egress-guard.js`). Counts are per message.
+Every tool the shared library declares to the model, by the name the model sees. All are read-only, except `builtin_highlight_page` (reader only, see below) (`readOnlyHint: true`), so none needs approval, except that `builtin_firecrawl_scrape` and `builtin_tinyfish_fetch` ask first when an address is not on the page you are on and was not in your message (`shared/web/egress-guard.js`). Counts are per message.
 
 | Tool | Defined in | Available when | Budget |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Every tool the shared library declares to the model, by the name the model sees.
 | `builtin_decide` | `shared/decision/tool.js` | A decision provider is ready and `decisionAsTool` is on | 10 calls |
 | `builtin_define_word` | `shared/dictionary/index.js` | Always, in both apps | 10 lookups |
 | `builtin_calculate` | `shared/math/index.js` | Always, in both apps | 10 calls |
+| `builtin_highlight_page` | `reader/highlight.js` | Reader only, when the page text was read and the tab is not paused. It paints; it is the one tool here that is not read-only | 3 calls, 10 quotes each |
 | `builtin_read_page` | `agent/page-read.js` | Agent only, when the tab answered the tool scan and is not paused (`canReadPage` in `agent/tools.js`) | 10 reads |
 
 Only one web provider's tools are declared at a time. Together the built-ins have their own budget of 8 tools and 12,000 characters, separate from page tools. See [Limits](/limits).

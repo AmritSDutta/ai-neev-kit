@@ -34,6 +34,7 @@ Counted from the moment you send a message until the reply is finished. A new me
 | Characters returned by web calls | 60,000 | `WEB_BUDGET.maxChars` |
 | Decision calls | 10 | `DECISION_BUDGET.maxCalls` |
 | Dictionary lookups | 10 | `DICTIONARY_BUDGET.maxCalls` |
+| Highlight calls (reader only) | 3 | `HIGHLIGHT_BUDGET.maxCalls` |
 | Math calls | 10 | `MATH_BUDGET.maxCalls` |
 | Agent: page reads (`builtin_read_page`) | 10 | `PAGE_READ_BUDGET` |
 | Agent: page tool calls | 20 | `PAGE_TOOL_BUDGET` |
@@ -74,6 +75,9 @@ Counted from the moment you send a message until the reply is finished. A new me
 | Characters per result | 2,000 | `MATH_LIMITS.maxResult` |
 | Precision, in digits | 64 | `MATH_LIMITS.maxPrecision` |
 | Word or phrase to look up, in characters | 64 | `DICTIONARY_LIMITS.maxWord` |
+| Quotes per highlight call | 10 | `HIGHLIGHT_LIMITS.maxQuotes` |
+| Characters per quote | 12 to 400 | `HIGHLIGHT_LIMITS.minQuoteChars`, `HIGHLIGHT_LIMITS.maxQuoteChars` |
+| Highlights per quote, and in total | 5 and 50 | `HIGHLIGHT_LIMITS.maxMatchesPerQuote`, `HIGHLIGHT_LIMITS.maxRanges` |
 | Meanings returned (parts of speech) | 6 | `DICTIONARY_LIMITS.maxMeanings` |
 | Definitions per meaning | 3 | `DICTIONARY_LIMITS.maxDefinitions` |
 | Synonyms and antonyms per meaning | 5 | `DICTIONARY_LIMITS.maxRelated` |

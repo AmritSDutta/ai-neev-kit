@@ -109,8 +109,9 @@ When the model uses a web or decision tool, the chat shows a card for the call a
 | `builtin_decide` | `decision`, `read-only` |
 | `builtin_define_word` | `dictionary`, `read-only` |
 | `builtin_calculate` | `math`, `read-only` |
+| `builtin_highlight_page` | `highlights page` |
 
-A failed call shows a red result card with the error. Cards open to show the arguments and the result. These tools never change anything, so none of them asks for approval.
+A failed call shows a red result card with the error. Cards open to show the arguments and the result. None of these tools changes the page's content, so none of them asks for approval. `builtin_highlight_page` only paints a highlight over text.
 
 If no model is set up, the panel says `Set up a language model first: open Settings and add an API key.`
 
