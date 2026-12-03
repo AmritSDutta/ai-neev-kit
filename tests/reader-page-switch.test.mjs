@@ -75,9 +75,9 @@ test("the settings page shows the switch at the top, opens Topics in its own tab
   assert.match(script, /store\.loadSettings\(\)\.then\(\(s\) => pageSwitch\.setTopicsEnabled\(s\.ontologyEnabled === true\)/);
 });
 
-test("the Topics page shows the switch in its header and opens Settings and Notes in the settings tab, so the graph stays", () => {
+test("the Topics page shows the switch centred at the top and opens Settings and Notes in the settings tab, so the graph stays", () => {
   const page = read("reader/ontology.html");
-  assert.match(page, /<header class="topics-bar">[\s\S]*?<nav id="page-switch" class="page-switch"><\/nav>\s*<\/header>/);
+  assert.match(page, /<div class="topics-app">\s*<div class="page-switch-row"><nav id="page-switch" class="page-switch"><\/nav><\/div>\s*<header class="topics-bar">/, "centred at the top, as on the settings page");
   const script = read("reader/ontology.js");
   assert.match(script, /const optionsTabs = createOptionsTabs\(\{ ext: chrome \}\);/);
   assert.match(script, /current: "topics"/);
@@ -99,8 +99,8 @@ test("the stylesheets style the switch and the Page context row with theme varia
   const theme = read("shared/ui/theme.css");
   for (const cls of ["page-switch-row", "page-switch", "page-switch-item", "page-switch-item.is-current"]) assert.match(theme, new RegExp(`\\.${cls.replace(".", "\\.")} \\{`), cls);
   assert.match(theme, /\.page-switch-item\[aria-disabled="true"\] \{[^}]*cursor: not-allowed;/);
-  assert.match(theme, /\.page-switch-row \{[^}]*justify-content: center;/, "centred over the settings column");
-  assert.match(read("reader/ontology.css"), /\.topics-bar \.page-switch \{\s*margin-left: auto;/, "at the right end of the full-width Topics header");
+  assert.match(theme, /\.page-switch-row \{[^}]*justify-content: center;/, "centred on both pages");
+  assert.doesNotMatch(read("reader/ontology.css"), /page-switch/, "the Topics page uses the same centred row, with no rule of its own");
   const block = theme.slice(theme.indexOf("/* ---- The reader's page switch"), theme.indexOf("/* ---- The haunting"));
   assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b|\brgb|\bhsl/);
   const app = read("reader/app.css");

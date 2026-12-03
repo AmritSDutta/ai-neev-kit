@@ -18,11 +18,6 @@
   flex-wrap: wrap;
 }
 
-/* the Topics page is full width: its switch goes to the right end of the header */
-.topics-bar .page-switch {
-  margin-left: auto;
-}
-
 .topics-bar h1 {
   margin: 0;
   font-size: 22px;
