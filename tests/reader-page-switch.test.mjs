@@ -77,7 +77,10 @@ test("the settings page shows the switch at the top, opens Topics in its own tab
 
 test("the Topics page shows the switch centred at the top and opens Settings and Notes in the settings tab, so the graph stays", () => {
   const page = read("reader/ontology.html");
-  assert.match(page, /<div class="topics-app">\s*<div class="page-switch-row"><nav id="page-switch" class="page-switch"><\/nav><\/div>\s*<header class="topics-bar">/, "centred at the top, as on the settings page");
+  assert.match(page, /<body data-theme="kiro">\s*<div class="page-switch-row"><nav id="page-switch" class="page-switch"><\/nav><\/div>\s*<div class="topics-app">\s*<header class="topics-bar">/, "first in the body, outside the padded Topics container, so it sits where it does on the settings page");
+  for (const settingsPage of ["reader/options.html", "agent/options.html"]) {
+    assert.match(read(settingsPage), /<body data-theme="kiro">\s*<div class="page-switch-row"><nav id="page-switch" class="page-switch"><\/nav><\/div>/, `${settingsPage}: the same place`);
+  }
   const script = read("reader/ontology.js");
   assert.match(script, /const optionsTabs = createOptionsTabs\(\{ ext: chrome \}\);/);
   assert.match(script, /current: "topics"/);
