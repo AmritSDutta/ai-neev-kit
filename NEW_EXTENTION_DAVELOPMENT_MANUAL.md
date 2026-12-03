@@ -1,6 +1,6 @@
 # Developer manual: build an extension on `shared/`
 
-`shared/` holds all the AI logic as plain ES modules. An extension is a thin shell that supplies the Chrome parts (side panel, tab access, storage). esbuild bundles the shell and the shared code it imports into `<app>/dist/`, and Chrome loads that folder. `reader/` is the smallest working example. Copy from it.
+`shared/` holds all the AI logic as plain ES modules. An extension is a thin shell that supplies the Chrome parts (side panel, tab access, storage). esbuild bundles the shell and the shared code it imports into `<app>/dist/`, and Chrome loads that folder. `reader/` is the smallest working example. Copy from it. The repo's own checklist for adding an app is in `docs/contributing.mdx` ("Add a third app on the skeleton").
 
 ## Rules
 
@@ -221,17 +221,8 @@ npm test
 
 In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select the `lens/` folder. Click the toolbar icon on a web page, open Settings, add a key, and ask a question. After you change `shared/` or `lens/`, rebuild and reload the extension.
 
-## Common problems
+## See also
 
-| Symptom | Cause |
-| --- | --- |
-| `Unknown storage app` | The app is not in `STORAGE_APPS`. |
-| A setting does not save | It has no default, or its type differs from the default. |
-| Build says a referenced file is missing | An entry is not in `APPS`, or the manifest or HTML names a missing file. |
-| `chrome.* is not allowed in shared/` | Move the call into your app and pass the result in. |
-| The page cannot be read | The toolbar icon was not clicked on that tab, or the page is a `chrome://` page. |
-| An API call fails | The host is missing from `host_permissions`. |
-| A tool never reaches the model | `capTools` dropped it (limit: 8 built-in tools and 12,000 characters). |
-| Changes have no effect | Run `npm run build` and reload the extension. |
-
-More: `docs/contributing.mdx` (add a tool or a setting), `docs/architecture.mdx`, `docs/limits.mdx`, `docs/security.mdx`.
+- `docs/contributing.mdx`: add a third app, a built-in tool, or a setting, and what a pull request needs.
+- `docs/shared-library.mdx`: every `shared/` module and its exports.
+- `docs/architecture.mdx`, `docs/limits.mdx`, `docs/security.mdx`.
