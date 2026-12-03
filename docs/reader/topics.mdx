@@ -7,7 +7,7 @@ description: The reader's Topics page: a glossary and a graph of the page's key 
 
 Source: `reader/ontology.html`, `reader/ontology.js`, `reader/ontology/` (`graph.js`, `view.js`, `interact.js`, `layout-static.js`, `store.js`, `draft.js`, `button-state.js`, `annotate.js`), `reader/sidebar.js`, `shared/ontology/`, and `.kiro/specs/ontology-topics/`.
 
-Topics turns the page you are reading into a short list of its main topics, a glossary sentence for each, and a graph of how they relate. It is off until you turn it on in the reader's settings (**Show Topics**). The code and the settings use the name `ontology`; the screens say Topics.
+Topics turns the page you are reading into a short list of its main topics, a glossary sentence for each, and a graph of how they relate. It is off until you turn it on in the reader's settings (**Show Topics**). The code and the settings use the name `ontology`; the screens say Topics. In the same way, the screens say **Deliberation** for the questions-and-reading box, and the code calls it `study` (`shared/ontology/study.js`, `reader/ontology/study.js`, and the `study-*` classes and ids).
 
 ## Turn it on and use it
 
@@ -69,19 +69,19 @@ Click **Annotate** in the toolbar (next to **Select all**, **Clear selection**, 
 - **Cancel.** The button reads **Cancel** while it works. Opening another graph also cancels it, and the answer is thrown away.
 - **The button is off** until a graph is open and a language model is set up. If nothing usable comes back, the page says `The model did not suggest any usable details. Try again.`
 
-Study uses the annotations of the selected topics as extra context, marked as general knowledge.
+Deliberation uses the annotations of the selected topics as extra context, marked as general knowledge.
 
-## Study: more questions and reading
+## Deliberation (`study` in the code): more questions and reading
 
-The **Study** section is full width, between the graph and **Saved graphs**. Questions and links sit in two columns (one column in a narrow window). Each column has **Copy all**: the questions as a numbered list, the links as each topic's name followed by `- Title: url` lines. Each question also keeps its own **Copy**.
+The **Deliberation** section is full width, between the graph and **Saved graphs**. Questions and links sit in two columns (one column in a narrow window). Each column has **Copy all**: the questions as a numbered list, the links as each topic's name followed by `- Title: url` lines. Each question also keeps its own **Copy**.
 
-Select the topics you want to dig into (a circle, a top term, a glossary entry, or **Select all**) and click **Suggest questions and reading** in the **Study** box.
+Select the topics you want to dig into (a circle, a top term, a glossary entry, or **Select all**) and click **Suggest questions and reading** in the **Deliberation** box.
 
 - **Questions.** The model suggests up to 8 questions about the selected topics. Each shows the selected topics it mentions as small buttons (a click selects that topic) and a **Copy** button. Clicking a question does nothing else: it is not sent to the chat.
 - **Ranking.** When a decision model is set in the settings, all the questions are rated in one request (relevance and clarity, on four levels: poor, fair, good, excellent), and they are then shown best first, each with its rating, for example `good (3/4)`. Nothing is removed. If no decision model is set, a grey line says `Set a decision model in Settings to rank these questions.` If the rating fails, the questions stay as they were and a line says `Scoring failed: <reason>.` If only some could not be rated, a line says how many.
 - **Further reading.** When web search is on in the settings, each of the first 3 selected topics (the best scored) is searched by name, and up to 5 links from each search are shown with their title, address, and a snippet. The links come only from your search provider, never from the model. They open in a new tab when you click them, and nothing fetches, opens, or previews them for you. Only `http` and `https` links are shown.
 - **When something fails.** The questions and the links are separate. If one fails, its error is shown in plain text and the other still appears. A failed search for one topic does not hide the others. With web search off, the questions still come, and the box says `Web search is off. Turn it on in Settings to see reading links.`
-- **Cancel.** The button becomes **Cancel** while Study works, and takes effect at once.
+- **Cancel.** The button becomes **Cancel** while Deliberation works, and takes effect at once.
 - **What is sent.** The names of the selected topics, with their definitions, their annotations if any, and the relations among them (never the page), go to your language model. With a decision model set, the same graph data and the suggested questions go to your decision provider, in one request. If web search is on, each topic's name goes to your search provider, with the date the reader adds to every search. The box says so.
 - **Nothing is saved.** The results are gone when you open another graph or reload the page. Click again for new ones.
 - **The button is off,** with the reason beside it, until a graph is open, a language model is set up, and at least one topic is selected.

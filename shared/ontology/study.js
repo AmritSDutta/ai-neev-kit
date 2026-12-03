@@ -1,3 +1,4 @@
+// Shown as Deliberation on the Topics page; the code keeps the name `study`.
 // Helpers for the Study button: a prompt for further questions, a tolerant check of the reply, search queries, and a safe
 // list of links. Pure. The web search itself is made by the app through the shared web tools, and the links come only from
 // that search, never from the model.

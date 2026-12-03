@@ -168,7 +168,7 @@ async function main() {
     } catch (err) {
       if (!controller.signal.aborted && state.study === mine) {
         $("study-results").replaceChildren();
-        say(err?.message || "Study failed.", "error");
+        say(err?.message || "Deliberation failed.", "error");
       }
     } finally {
       if (state.study === mine) {

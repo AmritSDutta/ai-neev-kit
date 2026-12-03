@@ -191,7 +191,7 @@ export function scoringNote(scores, items) {
 }
 
 export function renderStudy(doc, container, result, labels, { onSelect = () => {}, onCopy = () => {} } = {}) {
-  const note = result.capped ? el(doc, "p", "study-note muted", "Study used the 10 most frequent of the selected topics.") : null;
+  const note = result.capped ? el(doc, "p", "study-note muted", "Deliberation used the 10 most frequent of the selected topics.") : null;
 
   const questions = el(doc, "div", "study-column study-column-questions");
   const items = result.questions.items ?? [];

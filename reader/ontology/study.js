@@ -1,3 +1,4 @@
+// Shown as Deliberation on the Topics page; the code keeps the name `study` (this file, the `study-*` classes and ids).
 // Study: further questions and reading links for the topics the user selected on the Topics page.
 //
 // One model call suggests questions (the prompt carries only the selected topics, their definitions, and the sentences that
