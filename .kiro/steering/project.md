@@ -111,5 +111,6 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 - Check before finishing: `node` on `validate-mermaid.mjs` for each page with a diagram, and `check-pages.mjs` against the running preview (`docs7 dev docs --port 3333`).
 
 ## Documentation
+- Tool descriptions are sent on every model call: say what the tool does and returns, put limits and defaults only in the input schema, do not repeat the system prompt, keep "when to use it" in one place, keep examples only for needed syntax, and aim for about 300 characters. See docs/contributing.mdx ("Add a built-in tool").
 - Docs describe the project. What a change was or was not checked with goes in its pull request description, never in the docs. Do not write "not tested in Chrome", "checked in headless Chromium", or "could not run here" in any doc; use the acceptance statuses (Automated, Manual in Chrome, Manual live service, Owner) instead.
 - Avoid exact volatile counts (tests, tools, providers, themes, hosts); use an approximate count or none. Fixed limits from the code stay exact.
