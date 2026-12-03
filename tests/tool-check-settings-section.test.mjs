@@ -113,3 +113,13 @@ test("hostile text in the review stays text, and creates no new elements", async
   const doc = container.ownerDocument;
   for (const tag of ["IMG", "SCRIPT", "IFRAME"]) assert.equal(doc.created.filter((e) => e.tagName === tag).length, 0, tag);
 });
+
+test("the settings section shows the saved-rules line only for a review that used them", async () => {
+  const { container, store, section } = setup();
+  await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0, baseline: { savedOn: "2026-12-03", rulesRevision: 1 } });
+  await section.refresh();
+  assert.match(container.textContent, /Also used the saved WebMCP rules from 2026-12-03 \(revision 1\)/);
+  await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0 });
+  await section.refresh();
+  assert.ok(!/saved WebMCP rules/.test(container.textContent));
+});

@@ -20,6 +20,11 @@ export function standardLine({ hostsRead = [], webToolCount = 0 }) {
   return "Did not read the current standard, because web search is off. The model judged from what it already knew. Turn on web search in Settings to let it read the current standard.";
 }
 
+/** One line for a review that also used the saved WebMCP rules. It never changes what `standardLine` says about the live pages. */
+export function baselineLine({ savedOn, rulesRevision }) {
+  return `Also used the saved WebMCP rules from ${savedOn} (revision ${rulesRevision}). The live pages are the current standard.`;
+}
+
 function sourceLinks(doc) {
   const p = el(doc, "p", "tool-check-sources", "Sources: ");
   STANDARD_URLS.forEach((url, i) => {
@@ -34,7 +39,7 @@ function sourceLinks(doc) {
 }
 
 function reviewBody(doc, state, body, { maxItems } = {}) {
-  const { review, checked = 0, origins = [], hostsRead, webToolCount } = state;
+  const { review, checked = 0, origins = [], hostsRead, webToolCount, baseline = null } = state;
   body.append(el(doc, "p", "tool-check-meta", `Checked ${plural(checked, "tool")}${origins.length ? ` from ${origins.join(", ")}` : ""}.`));
 
   if (review.verdict === "dangerous") {
@@ -71,6 +76,7 @@ function reviewBody(doc, state, body, { maxItems } = {}) {
     }
   }
   body.append(el(doc, "p", "tool-check-standard", standardLine({ hostsRead, webToolCount })));
+  if (baseline) body.append(el(doc, "p", "tool-check-standard", baselineLine(baseline)));
 }
 
 /** Whether `review` has more suggestions or reasons than `maxItems` fully shows. */

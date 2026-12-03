@@ -105,11 +105,11 @@ export function mountToolCheck({ button, host, getSettings, isReady, requestAppr
       const checked = Math.min(snapshot.length, MAX_REVIEWED_TOOLS);
       if (out.review) {
         // The stored record keeps the full origin list; only the side panel's own display truncates it.
-        store?.save({ review: out.review, checked, origins, hostsRead: out.hostsRead, webToolCount: out.webToolCount }).catch(() => {});
+        store?.save({ review: out.review, checked, origins, hostsRead: out.hostsRead, webToolCount: out.webToolCount, baseline: out.baseline ?? null }).catch(() => {});
       }
       show(
         out.review
-          ? { kind: "review", review: out.review, checked, origins: shown, hostsRead: out.hostsRead, webToolCount: out.webToolCount }
+          ? { kind: "review", review: out.review, checked, origins: shown, hostsRead: out.hostsRead, webToolCount: out.webToolCount, baseline: out.baseline ?? null }
           : { kind: "unreadable", raw: out.raw },
         { focus: true },
       );

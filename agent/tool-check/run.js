@@ -4,6 +4,7 @@ import { sendChat } from "../../shared/llm/providers.js";
 import { executeWebTool, getWebTools, resetWebToolBudget } from "../../shared/web/registry.js";
 import { createEgressGuard, hostOfUrl } from "../../shared/web/egress-guard.js";
 import { REVIEWER_INSTRUCTION, STANDARD_HOSTS, buildReviewMessage } from "./prompt.js";
+import { getStandardTools, isStandardTool, executeStandardTool } from "./standard.js";
 import { parseReview } from "./parse.js";
 
 /** A fetched page counts as read only when real text came back, not an error page. */
@@ -23,15 +24,18 @@ export function hostsRead(result) {
 }
 
 /**
- * Reviews `tools` with the selected model. The model gets the active web provider's tools and no page tool.
+ * Reviews `tools` with the selected model. The model gets the active web provider's tools, the saved-rules tool
+ * (`builtin_webmcp_standard`, which needs no web search), and no page tool.
  * A fetch of the two standard hosts runs freely; any other address asks first, as in chat.
- * Resolves to `{ review, raw, hostsRead, webToolCount }`: `review` is null when the reply could not be read, and
- * `hostsRead` lists the standard hosts a fetch actually returned text for (what the model says does not count).
+ * Resolves to `{ review, raw, hostsRead, webToolCount, baseline }`: `review` is null when the reply could not be read,
+ * `hostsRead` lists the standard hosts a fetch actually returned text for (what the model says does not count), and
+ * `baseline` is `{ savedOn, rulesRevision }` when the model called the saved-rules tool, else null. Calling it is not reading the standard.
  * Throws what `sendChat` throws, including a cancelled turn (`error.cancelled`).
  */
 export async function runToolCheck({ settings, tools, requestApproval, signal, deps = {} }) {
-  const d = { sendChat, getWebTools, executeWebTool, resetWebToolBudget, createEgressGuard, ...deps };
+  const d = { sendChat, getWebTools, executeWebTool, resetWebToolBudget, createEgressGuard, getStandardTools, isStandardTool, executeStandardTool, ...deps };
   const read = new Set();
+  let baseline = null;
   d.resetWebToolBudget();
   const egress = d.createEgressGuard({ allowedHosts: STANDARD_HOSTS, requestApproval });
   const webTools = d.getWebTools(settings);
@@ -40,10 +44,16 @@ export async function runToolCheck({ settings, tools, requestApproval, signal, d
     settings,
     message: buildReviewMessage(tools),
     history: [],
-    tools: webTools,
+    tools: [...webTools, ...d.getStandardTools()],
     systemInstruction: REVIEWER_INSTRUCTION,
     signal,
     executeTool: async (tool, args) => {
+      // The saved rules need no network: they skip the egress guard and use none of the web budget.
+      if (d.isStandardTool(tool.name)) {
+        const saved = d.executeStandardTool(tool.name, args);
+        baseline = { savedOn: String(saved?.savedOn ?? ""), rulesRevision: Number(saved?.rulesRevision) };
+        return saved;
+      }
       const result = await egress.run(tool.name, args, () => d.executeWebTool(tool.name, args, settings));
       for (const host of hostsRead(result)) read.add(host);
       return result;
@@ -51,5 +61,5 @@ export async function runToolCheck({ settings, tools, requestApproval, signal, d
   });
 
   const raw = typeof reply?.text === "string" ? reply.text : "";
-  return { review: parseReview(raw), raw, hostsRead: [...read].sort(), webToolCount: webTools.length };
+  return { review: parseReview(raw), raw, hostsRead: [...read].sort(), webToolCount: webTools.length, baseline };
 }

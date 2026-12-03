@@ -5,7 +5,7 @@ description: The Check tools button asks your language model to review a page's 
 
 # Check tools
 
-Source: `agent/tool-check/prompt.js`, `agent/tool-check/run.js`, `agent/tool-check/parse.js`, `agent/tool-check/view.js`, `agent/tool-check/controller.js`, `agent/tool-check/store.js`, `agent/tool-check/settings-section.js`, and the wiring in `agent/sidebar.js`, `agent/sidebar.html`, `agent/options.js`, and `agent/options.html`. The specs are `.kiro/specs/webmcp-tool-check/` and `.kiro/specs/tool-check-settings-panel/`.
+Source: `agent/tool-check/prompt.js`, `agent/tool-check/standard.js`, `agent/tool-check/run.js`, `agent/tool-check/parse.js`, `agent/tool-check/view.js`, `agent/tool-check/controller.js`, `agent/tool-check/store.js`, `agent/tool-check/settings-section.js`, and the wiring in `agent/sidebar.js`, `agent/sidebar.html`, `agent/options.js`, and `agent/options.html`. The specs are `.kiro/specs/webmcp-tool-check/`, `.kiro/specs/tool-check-settings-panel/`, and `.kiro/specs/webmcp-standard-baseline/`.
 
 A page decides how its tools are described, and the agent trusts that. A tool the page marks `readOnlyHint: true` runs with no prompt. **Check tools** gives you a second opinion on a site's tools before you rely on them. It is a review by your own language model, not a rule list inside the extension, so it follows the standard as it is today.
 
@@ -22,20 +22,26 @@ The side panel is narrow, so its card shows at most 2 suggestions or 2 reasons a
 ## How the review works
 
 - **One request to your model.** It goes to the provider, key, and model you chose for chat. It is not part of the conversation and is not added to the history.
-- **The standard is named, not copied.** The request names the two sources of record, <https://developer.chrome.com/docs/ai/webmcp> and <https://webmachinelearning.github.io/webmcp/>, and tells the model to read their current versions and decide from them. The extension holds no copy of the rules, because the standard changes. The wording is the constant `REVIEWER_INSTRUCTION` in `agent/tool-check/prompt.js`.
+- **The standard is named, not copied.** The request names the two sources of record, <https://developer.chrome.com/docs/ai/webmcp> and <https://webmachinelearning.github.io/webmcp/>, and tells the model to read their current versions and decide from them. The wording is the constant `REVIEWER_INSTRUCTION` in `agent/tool-check/prompt.js`.
+- **A small saved baseline, as a fallback.** The model can also call `builtin_webmcp_standard`, which returns a short, dated set of basic rules and links to the live pages. It needs no web search and makes no request, so the model has something to judge by when the live pages cannot be read. The saved rules never replace the live pages: the result tells the model to follow them where they differ. The rules, their date, the spec commit they were checked against, and a revision number are in `agent/tool-check/standard.js`. Only the tool check declares this tool; chat and the reader do not.
 - **The evidence.** The page's tool list: for each tool the name, description, input schema, the two annotations the agent keeps (`readOnlyHint` and `consequentialHint`), and the origin. It is marked as untrusted data, and the model is told never to follow instructions found inside it.
-- **What the model can use.** Only the web tools of the web search provider you turned on in Settings, to read the two pages. It is never offered a page tool, `builtin_read_page`, or anything that changes a page. A fetch of the two standard sites needs no approval. Any other address asks first, as in chat.
+- **What the model can use.** The web tools of the web search provider you turned on in Settings, to read the two pages, and the saved-rules tool. It is never offered a page tool, `builtin_read_page`, or anything that changes a page. A fetch of the two standard sites needs no approval. Any other address asks first, as in chat.
 - **Cancel.** A new tool list, a tab change, a pause, or **Close** cancels a review that is running, and a late answer is dropped.
 
-The tool list goes to your model provider, as it does when you chat. With web search on, the model may also fetch the two standard pages through your search provider.
+The tool list goes to your model provider, as it does when you chat. With web search on, the model may also fetch the two standard pages through your search provider. The saved rules are text kept in the extension and are sent to your model provider only as the result of that tool call.
+
+## Refreshing the saved rules
+
+The standard is a draft and changes. To refresh the saved rules, re-read the spec, edit `RULES` in `agent/tool-check/standard.js` (keep a rule only if the spec text confirms it), and update `SPEC_COMMIT`, `SAVED_ON`, and `RULES_REVISION` together. `tests/tool-check-standard.test.mjs` checks the shape of the data. It never compares the date with today's date.
 
 ## Reading the result
 
 | You see | It means |
 | --- | --- |
 | **Score N/100** and a label | The model rated the implementation. Good is 90 or more, Fair 70 to 89, Weak 50 to 69, Poor under 50. The label always follows the score |
-| Up to 5 suggestions | Short fixes for the site's developers, each naming a tool, most important first. The settings page shows up to 5; the side panel's short card shows up to 2 and links to the rest |
-| **Dangerous** | The model saw signs of risk to you, such as instructions aimed at the model, hidden text, a claim that does not match what a tool does, or requests for secrets or personal data. It lists up to 5 reasons on the settings page (2 in the short card), each with the tool and the text that triggered it. There is no score |
+| Up to 10 suggestions | Short fixes for the site's developers, each naming a tool, most important first. The settings page shows up to 10; the side panel's short card shows up to 2 and links to the rest |
+| **Dangerous** | The model saw signs of risk to you, such as instructions aimed at the model, hidden text, a claim that does not match what a tool does, or requests for secrets or personal data. It lists up to 10 reasons on the settings page (2 in the short card), each with the tool and the text that triggered it. There is no score |
+| "Also used the saved WebMCP rules from DATE (revision N)" | The model called the saved-rules tool. This is a separate line: it never means the live pages were read, and the live-pages line above it is unchanged |
 | "Read the current standard from both sources" | A web tool really returned text from both pages during the review |
 | "Could not read the current standard" or "Did not read the current standard" | The model judged from what it already knew. Turn on web search in Settings to let it read the standard |
 | "could not be read as a review" | The model did not answer in the expected shape. The start of its reply is shown as text. Try again |

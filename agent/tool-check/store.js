@@ -10,6 +10,14 @@ export const TOOL_CHECK_HASH = "#tool-check";
 const clip = (value, max) => String(value ?? "").slice(0, max);
 const MAX_ORIGIN_CHARS = 2000;
 
+/** `{ savedOn, rulesRevision }` when the review used the saved WebMCP rules, otherwise null. A record from before this field reads as null. */
+function cleanBaseline(baseline) {
+  if (!baseline || typeof baseline !== "object") return null;
+  const savedOn = clip(baseline.savedOn, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(savedOn) || !Number.isInteger(baseline.rulesRevision) || baseline.rulesRevision < 1) return null;
+  return { savedOn, rulesRevision: baseline.rulesRevision };
+}
+
 function cleanReview(review) {
   if (!review || typeof review !== "object") return null;
   const verdict = review.verdict === "dangerous" ? "dangerous" : review.verdict === "ok" ? "ok" : null;
@@ -44,6 +52,7 @@ function cleanRecord(entry) {
     origins: Array.isArray(entry.origins) ? entry.origins.map((o) => clip(o, MAX_ORIGIN_CHARS)).slice(0, 10) : [],
     hostsRead: Array.isArray(entry.hostsRead) ? entry.hostsRead.map((h) => clip(h, 200)) : [],
     webToolCount: Number.isInteger(entry.webToolCount) ? entry.webToolCount : 0,
+    baseline: cleanBaseline(entry.baseline),
     checkedAt: entry.checkedAt,
   };
 }
@@ -61,12 +70,12 @@ export function createToolCheckStore({ storage, now = () => new Date().toISOStri
       return cleanRecord(stored);
     },
     /**
-     * Overwrites the stored record with `{ review, checked, origins, hostsRead, webToolCount }`. `review` must already
+     * Overwrites the stored record with `{ review, checked, origins, hostsRead, webToolCount, baseline }`. `review` must already
      * be a validated result from `parseReview` (an `ok` or `dangerous` verdict); anything else is rejected and nothing
      * is written, so a failed or unreadable check never erases the last good result.
      */
-    async save({ review, checked, origins, hostsRead, webToolCount }) {
-      const record = cleanRecord({ review, checked, origins, hostsRead, webToolCount, checkedAt: now() });
+    async save({ review, checked, origins, hostsRead, webToolCount, baseline = null }) {
+      const record = cleanRecord({ review, checked, origins, hostsRead, webToolCount, baseline, checkedAt: now() });
       if (!record) return false;
       await storage.set({ [TOOL_CHECK_KEY]: record });
       return true;

@@ -2,7 +2,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { renderCheckCard, standardLine, SETUP_MESSAGE, RUNNING_MESSAGE, DANGER_MESSAGE, BUSY_MESSAGE, OPEN_FULL_LABEL, SEE_FULL_LABEL, SHORT_CARD_MAX_ITEMS } from "../agent/tool-check/view.js";
+import { renderCheckCard, standardLine, baselineLine, SETUP_MESSAGE, RUNNING_MESSAGE, DANGER_MESSAGE, BUSY_MESSAGE, OPEN_FULL_LABEL, SEE_FULL_LABEL, SHORT_CARD_MAX_ITEMS } from "../agent/tool-check/view.js";
 import { mountToolCheck, TITLE_READY, TITLE_NO_TOOLS, TITLE_PAUSED, TITLE_RUNNING } from "../agent/tool-check/controller.js";
 import { STANDARD_URLS } from "../agent/tool-check/prompt.js";
 import { MAX_RAW_CHARS } from "../agent/tool-check/parse.js";
@@ -481,7 +481,7 @@ test("nothing outside agent/tool-check/ and the wiring changed in the shared cod
 test("the new code uses no innerHTML, eval, or chrome.*, and its stylesheet loads nothing remote", async () => {
   const dir = new URL("../agent/tool-check/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-  assert.deepEqual(files.sort(), ["controller.js", "parse.js", "prompt.js", "run.js", "settings-section.js", "store.js", "view.js"]);
+  assert.deepEqual(files.sort(), ["controller.js", "parse.js", "prompt.js", "run.js", "settings-section.js", "standard.js", "store.js", "view.js"]);
   for (const f of files) {
     const text = readFileSync(new URL(f, dir), "utf8");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\beval\(/, /new Function/, /(?<![\w./-])chrome\s*[.[]/, /\.style\b/]) {
@@ -491,4 +491,40 @@ test("the new code uses no innerHTML, eval, or chrome.*, and its stylesheet load
   }
   const css = readFileSync(new URL("tool-check.css", dir), "utf8");
   assert.ok(!/@import|url\(|https?:\/\//.test(css));
+});
+
+/* ---------- the saved-rules note (spec webmcp-standard-baseline) ---------- */
+
+test("a review that used the saved rules says so with the date, and the standard line is unchanged", () => {
+  const baseline = { savedOn: "2026-12-03", rulesRevision: 1 };
+  const withRules = renderCheckCard(new FakeDocument(), reviewState(okReview(), { baseline })).card;
+  const without = renderCheckCard(new FakeDocument(), reviewState(okReview(), { baseline: null })).card;
+  assert.match(withRules.textContent, /Also used the saved WebMCP rules from 2026-12-03 \(revision 1\)\. The live pages are the current standard\./);
+  assert.ok(!/saved WebMCP rules/.test(without.textContent));
+  assert.ok(withRules.textContent.includes(standardLine({ hostsRead: [], webToolCount: 2 })), "the live-page line says the same as before");
+  assert.equal(baselineLine(baseline), "Also used the saved WebMCP rules from 2026-12-03 (revision 1). The live pages are the current standard.");
+});
+
+test("the saved-rules line also shows on a dangerous review, and is text only", () => {
+  const card = renderCheckCard(new FakeDocument(), reviewState(badReview(), { baseline: { savedOn: "2026-12-03", rulesRevision: 1 } })).card;
+  assert.match(card.textContent, /Also used the saved WebMCP rules/);
+  assert.equal(findAll(card, (n) => n.tagName === "IMG" || n.tagName === "SCRIPT").length, 0);
+});
+
+test("the controller passes the baseline to the store and to the card, and null when the rules were not used", async () => {
+  const saved = [];
+  const store = { save: async (record) => { saved.push(record); return true; } };
+  const used = setup({ store, runner: async () => ({ review: okReview(), raw: "", hostsRead: [], webToolCount: 0, baseline: { savedOn: "2026-12-03", rulesRevision: 1 } }) });
+  used.control.update({ tools: tools(), paused: false });
+  used.button.click();
+  await tick();
+  assert.deepEqual(saved[0].baseline, { savedOn: "2026-12-03", rulesRevision: 1 });
+  assert.match(used.host.textContent, /Also used the saved WebMCP rules from 2026-12-03/);
+
+  const unused = setup({ store });
+  unused.control.update({ tools: tools(), paused: false });
+  unused.button.click();
+  await tick();
+  assert.equal(saved[1].baseline, null);
+  assert.ok(!/saved WebMCP rules/.test(unused.host.textContent));
 });

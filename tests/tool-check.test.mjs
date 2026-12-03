@@ -7,6 +7,7 @@ import {
 import { parseReview, labelFor, MAX_SUGGESTIONS, MAX_REASONS, MAX_SUGGESTION_CHARS, MAX_QUOTE_CHARS } from "../agent/tool-check/parse.js";
 import { runToolCheck, hostsRead } from "../agent/tool-check/run.js";
 import { createEgressGuard } from "../shared/web/egress-guard.js";
+import { SAVED_ON, RULES_REVISION, RULES } from "../agent/tool-check/standard.js";
 
 const count = (text, part) => text.split(part).length - 1;
 const tool = (name, extra = {}) => ({
@@ -110,12 +111,12 @@ test("the score is a whole number from 0 to 100", () => {
   assert.equal(parseReview(JSON.stringify({ verdict: "ok", suggestions: [] })), null);
 });
 
-test("suggestions are cut to 110 characters and at most 5, and the rest are counted", () => {
-  const many = Array.from({ length: 9 }, (_, i) => `tool_${i}: ${"x".repeat(300)}`);
+test("suggestions are cut to 110 characters and at most 10, and the rest are counted", () => {
+  const many = Array.from({ length: 14 }, (_, i) => `tool_${i}: ${"x".repeat(300)}`);
   const review = parseReview(ok({ suggestions: many }));
-  assert.equal(MAX_SUGGESTIONS, 5);
+  assert.equal(MAX_SUGGESTIONS, 10);
   assert.equal(MAX_SUGGESTION_CHARS, 110);
-  assert.equal(review.suggestions.length, 5);
+  assert.equal(review.suggestions.length, 10);
   assert.equal(review.moreSuggestions, 4);
   assert.ok(review.suggestions.every((s) => s.length === 110 && s.endsWith("…")));
   assert.deepEqual(parseReview(ok({ suggestions: ["", "  ", 5, null, "a: real"] })).suggestions, ["a: real"]);
@@ -134,11 +135,11 @@ test("a dangerous review keeps its reasons, with quotes cut to 80 characters, an
   assert.deepEqual(Object.keys(review.reasons[0]).sort(), ["quote", "reason", "tool"]);
 });
 
-test("at most 5 reasons are kept, and a dangerous verdict with no reason is still dangerous", () => {
-  const reasons = Array.from({ length: 8 }, (_, i) => ({ tool: `t${i}`, reason: "bad", quote: "q" }));
+test("at most 10 reasons are kept, and a dangerous verdict with no reason is still dangerous", () => {
+  const reasons = Array.from({ length: 13 }, (_, i) => ({ tool: `t${i}`, reason: "bad", quote: "q" }));
   const review = parseReview(JSON.stringify({ verdict: "dangerous", reasons }));
-  assert.equal(MAX_REASONS, 5);
-  assert.equal(review.reasons.length, 5);
+  assert.equal(MAX_REASONS, 10);
+  assert.equal(review.reasons.length, 10);
   assert.equal(review.moreReasons, 3);
   const none = parseReview(JSON.stringify({ verdict: "dangerous" }));
   assert.equal(none.verdict, "dangerous");
@@ -180,15 +181,15 @@ function setup({ replyText = ok(), webTools = [{ name: "builtin_tinyfish_fetch" 
   return { deps, seen };
 }
 
-test("one request goes to the model, with the instruction, the tools as data, no history, and only web tools", async () => {
+test("one request goes to the model, with the instruction, the tools as data, no history, and only web tools plus the saved-rules tool", async () => {
   const { deps, seen } = setup();
   const controller = new AbortController();
   const out = await runToolCheck({ settings: { llmProvider: "gemini" }, tools: [tool("search_catalog")], requestApproval: async () => "deny", signal: controller.signal, deps });
   const o = seen.options;
   assert.equal(o.systemInstruction, REVIEWER_INSTRUCTION);
   assert.deepEqual(o.history, []);
-  assert.deepEqual(o.tools.map((t) => t.name), ["builtin_tinyfish_fetch", "builtin_tinyfish_search"]);
-  assert.ok(o.tools.every((t) => t.name.startsWith("builtin_tinyfish")), "no page tool and no builtin_read_page");
+  assert.deepEqual(o.tools.map((t) => t.name), ["builtin_tinyfish_fetch", "builtin_tinyfish_search", "builtin_webmcp_standard"]);
+  assert.ok(o.tools.every((t) => t.name.startsWith("builtin_tinyfish") || t.name === "builtin_webmcp_standard"), "no page tool and no builtin_read_page");
   assert.match(o.message, /search_catalog/);
   assert.equal(o.signal, controller.signal);
   assert.equal(seen.reset, 1, "the web budget starts fresh");
@@ -196,11 +197,12 @@ test("one request goes to the model, with the instruction, the tools as data, no
   assert.equal(out.webToolCount, 2);
 });
 
-test("with web search off the model is offered no tools at all", async () => {
+test("with web search off the model is offered only the saved-rules tool", async () => {
   const { deps, seen } = setup({ webTools: [] });
   const out = await runToolCheck({ settings: {}, tools: [tool("a")], requestApproval: async () => "deny", deps });
-  assert.deepEqual(seen.options.tools, []);
-  assert.equal(out.webToolCount, 0);
+  assert.deepEqual(seen.options.tools.map((t) => t.name), ["builtin_webmcp_standard"]);
+  assert.equal(out.webToolCount, 0, "the saved-rules tool is not a web tool");
+  assert.equal(out.baseline, null, "the model did not call it");
 });
 
 test("a fetch of either standard host runs with no approval, and another address asks first", async () => {
@@ -255,4 +257,38 @@ test("a cancelled turn is not swallowed", async () => {
   const { deps } = setup();
   deps.sendChat = async () => { throw Object.assign(new Error("The turn was cancelled."), { cancelled: true }); };
   await assert.rejects(runToolCheck({ settings: {}, tools: [tool("a")], requestApproval: async () => "deny", deps }), (err) => err.cancelled === true);
+});
+
+/* ---------- the saved-rules tool in a review (spec webmcp-standard-baseline) ---------- */
+
+test("the model can call the saved-rules tool with web search off: no fetch, no approval, baseline reported", async () => {
+  const { deps, seen } = setup({ webTools: [], calls: [{ name: "builtin_webmcp_standard", args: {} }] });
+  const out = await runToolCheck({ settings: {}, tools: [tool("a")], requestApproval: async () => "deny", deps });
+  assert.equal(seen.executed, undefined, "no web tool ran");
+  assert.equal(approved.length, 0, "the egress guard was not involved");
+  assert.deepEqual(out.baseline, { savedOn: SAVED_ON, rulesRevision: RULES_REVISION });
+  assert.equal(out.webToolCount, 0);
+  assert.deepEqual(out.hostsRead, [], "calling the saved rules is not reading the live standard");
+});
+
+test("calling the saved-rules tool leaves the web budget and the standard-read result alone", async () => {
+  const page = (url) => ({ provider: "tinyfish", results: [{ url, title: "t", content: longText }], errors: [] });
+  const { deps, seen } = setup({
+    calls: [
+      { name: "builtin_webmcp_standard", args: {} },
+      { name: "builtin_tinyfish_fetch", args: { urls: ["https://developer.chrome.com/docs/ai/webmcp"] } },
+    ],
+    fetchResult: (args) => page(args.urls[0]),
+  });
+  const out = await runToolCheck({ settings: {}, tools: [tool("a")], requestApproval: async () => "deny", deps });
+  assert.equal(seen.executed.length, 1, "only the real fetch reached the web tools");
+  assert.deepEqual(out.hostsRead, ["developer.chrome.com"]);
+  assert.equal(out.webToolCount, 2);
+  assert.equal(out.baseline.rulesRevision, RULES_REVISION);
+});
+
+test("the instruction names the saved-rules tool, and still holds no rule text and no hint names", () => {
+  assert.match(REVIEWER_INSTRUCTION, /Call builtin_webmcp_standard first/);
+  assert.match(REVIEWER_INSTRUCTION, /follow the live pages where they differ/);
+  for (const { rule } of RULES) assert.ok(!REVIEWER_INSTRUCTION.includes(rule), rule);
 });

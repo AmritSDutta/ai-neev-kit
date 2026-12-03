@@ -102,3 +102,27 @@ test("long or malformed fields are capped and odd shapes do not throw", async ()
   assert.equal(loaded.origins.length, 10, "capped to 10 origins");
   assert.ok(loaded.origins[0].length <= 2000);
 });
+
+/* ---------- the saved-rules note (spec webmcp-standard-baseline) ---------- */
+
+test("baseline round-trips, and a record saved without it loads with baseline null", async () => {
+  const storage = fakeStorage();
+  const store = createToolCheckStore({ storage, now: () => "2026-12-03T00:00:00.000Z" });
+  await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0, baseline: { savedOn: "2026-12-03", rulesRevision: 1 } });
+  assert.deepEqual((await store.load()).baseline, { savedOn: "2026-12-03", rulesRevision: 1 });
+  await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0 });
+  assert.equal((await store.load()).baseline, null);
+  // a record written before this field existed
+  const old = fakeStorage({ [TOOL_CHECK_KEY]: { review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0, checkedAt: "2026-12-01T00:00:00.000Z" } });
+  assert.equal((await createToolCheckStore({ storage: old }).load()).baseline, null);
+});
+
+test("a malformed baseline is stored as null, and extra fields are dropped", async () => {
+  const store = createToolCheckStore({ storage: fakeStorage() });
+  for (const bad of ["2026-12-03", 5, [], { savedOn: "yesterday", rulesRevision: 1 }, { savedOn: "2026-12-03", rulesRevision: "1" }, { savedOn: "2026-12-03", rulesRevision: 0 }, { rulesRevision: 1 }]) {
+    await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0, baseline: bad });
+    assert.equal((await store.load()).baseline, null, JSON.stringify(bad));
+  }
+  await store.save({ review: okReview(), checked: 1, origins: [], hostsRead: [], webToolCount: 0, baseline: { savedOn: "2026-12-03", rulesRevision: 2, extra: "x" } });
+  assert.deepEqual(Object.keys((await store.load()).baseline).sort(), ["rulesRevision", "savedOn"]);
+});

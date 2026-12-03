@@ -1,7 +1,7 @@
 // Reads the model's review. The reply is data: only the fields below are kept, each is limited, and anything else is dropped.
 
-export const MAX_SUGGESTIONS = 5;
-export const MAX_REASONS = 5;
+export const MAX_SUGGESTIONS = 10;
+export const MAX_REASONS = 10;
 export const MAX_SUGGESTION_CHARS = 110;
 export const MAX_QUOTE_CHARS = 80;
 export const MAX_RAW_CHARS = 1000;
