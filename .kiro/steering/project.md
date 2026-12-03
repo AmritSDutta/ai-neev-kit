@@ -94,11 +94,11 @@ Every built-in tool has `annotations: { readOnlyHint: true, consequentialHint: f
 - Tool declarations: 23 tools, 2,000 characters per description, 8,000 per schema, 44,000 total.
 - Tool result sent back to the LLM: 32,000 characters, marked `[truncated N chars]`.
 - Web results: default 5 (maximum 10), 2,000 characters per snippet or content, 12,000 per tool result, marked ` …[truncated]`.
-- HTTP timeout 30 s (Firecrawl scrape 60 s). One retry on 429 or 503 after 1,000 ms.
+- HTTP timeout 30 s (Firecrawl scrape 60 s). One retry on 429 or 503 after 2,000 ms.
 - WebMCP timeouts: 8 s for list, 20 s for execute. Agent approval times out after 60 s and denies.
 - Chat tool loop: maximum 8 steps.
 - Jev `state` is at most 100,000 characters.
-- Error format: `<Provider> <status> <statusText>: <first 300 chars>`, with the API key replaced by `[redacted]`.
+- Error format: `<Provider> <what happened> (HTTP <code>). <the provider's reason, or what to do>` (`httpError` in `shared/web/http.js`), with the API key replaced by `[redacted]`. The error keeps `status` and the redacted `body`; read those, not the message text.
 
 ## Docs sync
 - `docs/` is a docs7 site. `docs/docs.json` lists every page in `navigation.groups`, and each `.mdx` page is in that list.

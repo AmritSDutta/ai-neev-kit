@@ -69,12 +69,12 @@ test("validates arguments before any request", async () => {
   assert.equal(mock.calls.length, 0);
 });
 
-test("error text is provider-prefixed, cut to 300 chars, and redacts the key", async () => {
+test("error text starts with the provider, cuts the reason, and redacts the key", async () => {
   mock.queue.push(reply(`invalid TV-KEY ${"e".repeat(400)}`, { status: 401, statusText: "Unauthorized" }));
   await assert.rejects(tavily.execute("builtin_tavily_search", { query: "q" }, settings), (err) => {
-    assert.match(err.message, /^Tavily 401 Unauthorized: invalid \[redacted\] e+$/);
+    assert.match(err.message, /^Tavily rejected the API key \(HTTP 401\)\. invalid \[redacted\] e+… Check the key in Settings\.$/);
     assert.ok(!err.message.includes("TV-KEY"));
-    assert.equal(err.message.slice("Tavily 401 Unauthorized: ".length).length, 300);
+    assert.ok(err.message.length < 300);
     return true;
   });
 });
@@ -108,5 +108,5 @@ test("isConfigured and testConnection", async () => {
   mock.queue.push(reply("no", { status: 401, statusText: "Unauthorized" }));
   const bad = await tavily.testConnection(settings);
   assert.equal(bad.ok, false);
-  assert.match(bad.detail, /Tavily 401/);
+  assert.match(bad.detail, /^Tavily rejected the API key \(HTTP 401\)/);
 });

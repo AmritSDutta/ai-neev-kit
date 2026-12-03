@@ -74,7 +74,7 @@ const clip = (s) => {
 
 /** math.js's own error text from a failed request: the `error` field of its JSON body, else the body as text. */
 function serviceError(err) {
-  const body = String(err?.message || "").replace(/^math\.js \d+ [^:]*: /, "");
+  const body = String(err?.body ?? "");
   try {
     const parsed = JSON.parse(body);
     if (typeof parsed?.error === "string" && parsed.error) return parsed.error;
@@ -95,8 +95,7 @@ export async function executeMathTool(name, args) {
   } catch (err) {
     if (err?.cancelled) throw err;
     if (err?.status === 400) throw new Error(`math.js could not evaluate the expressions: ${clip(serviceError(err)).slice(0, 300)}. ${SYNTAX_HINT}`);
-    const reason = String(err?.message || err).replace(/^math\.js\s*/, "").slice(0, 200);
-    throw new Error(`The math service is unavailable (${reason}). ${UNAVAILABLE_HINT}`);
+    throw new Error(`The math service is unavailable: ${String(err?.message || err).slice(0, 300)} ${UNAVAILABLE_HINT}`);
   }
   if (typeof data?.error === "string" && data.error) {
     throw new Error(`math.js could not evaluate the expressions: ${clip(data.error).slice(0, 300)}. ${SYNTAX_HINT}`);

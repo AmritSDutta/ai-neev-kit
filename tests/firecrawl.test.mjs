@@ -109,11 +109,12 @@ test("argument validation and unconfigured key", async () => {
   assert.equal(mock.calls.length, 0);
 });
 
-test("errors are prefixed, cut to 300 chars, and redact the key", async () => {
+test("errors start with the provider name, cut the reason at a word, and redact the key", async () => {
   mock.queue.push(reply(`bad FC-KEY ${"e".repeat(400)}`, { status: 402, statusText: "Payment Required" }));
   await assert.rejects(firecrawl.execute("builtin_firecrawl_search", { query: "q" }, settings), (err) => {
-    assert.match(err.message, /^Firecrawl 402 Payment Required: bad \[redacted\] e+$/);
-    assert.equal(err.message.slice("Firecrawl 402 Payment Required: ".length).length, 300);
+    assert.match(err.message, /^Firecrawl returned an error \(HTTP 402\)\. bad \[redacted\] e+…$/);
+    assert.ok(err.message.length < 260);
+    assert.equal(err.status, 402);
     return true;
   });
 });

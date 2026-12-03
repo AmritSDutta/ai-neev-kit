@@ -129,8 +129,7 @@ export async function executeDictionaryTool(name, args, settings) {
   } catch (err) {
     if (err?.cancelled) throw err;
     if (err?.status === 404) throw notFound();
-    const reason = String(err?.message || err).replace(/^Dictionary\s*/, "").slice(0, 200);
-    throw new Error(`The dictionary lookup failed (${reason}). ${fallbackAdvice(settings)}`);
+    throw new Error(`The dictionary lookup failed: ${String(err?.message || err).slice(0, 300)} ${fallbackAdvice(settings)}`);
   }
   const trimmed = trimEntries(json);
   if (!trimmed) throw notFound();

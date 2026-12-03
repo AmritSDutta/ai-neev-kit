@@ -251,12 +251,13 @@ test("OpenAI: the tool loop stops after 8 steps", async () => {
 
 /* ---- Errors, retry, timeout ---- */
 
-test("non-2xx throws a provider-prefixed error with the key redacted and body cut to 300 chars", async () => {
+test("non-2xx throws a plain error that starts with the provider, redacts the key, and cuts the reason", async () => {
   queue.push(reply(`bad key O-KEY ${"x".repeat(500)}`, { status: 401, statusText: "Unauthorized" }));
   await assert.rejects(sendChat({ settings: openai, message: "hi" }), (err) => {
-    assert.match(err.message, /^OpenAI 401 Unauthorized: bad key \[redacted\] x+$/);
+    assert.match(err.message, /^OpenAI rejected the API key \(HTTP 401\)\. bad key \[redacted\] x+… Check the key in Settings\.$/);
     assert.ok(!err.message.includes("O-KEY"));
-    assert.equal(err.message.split(": ")[1].length, 300);
+    assert.ok(err.message.length < 300);
+    assert.equal(err.status, 401);
     return true;
   });
   assert.equal(calls.length, 1);
@@ -269,7 +270,7 @@ test("retries once on 429 and on 503, not on other statuses", async () => {
 
   calls.length = 0;
   queue.push(reply("down", { status: 503, statusText: "Unavailable" }), reply("still", { status: 503, statusText: "Unavailable" }));
-  await assert.rejects(sendChat({ settings: openai, message: "hi" }), /OpenAI 503 Unavailable: still/);
+  await assert.rejects(sendChat({ settings: openai, message: "hi" }), /^Error: OpenAI is busy or unavailable right now \(HTTP 503\)\. still\.$/);
   assert.equal(calls.length, 2);
 
   calls.length = 0;
