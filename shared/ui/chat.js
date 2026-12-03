@@ -222,7 +222,10 @@ export function mountChat({ container, emptyState = "", onSend, onClear, onTrace
   function card({ kind, name, badges, body, isError }) {
     const details = el(doc, "details", `card card-${kind}${isError ? " card-error" : ""}`);
     const summary = el(doc, "summary");
-    summary.append(el(doc, "span", "card-title", `${kind === "call" ? "Tool call" : isError ? "Tool error" : "Tool result"}: ${name}`));
+    // ↗ is a request (the model's tool call), ↙ is the response. The title text already says which, so the sign is decoration.
+    const sign = el(doc, "span", "card-sign", kind === "call" ? "↗" : "↙");
+    sign.setAttribute("aria-hidden", "true");
+    summary.append(sign, el(doc, "span", "card-title", `${kind === "call" ? "Tool call" : isError ? "Tool error" : "Tool result"}: ${name}`));
     for (const badge of Array.isArray(badges) ? badges : []) summary.append(el(doc, "span", "badge", badge));
     details.append(summary, el(doc, "pre", "card-body", stringify(body)));
     return add(details);

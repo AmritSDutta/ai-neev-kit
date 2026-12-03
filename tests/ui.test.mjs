@@ -336,14 +336,18 @@ test("tool calls and results are collapsible cards", () => {
   assert.equal(call.tagName, "DETAILS");
   assert.equal(byTag(call, "summary").length, 1);
   assert.equal(byClass(call, "card-title")[0].textContent, "Tool call: get_page_info");
+  assert.equal(byClass(call, "card-sign")[0].textContent, "↗"); // request
+  assert.equal(byClass(call, "card-sign")[0].getAttribute("aria-hidden"), "true");
   assert.deepEqual(byClass(call, "badge").map((b) => b.textContent), ["example.com", "read-only"]);
   assert.equal(byTag(call, "pre")[0].textContent, JSON.stringify({ q: "x" }, null, 2));
   const ok = chat.appendToolResult({ name: "get_page_info", result: { title: "T" } });
   assert.equal(byClass(ok, "card-title")[0].textContent, "Tool result: get_page_info");
+  assert.equal(byClass(ok, "card-sign")[0].textContent, "↙"); // response
   assert.equal(ok.className.includes("card-error"), false);
   const bad = chat.appendToolResult({ name: "append_note", result: { error: "denied" }, isError: true });
   assert.ok(bad.className.includes("card-error"));
   assert.equal(byClass(bad, "card-title")[0].textContent, "Tool error: append_note");
+  assert.equal(byClass(bad, "card-sign")[0].textContent, "↙");
   assert.equal(byClass(q.log, "card").length, 3);
 });
 
@@ -868,29 +872,36 @@ test("switching the web provider keeps the other providers' keys", async () => {
   assert.equal(loaded.tinyfishApiKey, "TF");
 });
 
-test("the web Test button tests only the selected provider and is disabled for None", async () => {
+test("on the Web search tab, Test connection tests only the selected provider, and the section has no Test button of its own", async () => {
   const calls = [];
   const { container, select, type, click, results } = await settingsSetup({
     deps: { testWeb: async (s) => { calls.push(["web", s.webSearchProvider]); return { ok: true, latencyMs: 120, detail: "1 result(s)" }; },
       testLlm: async () => { calls.push(["llm"]); return { ok: true, latencyMs: 1 }; },
       testDecision: async () => { calls.push(["decision"]); return { ok: true, latencyMs: 1 }; } },
   });
-  const testButton = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test selected provider")[0];
-  assert.equal(testButton.disabled, true);
-  select("Active provider", "tavily", 0);
-  assert.equal(testButton.disabled, false); // Tavily runs keyless with no key
+  const sectionButtons = findAll(container, (n) => n.tagName === "BUTTON" && (n.textContent === "Test selected provider" || n.textContent === "Test decision model"));
+  assert.equal(sectionButtons.length, 0);
+  click("Web search");
+  click("Test connection");
+  await flush();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(results(), ["Web search: Failed · 0 ms · Choose a provider and enter its key."]);
+  select("Active provider", "tavily", 0); // Tavily runs keyless with no key
   const badge = byClass(findAll(container, (n) => n.className === "panel" && n.children[0]?.textContent === "Tavily")[0], "badge")[0];
   assert.equal(badge.textContent, "keyless");
   assert.equal(badge.className, "badge ok");
   assert.ok(findAll(container, (n) => n.textContent === "Optional. Leave empty to use Tavily keyless mode (free, rate-limited).").length > 0);
   type("API key", "TV", 3);
   assert.equal(badge.textContent, "configured");
-  click("Test selected provider");
+  click("Test connection");
   await flush();
   assert.deepEqual(calls, [["web", "tavily"]]);
   assert.deepEqual(results(), ["Tavily (web search): OK · 120 ms · 1 result(s)"]);
   select("Active provider", "firecrawl", 0);
-  assert.equal(testButton.disabled, true); // Firecrawl still needs a key
+  click("Test connection");
+  await flush();
+  assert.deepEqual(calls, [["web", "tavily"]]); // Firecrawl still needs a key, so nothing is called
+  assert.deepEqual(results(), ["Web search: Failed · 0 ms · Choose a provider and enter its key."]);
 });
 
 test("decision model: one provider select, a model field per provider, and kept keys", async () => {
@@ -924,20 +935,22 @@ test("decision Gemini and OpenAI panels show whether the shared key is configure
   assert.equal(badge("Gemini").textContent, "configured");
 });
 
-test("the decision Test button needs a ready provider and runs only the decision check", async () => {
+test("on the Decision model tab, Test connection needs a ready provider and runs only the decision check", async () => {
   const calls = [];
   const { container, select, type, click, results } = await settingsSetup({
     deps: { testDecision: async (s) => { calls.push(s.decisionProvider); return { ok: true, latencyMs: 42, detail: "answered true" }; },
       testWeb: async () => { calls.push("web"); return { ok: true, latencyMs: 1 }; },
       testLlm: async () => { calls.push("llm"); return { ok: true, latencyMs: 1 }; } },
   });
-  const btn = findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test decision model")[0];
-  assert.equal(btn.disabled, true);
+  assert.equal(findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Test decision model").length, 0);
+  click("Decision model");
   select("Active provider", "jev", 1);
-  assert.equal(btn.disabled, true);
+  click("Test connection");
+  await flush();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(results(), ["Decision model: Failed · 0 ms · Choose a provider and enter its key."]);
   type("API key", "JEV", 6);
-  assert.equal(btn.disabled, false);
-  click("Test decision model");
+  click("Test connection");
   await flush();
   assert.deepEqual(calls, ["jev"]);
   assert.deepEqual(results(), ["Jev (decision model): OK · 42 ms · answered true"]);

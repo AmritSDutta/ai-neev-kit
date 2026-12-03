@@ -210,15 +210,38 @@
 
 .card summary {
   cursor: pointer;
-  padding: 6px 10px;
+  padding: 3px 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  font-size: 12px;
 }
 
 .card-title {
   font-weight: 600;
+}
+
+.card .badge {
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+/* ↗ request, ↙ response */
+.card-sign {
+  font-weight: 700;
+}
+
+.card-call .card-sign {
+  color: var(--link);
+}
+
+.card-result .card-sign {
+  color: var(--ok);
+}
+
+.card-error .card-sign {
+  color: var(--danger);
 }
 
 .card-error {
@@ -231,11 +254,11 @@
 
 .card pre {
   margin: 0;
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-top: 1px solid var(--border);
   max-height: 240px;
   overflow: auto;
-  font: 12px/1.4 var(--mono);
+  font: 11px/1.4 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

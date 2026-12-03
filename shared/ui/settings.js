@@ -259,10 +259,6 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     web.append(p);
   }
   web.append(field("Results per search", numberInput("maxWebResults", { min: 1, max: 10 }), "1 to 10."));
-  const webTest = button("Test selected provider", "", () => runTests({ llm: false, web: true, decision: false }));
-  const webActions = el(doc, "div", "actions");
-  webActions.append(webTest);
-  web.append(webActions);
 
   // --- Decision model ---
   const dec = section("Decision model");
@@ -287,10 +283,6 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   }
   const asTool = checkbox("decisionAsTool", "Expose decision model to the LLM as a tool");
   dec.append(asTool.wrap);
-  const decTest = button("Test decision model", "", () => runTests({ llm: false, web: false, decision: true }));
-  const decActions = el(doc, "div", "actions");
-  decActions.append(decTest);
-  dec.append(decActions);
 
   // --- Keys that could not be unlocked ---
   // A stored key that cannot be decrypted reads as empty. Without this note it would look as if it was never entered.
@@ -414,12 +406,10 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
       entry.status.hidden = !selected;
       if (selected) setBadge(entry.status, Boolean(String(form[entry.integration.apiKeyKey] || "").trim()), entry.integration.keyOptional === true);
     }
-    webTest.disabled = !activeWebIntegration({ ...form, webSearchEnabled: true });
 
     for (const id of ["jev", "gemini", "openai"]) decPanels[id].hidden = id !== form.decisionProvider;
     setBadge(decPanels.geminiStatus, Boolean(String(form.geminiApiKey || "").trim()));
     setBadge(decPanels.openaiStatus, Boolean(String(form.openaiApiKey || "").trim()));
-    decTest.disabled = !decisionReady(form);
     updateSave();
   }
 
@@ -546,15 +536,14 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
   }
 
   /**
-   * Tests use the values in the form, saved or not. The top button runs the language model plus the
-   * selected web and decision providers when they are set up. The section buttons run one check and
-   * explain when it cannot run.
+   * Tests use the values in the form, saved or not. The one Test connection button runs the check for the open tab
+   * only, and explains when a web or decision check cannot run.
    */
   async function runTests({ llm: doLlm, web: doWeb, decision: doDecision }) {
     const form = toStored(readForm());
     const single = !doLlm;
     results.replaceChildren();
-    for (const b of [llmTest, webTest, decTest]) if (b) b.disabled = true;
+    if (llmTest) llmTest.disabled = true;
     try {
       if (doLlm) {
         const label = PROVIDERS.find((p) => p.id === form.llmProvider)?.label || "Language model";
@@ -577,7 +566,7 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
         }
       }
     } finally {
-      for (const b of [llmTest, webTest, decTest]) if (b) b.disabled = false;
+      if (llmTest) llmTest.disabled = false;
       refreshVisibility();
     }
   }
