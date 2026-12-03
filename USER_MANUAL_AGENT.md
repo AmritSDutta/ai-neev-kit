@@ -132,10 +132,10 @@ A site decides how its tools are described, and WebMCP Explorer trusts that. **ð
 
 The card shows one of two things:
 
-- **A score from 0 to 100 and a label** (Good, Fair, Weak, or Poor), with up to two short suggestions for the site's developers, out of as many as five.
-- **Dangerous**, with up to two reasons, out of as many as five, each naming the tool and quoting the text that triggered it. This means the model saw signs of risk to you. Do not let the assistant use these tools unless you trust the site, and read each approval closely.
+- **A score from 0 to 100 and a label** (Good, Fair, Weak, or Poor), with up to two short suggestions for the site's developers, out of as many as ten.
+- **Dangerous**, with up to two reasons, out of as many as ten, each naming the tool and quoting the text that triggered it. This means the model saw signs of risk to you. Do not let the assistant use these tools unless you trust the site, and read each approval closely.
 
-The card also says whether the model read the current WebMCP standard. It can only do that when web search is turned on in Settings. Without it, the model judges from what it already knew.
+The card also says whether the model read the current WebMCP standard. It can only do that when web search is turned on in Settings. Without it, the model judges from a short saved set of basic rules (with a date) and from what it already knew, and the card says which rules it used. The live standard always decides when the two differ.
 
 Because the panel is narrow, the card shows only the first two suggestions or reasons, and ends with a link: **Open the full analysis** when there is more to see, or a plainer link when there is not. Either one opens or switches to the settings page, in a **Tool check** section at the bottom, which shows every suggestion or reason, the page, the tool count, and when the check ran. **Clear** there deletes it, after you confirm.
 
@@ -343,7 +343,7 @@ For each message you send:
 | Page reads | 10 |
 | Page tool calls | 20 |
 | Tools reviewed by **Check tools** | 100 |
-| Suggestions or reasons shown in the short card | 2 (of up to 5; see the full list on the settings page) |
+| Suggestions or reasons shown in the short card | 2 (of up to 10; see the full list on the settings page) |
 | Tool calls the model asks for at once | 16. The rest are answered with an error and not run |
 | Time to answer an approval | 60 seconds |
 | Conversation memory | Last 15 exchanges on this tab |

@@ -674,3 +674,13 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Scroll to the content.** Highlighting searches the whole body, the snapshot reads only `article`/`main`. The scroll now prefers a visible match in that container, so a copy in a menu or a sidebar does not take it.
 - **One word boundary rule.** Table cells were glued together in the snapshot (`Basic12 dollars` from a minified table), and `<br>` joined two lines in the highlighter. Both now give a space. The snapshot fix also reaches the agent's `builtin_read_page`.
 - **Quote cleanup stays exact.** Citation markers, Markdown marks, wrapping quotes, an ellipsis, and a changed final period no longer make a correct quote fail. Each search string is cut from the model's quote, never rewritten, so a paraphrase still marks nothing.
+
+## A saved WebMCP baseline for Check tools, and a 10-item report (spec `webmcp-standard-baseline`)
+
+- **Before.** The reviewer prompt only named two URLs. With web search off, or a page that blocks the fetch, the model judged from memory. The report stopped at 5 suggestions or 5 reasons.
+- **Decision: a small, dated copy of basic rules, as a fallback.** This changes the earlier decision that the extension holds no copy of the rules. The copy is one read-only tool, `builtin_webmcp_standard`, declared only inside Check tools (never in chat or the reader, so the 8-tool built-in budget is untouched). It returns about 10 short rules, the date they were saved, the spec commit they were checked against, a revision number, and links to the live sources. The prompt tells the model to call it first and to follow the live pages where they differ.
+- **Why it is acceptable.** The rules are kept out of the prompt (a test forbids the hint names there), each rule names its source, and a rule is included only if the spec text confirms it. The tool result is static, so a page cannot change it. The live pages still decide.
+- **What is left out.** `untrustedContentHint` and `debugging`: the reviewer is not shown those fields, so a rule about them would give false suggestions. They can be added when the reviewer is given those fields.
+- **Honest card.** Calling the tool is not counted as reading the standard. `hostsRead` and the standard line are unchanged. When the tool was used, a separate line says so with the date and revision.
+- **Report size.** `MAX_SUGGESTIONS` and `MAX_REASONS` are 10. The short card still shows 2.
+- **Keeping it current.** The date, commit and revision are edited together with the rules. A test checks the shape of the data and never compares the date with today's date.

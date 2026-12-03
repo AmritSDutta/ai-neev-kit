@@ -37,6 +37,7 @@ Every tool the shared library declares to the model, by the name the model sees.
 | `builtin_define_word` | `shared/dictionary/index.js` | Always, in both apps | 10 lookups |
 | `builtin_calculate` | `shared/math/index.js` | Always, in both apps | 10 calls |
 | `builtin_highlight_page` | `reader/highlight.js` | Reader only, when the page text was read and the tab is not paused. It paints; it is the one tool here that is not read-only | 3 calls, 10 quotes each |
+| `builtin_webmcp_standard` | `agent/tool-check/standard.js` | Agent only, and only inside Check tools. Never declared in chat. It needs no web search and no key | None. It makes no network request and is outside the built-in budget below |
 | `builtin_read_page` | `agent/page-read.js` | Agent only, when the tab answered the tool scan and is not paused (`canReadPage` in `agent/tools.js`) | 10 reads |
 
 Only one web provider's tools are declared at a time. Together the built-ins have their own budget of 8 tools and 12,000 characters, separate from page tools. See [Limits](/limits).

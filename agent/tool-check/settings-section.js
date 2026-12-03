@@ -46,6 +46,7 @@ export function mountToolCheckSection({ container, store, confirm }) {
       origins: record.origins,
       hostsRead: record.hostsRead,
       webToolCount: record.webToolCount,
+      baseline: record.baseline,
     });
     result.replaceChildren(card);
   }
