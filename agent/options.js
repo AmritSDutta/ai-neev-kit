@@ -6,6 +6,7 @@ import { applyTheme } from "../shared/ui/theme.js";
 import { createAgentStore } from "./store.js";
 import { createToolCheckStore, TOOL_CHECK_KEY, TOOL_CHECK_HASH } from "./tool-check/store.js";
 import { mountToolCheckSection } from "./tool-check/settings-section.js";
+import { mountAgentPageSwitch } from "./page-switch.js";
 
 const store = createAgentStore();
 
@@ -38,4 +39,14 @@ toolCheckSection.refresh().then(() => {
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && TOOL_CHECK_KEY in changes) toolCheckSection.refresh();
+});
+
+// The switch at the top: back to the settings, or down to the Tool check section. Both are on this page.
+mountAgentPageSwitch({
+  container: document.getElementById("page-switch"),
+  current: "settings",
+  onSelect: (id) => {
+    if (id === "tool-check") document.getElementById("tool-check")?.scrollIntoView?.({ block: "start" });
+    else window.scrollTo({ top: 0 });
+  },
 });

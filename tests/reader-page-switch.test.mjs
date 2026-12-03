@@ -75,9 +75,9 @@ test("the settings page shows the switch at the top, opens Topics in its own tab
   assert.match(script, /store\.loadSettings\(\)\.then\(\(s\) => pageSwitch\.setTopicsEnabled\(s\.ontologyEnabled === true\)/);
 });
 
-test("the Topics page shows the switch in its header and opens Settings and Notes in the settings tab, so the graph stays", () => {
+test("the Topics page shows the switch centred at the top and opens Settings and Notes in the settings tab, so the graph stays", () => {
   const page = read("reader/ontology.html");
-  assert.match(page, /<header class="topics-bar">[\s\S]*?<nav id="page-switch" class="page-switch"><\/nav>\s*<\/header>/);
+  assert.match(page, /<div class="topics-app">\s*<div class="page-switch-row"><nav id="page-switch" class="page-switch"><\/nav><\/div>\s*<header class="topics-bar">/, "centred at the top, as on the settings page");
   const script = read("reader/ontology.js");
   assert.match(script, /const optionsTabs = createOptionsTabs\(\{ ext: chrome \}\);/);
   assert.match(script, /current: "topics"/);
@@ -99,12 +99,36 @@ test("the stylesheets style the switch and the Page context row with theme varia
   const theme = read("shared/ui/theme.css");
   for (const cls of ["page-switch-row", "page-switch", "page-switch-item", "page-switch-item.is-current"]) assert.match(theme, new RegExp(`\\.${cls.replace(".", "\\.")} \\{`), cls);
   assert.match(theme, /\.page-switch-item\[aria-disabled="true"\] \{[^}]*cursor: not-allowed;/);
-  assert.match(theme, /\.page-switch-row \{[^}]*justify-content: center;/, "centred over the settings column");
-  assert.match(read("reader/ontology.css"), /\.topics-bar \.page-switch \{\s*margin-left: auto;/, "at the right end of the full-width Topics header");
+  assert.match(theme, /\.page-switch-row \{[^}]*justify-content: center;/, "centred on both pages");
+  assert.doesNotMatch(read("reader/ontology.css"), /page-switch/, "the Topics page uses the same centred row, with no rule of its own");
   const block = theme.slice(theme.indexOf("/* ---- The reader's page switch"), theme.indexOf("/* ---- The haunting"));
   assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b|\brgb|\bhsl/);
   const app = read("reader/app.css");
   assert.match(app, /\.context-refresh \{\s*position: absolute;/);
   assert.match(app, /\.context-toggles \{\s*display: flex;\s*flex-wrap: wrap;/);
   assert.match(app, /\.context-details > summary \{[^}]*padding-right: 36px;/);
+});
+
+/* ---------- the agent's own switch (kept in the agent on purpose) ---------- */
+
+test("the agent's settings page has its own centred switch: Settings and Tool check, both on this page", async () => {
+  const { mountAgentPageSwitch, AGENT_PAGE_SWITCH_ITEMS } = await import("../agent/page-switch.js");
+  const doc = new FakeDocument();
+  const container = doc.createElement("nav");
+  const chosen = [];
+  mountAgentPageSwitch({ container, current: "settings", onSelect: (id) => chosen.push(id) });
+  const buttons = byTag(container, "button");
+  assert.deepEqual(AGENT_PAGE_SWITCH_ITEMS.map((i) => [i.icon, i.label]), [["⚙", "Settings"], ["🩺", "Tool check"]]);
+  assert.deepEqual(buttons.map((b) => b.getAttribute("data-page")), ["settings", "tool-check"]);
+  assert.equal(buttons[0].getAttribute("aria-current"), "page");
+  assert.equal(byTag(buttons[1], "span")[0].getAttribute("aria-hidden"), "true");
+  for (const b of buttons) b.click();
+  assert.deepEqual(chosen, ["settings", "tool-check"]);
+  const page = read("agent/options.html");
+  assert.ok(page.indexOf('<div class="page-switch-row"><nav id="page-switch" class="page-switch"></nav></div>') < page.indexOf('<div id="root">'));
+  assert.match(page, /id="tool-check"/);
+  const script = read("agent/options.js");
+  assert.match(script, /if \(id === "tool-check"\) document\.getElementById\("tool-check"\)\?\.scrollIntoView/);
+  assert.match(script, /else window\.scrollTo\(\{ top: 0 \}\);/);
+  assert.doesNotMatch(read("agent/page-switch.js"), /\bchrome\.[A-Za-z_]/);
 });

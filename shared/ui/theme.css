@@ -319,7 +319,7 @@ summary:focus-visible {
 }
 
 /* ---- The reader's page switch: Settings, Topics, Notes ---- */
-/* the settings page: centred over its centred column */
+/* centred at the top of the settings page and the Topics page */
 .page-switch-row {
   max-width: 720px;
   margin: 0 auto;
