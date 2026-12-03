@@ -108,3 +108,27 @@ test("the stylesheets style the switch and the Page context row with theme varia
   assert.match(app, /\.context-toggles \{\s*display: flex;\s*flex-wrap: wrap;/);
   assert.match(app, /\.context-details > summary \{[^}]*padding-right: 36px;/);
 });
+
+/* ---------- the agent's own switch (kept in the agent on purpose) ---------- */
+
+test("the agent's settings page has its own centred switch: Settings and Tool check, both on this page", async () => {
+  const { mountAgentPageSwitch, AGENT_PAGE_SWITCH_ITEMS } = await import("../agent/page-switch.js");
+  const doc = new FakeDocument();
+  const container = doc.createElement("nav");
+  const chosen = [];
+  mountAgentPageSwitch({ container, current: "settings", onSelect: (id) => chosen.push(id) });
+  const buttons = byTag(container, "button");
+  assert.deepEqual(AGENT_PAGE_SWITCH_ITEMS.map((i) => [i.icon, i.label]), [["⚙", "Settings"], ["🩺", "Tool check"]]);
+  assert.deepEqual(buttons.map((b) => b.getAttribute("data-page")), ["settings", "tool-check"]);
+  assert.equal(buttons[0].getAttribute("aria-current"), "page");
+  assert.equal(byTag(buttons[1], "span")[0].getAttribute("aria-hidden"), "true");
+  for (const b of buttons) b.click();
+  assert.deepEqual(chosen, ["settings", "tool-check"]);
+  const page = read("agent/options.html");
+  assert.ok(page.indexOf('<div class="page-switch-row"><nav id="page-switch" class="page-switch"></nav></div>') < page.indexOf('<div id="root">'));
+  assert.match(page, /id="tool-check"/);
+  const script = read("agent/options.js");
+  assert.match(script, /if \(id === "tool-check"\) document\.getElementById\("tool-check"\)\?\.scrollIntoView/);
+  assert.match(script, /else window\.scrollTo\(\{ top: 0 \}\);/);
+  assert.doesNotMatch(read("agent/page-switch.js"), /\bchrome\.[A-Za-z_]/);
+});

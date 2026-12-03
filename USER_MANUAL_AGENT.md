@@ -137,7 +137,7 @@ The card shows one of two things:
 
 The card also says whether the model read the current WebMCP standard. It can only do that when web search is turned on in Settings. Without it, the model judges from a short saved set of basic rules (with a date) and from what it already knew, and the card says which rules it used. The live standard always decides when the two differ.
 
-Because the panel is narrow, the card shows only the first two suggestions or reasons, and ends with a link: **Open the full analysis** when there is more to see, or a plainer link when there is not. Either one opens or switches to the settings page, in a **Tool check** section at the bottom, which shows every suggestion or reason, the page, the tool count, and when the check ran. **Clear** there deletes it, after you confirm.
+Because the panel is narrow, the card shows only the first two suggestions or reasons, and ends with a link: **Open the full analysis** when there is more to see, or a plainer link when there is not. Either one opens or switches to the settings page, in a **Tool check** section at the bottom (the **🩺 Tool check** button at the top of the settings page jumps there too), which shows every suggestion or reason, the page, the tool count, and when the check ran. **Clear** there deletes it, after you confirm.
 
 Things to know:
 

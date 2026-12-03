@@ -7,3 +7,4 @@
 - [x] 5. Tests: `tests/reader-page-switch.test.mjs`; context-panel and pause tests updated.
 - [x] 6. Docs: reader settings, side panel, Topics, page extraction, troubleshooting, reader manual; DECISIONS.
 - [x] 7. `npm test`, PR, wait for CI.
+- [x] 8. The agent's own switch: `agent/page-switch.js`, `agent/options.html`/`options.js`, test, docs (requirement 6).
