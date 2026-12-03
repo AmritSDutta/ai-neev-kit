@@ -7,6 +7,8 @@ import { createReaderStore } from "./store.js";
 import { hostPatternsFor } from "./permissions.js";
 import { createNotes, NOTES_KEY } from "./notes.js";
 import { mountNotesSection } from "./notes-section.js";
+import { mountPageSwitch } from "./page-switch.js";
+import { createOptionsTabs } from "../shared/ui/options-tab.js";
 
 const store = createReaderStore();
 
@@ -58,3 +60,17 @@ notesSection.refresh().then(() => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && NOTES_KEY in changes) notesSection.refresh();
 });
+
+// The switch to Topics and to the notes below. Topics opens in its own tab (or the open one), so nothing here is left.
+const topicsTabs = createOptionsTabs({ ext: chrome, page: "ontology.html" });
+const pageSwitch = mountPageSwitch({
+  container: document.getElementById("page-switch"),
+  current: "settings",
+  onSelect: (id) => {
+    if (id === "topics") topicsTabs.open().catch(() => {});
+    else if (id === "notes") document.getElementById("notes")?.scrollIntoView?.({ block: "start" });
+    else window.scrollTo({ top: 0 });
+  },
+});
+store.loadSettings().then((s) => pageSwitch.setTopicsEnabled(s.ontologyEnabled === true), () => {});
+store.onChanged((s) => pageSwitch.setTopicsEnabled(s.ontologyEnabled === true)); // Topics turned on or off, here or elsewhere

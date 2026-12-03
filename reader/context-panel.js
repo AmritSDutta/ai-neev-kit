@@ -34,10 +34,9 @@ export function originLine(snapshot) {
  * @param {{ includeSelection: boolean, decisionRouting: boolean }} options.settings
  * @param {boolean} [options.routingAvailable] whether a decision provider is ready
  * @param {(key: string, value: boolean) => void} options.onToggle
- * @param {() => void} options.onRefresh
- * @param {boolean} [options.paused] the tab is paused: no Refresh button
+ * Refresh is the icon button on the summary row, in the side panel's own markup, not here.
  */
-export function renderContextPanel({ container, snapshot, message = "", settings, routingAvailable = false, onToggle, onRefresh, paused = false }) {
+export function renderContextPanel({ container, snapshot, message = "", settings, routingAvailable = false, onToggle }) {
   const doc = docOf(container);
   const nodes = [];
 
@@ -55,18 +54,16 @@ export function renderContextPanel({ container, snapshot, message = "", settings
     nodes.push(el(doc, "p", "context-message", message || "No page content yet."));
   }
 
-  nodes.push(checkbox(doc, "Include my selection", settings.includeSelection, (v) => onToggle("includeSelection", v)));
-  nodes.push(checkbox(doc, "Route with decision model", settings.decisionRouting, (v) => onToggle("decisionRouting", v)));
+  const toggles = el(doc, "div", "context-toggles");
+  toggles.append(
+    checkbox(doc, "Include my selection", settings.includeSelection, (v) => onToggle("includeSelection", v)),
+    checkbox(doc, "Route with decision model", settings.decisionRouting, (v) => onToggle("decisionRouting", v)),
+  );
+  nodes.push(toggles);
   if (settings.decisionRouting && !routingAvailable) {
     nodes.push(el(doc, "p", "muted", "No decision model is set up, so routing is skipped. Choose one in Settings."));
   }
 
-  if (!paused) {
-    const refresh = el(doc, "button", "", "Refresh");
-    refresh.type = "button";
-    refresh.addEventListener("click", () => onRefresh());
-    nodes.push(refresh);
-  }
 
   container.replaceChildren(...nodes);
 }

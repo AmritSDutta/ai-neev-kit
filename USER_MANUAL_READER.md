@@ -111,14 +111,13 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 
 ### Page context
 
-The closed line reads `Page context: <title> (N words)`. Open it to see:
+The closed line reads `Page context: <title> (N words)`. Click **↻** at the right end of that line to read the page again now (it is hidden while the tab is paused). Open it to see:
 
 - The page **title**, **address**, **word count**, and how much text you have **selected**.
 - **Include my selection**: send the text you select on the page with your question.
 - **Route with decision model**: check the page first and search the web only when needed. See [Routing](#10-routing-page-first-then-the-web).
-- **Refresh**: read the page again now.
 
-Both checkboxes save at once.
+The two checkboxes sit side by side on one row, and both save at once.
 
 If the Reader cannot read the page, the line tells you why, for example `Page context: Click the extension icon to grant page access.`
 
@@ -199,6 +198,8 @@ The answer cites your selection as `[selection]`. Select the text **before** you
 ### Topics: a glossary and a graph of the page
 
 Topics is optional and off at first. Turn it on in the settings (**Show Topics (analyze the page into a glossary and graph)**), then click **🗺 Analyze topics** at the top of the side panel.
+
+- **Moving between pages.** The settings page and the Topics page both have a switch at the top right: **⚙ Settings**, **🗺 Topics**, **📝 Notes**. Use it to open your saved graphs without analyzing a page. While Topics is off, 🗺 Topics is greyed out and its tooltip says `Turn on Topics in Settings`.
 
 - **What it makes.** The 5 to 10 main topics of the page, one sentence from the page for each (the glossary), and a graph of how they relate (is a, part of, causes, uses, requires, contrasts with, or just related). The AI proposes the relations, the way the concepts are related in general. A relation the page states is drawn solid and shows its sentence. One the page does not state is drawn lighter and marked as general knowledge, and it can be wrong. A new browser tab named **Topics** shows the result.
 - **What is sent.** The page text goes to your AI provider, once, only when you click (a second time if the first answer cannot be used, or if a decision model is set and rates it low). With a decision model set, the topics, definitions, and relations (never the page) go to it in one request to check the answer. If the answer still cannot be used, you see `The model's answer could not be used. Try again.` The button is greyed out, with the reason as its tooltip, when the tab is paused, no page text was read, or no AI model is set up. **✕** cancels while it works.
@@ -385,7 +386,7 @@ Caveats:
 
 - **Very long pages are cut.** Only about the first 40,000 characters are sent. The word count in Page context counts the whole page, so it can be higher than what the model sees. For a part further down, select it and ask about the selection.
 - **Some pages cannot be read at all:** Chrome's own pages (`chrome://…`), the Chrome Web Store, and anything that is not a normal web page or local file. The panel says `This kind of page cannot be read by extensions.`
-- **Pages that load content late** (some web apps) may look empty at first. Wait, then click **Refresh** in Page context.
+- **Pages that load content late** (some web apps) may look empty at first. Wait, then click **↻** on the Page context line.
 - **Selections** are limited to about 10,000 characters.
 
 ---
@@ -437,8 +438,8 @@ For each question you ask:
 | `Page context: Paused` or the answer says the Reader is paused | You paused this tab. Click **▶** at the top right. |
 | `Click the extension icon to grant page access.` | Click the Reader icon while that tab is active. Repeat on each new tab. |
 | `This kind of page cannot be read by extensions.` | Open a normal web page. Chrome pages and the Web Store cannot be read. |
-| `The page returned nothing.` | Click **Refresh** in Page context. Reload the page if it keeps happening. |
-| The word count is tiny on a page full of text | The text may be in images, or load late. Wait and click **Refresh**. |
+| `The page returned nothing.` | Click **↻** on the Page context line. Reload the page if it keeps happening. |
+| The word count is tiny on a page full of text | The text may be in images, or load late. Wait and click **↻** on the Page context line. |
 | `Set up a language model first: open Settings and add an API key.` | Open Settings, enter a key, pass **Test connection**, and click **Save**. |
 | **Save** stays greyed out | A changed tab has not passed **Test connection** yet. The note next to Save names it. Fix the value and test again. |
 | `Your saved key could not be unlocked. Please enter it again: …` | The stored key cannot be read, for example after the browser cleared its data. Enter the key again and click **Save**. Saving other settings does not erase the old value. |

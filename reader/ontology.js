@@ -14,6 +14,8 @@ import { runStudy } from "./ontology/study.js";
 import { runAnnotate } from "./ontology/annotate.js";
 import { studyButtonState } from "./ontology/button-state.js";
 import { createSideTabs } from "./ontology/side-tabs.js";
+import { mountPageSwitch } from "./page-switch.js";
+import { createOptionsTabs } from "../shared/ui/options-tab.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,6 +28,18 @@ async function main() {
     applyTheme(document, settings.theme); // a theme chosen in the side panel or the settings page
     drawStudyControls(); // a key added or removed changes whether Study can run
     drawAnnotate();
+  });
+
+  // The switch to the settings page and its notes. They open in the settings tab (or the open one), so this graph stays.
+  const optionsTabs = createOptionsTabs({ ext: chrome });
+  mountPageSwitch({
+    container: $("page-switch"),
+    current: "topics",
+    topicsEnabled: true,
+    onSelect: (id) => {
+      if (id === "settings") optionsTabs.open().catch(() => {});
+      else if (id === "notes") optionsTabs.open("#notes").catch(() => {});
+    },
   });
 
   const message = $("message");

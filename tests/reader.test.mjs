@@ -357,14 +357,13 @@ test("custom endpoints are the only hosts that need extra permission", () => {
 
 /* ---------- context panel and notes view (fake DOM) ---------- */
 
-test("the context panel shows title, words, selection, two toggles, and Refresh", () => {
+test("the context panel shows title, words, selection, and the two toggles on one row", () => {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
   const toggles = [];
-  let refreshed = 0;
   renderContextPanel({
     container, snapshot: snapshot({ selection: "krill", wordCount: 1234 }), settings: { includeSelection: true, decisionRouting: false },
-    onToggle: (k, v) => toggles.push([k, v]), onRefresh: () => refreshed++,
+    onToggle: (k, v) => toggles.push([k, v]),
   });
   assert.equal(byClass(container, "context-title")[0].textContent, "On Whales");
   assert.equal(byClass(container, "context-words")[0].textContent, "1234");
@@ -380,14 +379,16 @@ test("the context panel shows title, words, selection, two toggles, and Refresh"
   boxes[1].checked = true;
   boxes[1].fire("change");
   assert.deepEqual(toggles, [["includeSelection", false], ["decisionRouting", true]]);
-  findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Refresh")[0].click();
-  assert.equal(refreshed, 1);
+  const row = byClass(container, "context-toggles");
+  assert.equal(row.length, 1);
+  assert.equal(byTag(row[0], "input").length, 2, "both switches share one row");
+  assert.equal(findAll(container, (n) => n.tagName === "BUTTON").length, 0, "Refresh is the icon on the summary row");
 });
 
 test("the context panel shows the access message when there is no snapshot, and warns when routing has no provider", () => {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
-  const common = { container, settings: { includeSelection: true, decisionRouting: true }, onToggle() {}, onRefresh() {} };
+  const common = { container, settings: { includeSelection: true, decisionRouting: true }, onToggle() {} };
   renderContextPanel({ ...common, snapshot: null, message: "Click the extension icon to grant page access." });
   assert.equal(byClass(container, "context-message")[0].textContent, "Click the extension icon to grant page access.");
   assert.match(container.textContent, /No decision model is set up/);
@@ -400,7 +401,7 @@ test("page values in the context panel and notes list are shown as plain text", 
   const doc = new FakeDocument();
   const evil = '<img src=x onerror="alert(1)"><b>x</b>';
   const c1 = doc.createElement("div");
-  renderContextPanel({ container: c1, snapshot: snapshot({ title: evil, url: evil, selection: evil }), settings: {}, onToggle() {}, onRefresh() {} });
+  renderContextPanel({ container: c1, snapshot: snapshot({ title: evil, url: evil, selection: evil }), settings: {}, onToggle() {} });
   assert.equal(byClass(c1, "context-title")[0].textContent, evil);
   const c2 = doc.createElement("div");
   renderNotes({ container: c2, notes: [{ title: evil, url: evil, answer: evil, createdAt: "2026-01-01" }] });

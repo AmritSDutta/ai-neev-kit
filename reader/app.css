@@ -37,16 +37,32 @@
 }
 
 .context {
+  position: relative;
   border-top: 1px solid var(--border);
   padding: 6px 12px;
   max-height: 35%;
   overflow: auto;
 }
 
-.context > summary {
+/* Refresh sits on the same row as "Page context: …", outside the summary so it does not open or close the box. */
+.context-refresh {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+}
+
+.context-details > summary {
   cursor: pointer;
   font-weight: 600;
   overflow-wrap: anywhere;
+  padding-right: 36px;
+}
+
+/* The two switches share one row, and wrap on a very narrow panel. */
+.context-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .context-rows {
