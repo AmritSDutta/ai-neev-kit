@@ -249,7 +249,7 @@ test("each part says plainly what went wrong, and the other part still shows", a
   assert.match(c.textContent, /The model did not suggest any usable questions/);
   assert.match(c.textContent, /Could not search: Tavily down/);
   renderStudy(doc, c, { keys: [], capped: true, questions: { items: [] }, links: { groups: [{ query: "a", links: [], error: "boom" }, { query: "b", links: [] }] } }, labelsOf(rec));
-  assert.match(c.textContent, /Study used the 10 most frequent of the selected topics\./);
+  assert.match(c.textContent, /Deliberation used the 10 most frequent of the selected topics\./);
   assert.match(c.textContent, /The search failed: boom/);
   assert.match(c.textContent, /No links were found\./);
   renderStudyBusy(doc, c);
@@ -278,7 +278,7 @@ const script = read("reader/ontology.js");
 const css = read("reader/ontology.css");
 
 test("the page has the Study section, its button, its hint, a notice about what is sent, and a results area", () => {
-  assert.match(page, /<section id="study-section" class="topics-study study" aria-label="Study" hidden>/);
+  assert.match(page, /<section id="study-section" class="topics-study study" aria-label="Deliberation" hidden>\s*<h2>Deliberation<\/h2>/);
   assert.match(page, /<button id="study" type="button" class="primary">Suggest questions and reading<\/button>/);
   assert.match(page, /id="study-hint"/);
   assert.match(page, /id="study-results" class="study-results" aria-live="polite"/);

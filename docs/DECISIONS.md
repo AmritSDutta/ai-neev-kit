@@ -684,3 +684,8 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Honest card.** Calling the tool is not counted as reading the standard. `hostsRead` and the standard line are unchanged. When the tool was used, a separate line says so with the date and revision.
 - **Report size.** `MAX_SUGGESTIONS` and `MAX_REASONS` are 10. The short card still shows 2.
 - **Keeping it current.** The date, commit and revision are edited together with the rules. A test checks the shape of the data and never compares the date with today's date.
+
+## Study is shown as Deliberation (spec `topics-deliberation-name`)
+
+- **Screen name only.** The Topics page says **Deliberation** for the questions-and-reading box. The code keeps `study` (files, functions, `STUDY_LIMITS`, CSS classes, ids, prompts), like Topics on screen and `ontology` in the code. A full code rename was costed at about 300 lines in 25 files with no change a user would see, so it was not done.
+- **The link is written down.** The Topics docs, the reader manual, and the first comment of both `study.js` files name both, so a reader of the code or the docs can follow it. No "/ study" on screen, so users see one name.
