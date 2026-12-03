@@ -99,6 +99,8 @@ test("the stylesheets style the switch and the Page context row with theme varia
   const theme = read("shared/ui/theme.css");
   for (const cls of ["page-switch-row", "page-switch", "page-switch-item", "page-switch-item.is-current"]) assert.match(theme, new RegExp(`\\.${cls.replace(".", "\\.")} \\{`), cls);
   assert.match(theme, /\.page-switch-item\[aria-disabled="true"\] \{[^}]*cursor: not-allowed;/);
+  assert.match(theme, /\.page-switch-row \{[^}]*justify-content: center;/, "centred over the settings column");
+  assert.match(read("reader/ontology.css"), /\.topics-bar \.page-switch \{\s*margin-left: auto;/, "at the right end of the full-width Topics header");
   const block = theme.slice(theme.indexOf("/* ---- The reader's page switch"), theme.indexOf("/* ---- The haunting"));
   assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b|\brgb|\bhsl/);
   const app = read("reader/app.css");

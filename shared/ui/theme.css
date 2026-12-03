@@ -319,16 +319,16 @@ summary:focus-visible {
 }
 
 /* ---- The reader's page switch: Settings, Topics, Notes ---- */
+/* the settings page: centred over its centred column */
 .page-switch-row {
   max-width: 720px;
   margin: 0 auto;
   padding: 12px 16px 0;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 .page-switch {
   display: inline-flex;
-  margin-left: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
