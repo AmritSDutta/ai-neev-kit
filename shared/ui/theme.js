@@ -3,7 +3,7 @@
 import { THEMES } from "../data/settings.js";
 
 export { THEMES };
-export const DEFAULT_THEME = "aurora";
+export const DEFAULT_THEME = "kiro";
 
 function resolveId(id) {
   return THEMES.some((t) => t.id === id) ? id : DEFAULT_THEME;

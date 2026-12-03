@@ -689,3 +689,11 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 
 - **Screen name only.** The Topics page says **Deliberation** for the questions-and-reading box. The code keeps `study` (files, functions, `STUDY_LIMITS`, CSS classes, ids, prompts), like Topics on screen and `ontology` in the code. A full code rename was costed at about 300 lines in 25 files with no change a user would see, so it was not done.
 - **The link is written down.** The Topics docs, the reader manual, and the first comment of both `study.js` files name both, so a reader of the code or the docs can follow it. No "/ study" on screen, so users see one name.
+
+## The Kiro theme's haunting (spec `kiro-theme-haunting`)
+
+- **Kiro is the default theme.** Its palette was already close to the look wanted, so it is kept. A theme already saved is kept; only a new install or an unknown value gets Kiro.
+- **Spooky where it means something.** In the Kiro theme only: ghosts mark general knowledge (glowing, fading relations the page does not state; 👻 in the details and legend, and nowhere else), the topic web gets a web behind it, the approval bar becomes a summoning circle, tool results get a spectral edge (outside data), and a paused tab is warded. Headings get 🎃 (page titles), 🕯️ (sections), 🦉 (topics); headings in a model's reply get none, because they are its content.
+- **The other themes are untouched.** Every rule starts with `[data-theme="kiro"]`, and a test checks it. Glyphs are CSS content with empty alternative text, motion runs only without a reduced-motion preference, and no rule changes a text color, so the contrast checks still hold.
+- **The Skeleton Crew line** ends both settings pages in every theme; the Kiro theme adds 💀.
+- **Left for later:** the lantern, a light that follows the pointer over the graph. It is the only part that needs code and tuning.

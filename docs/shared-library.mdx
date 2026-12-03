@@ -62,7 +62,7 @@ Only one web provider's tools are declared at a time. Together the built-ins hav
 - `mountChat({ container, emptyState, onSend, onClear, onTrace, getAssistantMeta })` returns `{ appendUser, appendAssistant, appendToolCall, appendToolResult, appendError, showThinking, hideThinking, clear, getInput, setInput, setSendEnabled }`. See [Chat window](#chat-window).
 - `mountSettings({ container, store, config })` renders the settings panel. See [Settings](/settings).
 - `applyTheme(document, id)` and `mountThemePicker(select, { value, onChange })` apply and pick a theme.
-- `mountThemeSelector({ select, document, value, save, onSaveError })` is the side panel's header selector. It shows the saved theme (`aurora` if the value is not one of the themes), applies a choice at once, and calls `save(id)`. If `save` fails, it goes back to the last saved theme and calls `onSaveError`. `sync(id)` follows a change made elsewhere.
+- `mountThemeSelector({ select, document, value, save, onSaveError })` is the side panel's header selector. It shows the saved theme (`kiro` if the value is not one of the themes), applies a choice at once, and calls `save(id)`. If `save` fails, it goes back to the last saved theme and calls `onSaveError`. `sync(id)` follows a change made elsewhere.
 
 ## Ontology engine
 

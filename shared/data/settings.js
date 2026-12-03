@@ -56,7 +56,7 @@ export const SHARED_DEFAULTS = Object.freeze({
   customApiKey: "",
   customBaseUrl: "",
   customModel: DEFAULT_OPENAI_MODEL,
-  theme: "aurora",
+  theme: "kiro",
   webSearchEnabled: false,
   webSearchProvider: "none",
   tavilyApiKey: "",

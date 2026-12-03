@@ -43,7 +43,7 @@ test("defaults on empty storage", async () => {
   assert.equal(s.llmProvider, "gemini");
   assert.equal(s.geminiModel, GEMINI_MODELS[0]);
   assert.equal(s.decisionGeminiModel, "gemini-decision-1");
-  assert.equal(s.theme, "aurora");
+  assert.equal(s.theme, "kiro");
   assert.equal(s.webSearchEnabled, false);
   assert.equal(s.webSearchProvider, "none");
   assert.equal(s.decisionProvider, "none");

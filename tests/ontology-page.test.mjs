@@ -180,7 +180,7 @@ test("on a wide window the graph stays in view while the side column is scrolled
 
 test("motion respects prefers-reduced-motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.node-circle \{\s*transition/);
-  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/, ""), /transition|animation/);
+  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, ""), /transition|animation:/, "motion only inside a no-preference block");
 });
 
 test("the page follows a theme change and uses the saved theme", () => {

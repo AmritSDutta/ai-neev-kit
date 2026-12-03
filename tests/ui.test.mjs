@@ -45,8 +45,8 @@ test("applyTheme sets data-theme on html and body and falls back for unknown ids
   assert.equal(applyTheme(doc, "ember"), "ember");
   assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
   assert.equal(doc.body.getAttribute("data-theme"), "ember");
-  assert.equal(applyTheme(doc, "nope"), "aurora");
-  assert.equal(doc.body.getAttribute("data-theme"), "aurora");
+  assert.equal(applyTheme(doc, "nope"), "kiro");
+  assert.equal(doc.body.getAttribute("data-theme"), "kiro");
   const child = doc.createElement("div");
   assert.equal(applyTheme(child, "kiro"), "kiro");
   assert.equal(doc.documentElement.getAttribute("data-theme"), "kiro");
@@ -66,7 +66,7 @@ test("mountThemePicker lists the themes, selects the value, and reports changes"
   select.fire("change");
   assert.deepEqual(seen, ["paper"]);
   picker.setValue("bogus");
-  assert.equal(select.value, "aurora");
+  assert.equal(select.value, "kiro");
   picker.destroy();
   select.fire("change");
   assert.equal(seen.length, 1);
@@ -96,20 +96,20 @@ test("theme selector: it lists the six themes and shows the saved one, applied t
   assert.equal(doc.body.getAttribute("data-theme"), "forest");
 });
 
-test("theme selector: a saved theme that is not one of the six shows aurora", () => {
+test("theme selector: a saved theme that is not one of the six shows kiro", () => {
   for (const bad of ["nope", "", null, 5]) {
     const { doc, select } = selectorSetup({ value: bad });
-    assert.equal(select.value, "aurora", String(bad));
-    assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
+    assert.equal(select.value, "kiro", String(bad));
+    assert.equal(doc.documentElement.getAttribute("data-theme"), "kiro");
   }
 });
 
-test("theme selector: a missing saved theme shows aurora too", () => {
+test("theme selector: a missing saved theme shows kiro too", () => {
   const doc = new FakeDocument();
   const select = doc.createElement("select");
   mountThemeSelector({ select, document: doc, value: undefined, save: async () => {} });
-  assert.equal(select.value, "aurora");
-  assert.equal(doc.body.getAttribute("data-theme"), "aurora");
+  assert.equal(select.value, "kiro");
+  assert.equal(doc.body.getAttribute("data-theme"), "kiro");
 });
 
 test("theme selector: a choice applies at once and is saved in the theme setting", async () => {
@@ -153,8 +153,8 @@ test("theme selector: a theme changed elsewhere (the options page) updates the s
   assert.equal(select.value, "ember");
   assert.equal(doc.documentElement.getAttribute("data-theme"), "ember");
   selector.sync("not-a-theme");
-  assert.equal(select.value, "aurora");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), "aurora");
+  assert.equal(select.value, "kiro");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "kiro");
 });
 
 test("theme selector: a failed save after a sync falls back to the synced theme", async () => {

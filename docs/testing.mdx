@@ -27,7 +27,7 @@ Run the suites with `npm test`. The suite has about 1,000 tests. A healthy run r
 | `web-helpers.test.mjs` | URL guard, result normalization and caps, the shared HTTP helper (retry, timeout, redaction) |
 | `registry.test.mjs` | Disabled and keyless providers, exact tool names, budgets, routing |
 | `firecrawl.test.mjs`, `tavily.test.mjs`, `tinyfish.test.mjs` | Method, URL, headers, body, parsing, caps, errors, redaction, timeouts |
-| `ui.test.mjs` (theme selector) | The side panel theme selector: unknown themes show `aurora`, a choice applies before it is saved, a failed save goes back, and a change elsewhere is followed |
+| `ui.test.mjs` (theme selector) | The side panel theme selector: unknown themes show `kiro`, a choice applies before it is saved, a failed save goes back, and a change elsewhere is followed |
 | `ui.test.mjs` | Theme, chat, and settings panel against a small fake DOM that throws on `innerHTML` and inline `style`; hostile text, the model and token footer and star, cards, provider switching, save validation, encrypted keys, connection tests; source and stylesheet rules |
 | `egress-guard.test.mjs` | The fetch and scrape approval rule: allowed hosts, asking, denial, timeout, budget, and the real web tools |
 | `turn.test.mjs` | The turn gate, and a whole turn cancelled by a tab switch: no second model call, and no change to the new turn's screen |

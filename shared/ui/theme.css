@@ -1,6 +1,5 @@
 /* Theme tokens and base styles shared by both extensions. No remote resources. */
 
-:root,
 [data-theme="aurora"] {
   --bg: #0f1720;
   --surface: #17222f;
@@ -72,6 +71,7 @@
   --warn: #a96a00;
 }
 /* Kiro: a dark violet palette around Kiro's brand purple, #7c3aed. */
+:root,
 [data-theme="kiro"] {
   --bg: #0d0a14;
   --surface: #15111f;
@@ -86,6 +86,12 @@
   --danger: #ff8a9a;
   --ok: #86efac;
   --warn: #fcd34d;
+  /* the haunting (spec kiro-theme-haunting): glows and mist, never text colors */
+  --ghost: rgba(196, 181, 253, 0.6);
+  --wisp: rgba(167, 139, 250, 0.8);
+  --ward: rgba(124, 58, 237, 0.6);
+  --web: rgba(167, 139, 250, 0.08);
+  --mist: rgba(167, 139, 250, 0.12);
 }
 
 :root,
@@ -310,4 +316,80 @@ summary:focus-visible {
   border-bottom: 1px solid var(--border);
   font-size: 12px;
   line-height: 1.4;
+}
+
+/* ---- The haunting: Kiro theme only (spec kiro-theme-haunting) ----
+   Every rule below starts with [data-theme="kiro"], so the other themes are untouched. Glyphs come from CSS content with
+   empty alternative text, so screen readers skip them and copied text does not include them. Motion only runs when the
+   user has not asked for reduced motion. */
+
+/* Headings: a pumpkin before each page title, a candle before each section, an owl before each topic.
+   Headings inside a model's reply are its own content and get nothing. */
+[data-theme="kiro"] h1:not(.msg-text *)::before {
+  content: "\1F383\00a0" / "";
+}
+[data-theme="kiro"] h2:not(.msg-text *)::before {
+  content: "\1F56F\FE0F\00a0" / "";
+}
+[data-theme="kiro"] h3:not(.msg-text *)::before {
+  content: "\1F989\00a0" / "";
+}
+
+/* The summoning circle: the one moment the user must decide. A rune ring around the approval bar, which pulses. */
+[data-theme="kiro"] .approval-host:not([hidden]) {
+  border-top-color: var(--accent);
+  outline: 1px dashed var(--ward);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 18px var(--ward);
+}
+
+/* Cursed scrolls: a tool result is outside data, never instructions. A spectral dashed edge says so. An error keeps its red edge. */
+[data-theme="kiro"] .card-result:not(.card-error) {
+  border-style: dashed;
+  border-color: var(--ward);
+  box-shadow: inset 3px 0 0 var(--ghost);
+}
+
+/* The ward: a paused tab sends nothing. The panel's edge and the pause button glow like a seal. */
+[data-theme="kiro"] body:has(#pause-tab[aria-pressed="true"])::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--ward), inset 0 0 28px var(--ward);
+}
+[data-theme="kiro"] #pause-tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--wisp);
+}
+
+/* The Skeleton Crew line on the settings pages: a skull in this theme, plain text in the others. */
+[data-theme="kiro"] .skeleton-line::before {
+  content: "\1F480\00a0" / "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="kiro"] .approval-host:not([hidden]) {
+    animation: kiro-summon 2.4s ease-in-out infinite alternate;
+  }
+  [data-theme="kiro"] body:has(#pause-tab[aria-pressed="true"])::after {
+    animation: kiro-ward 4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes kiro-summon {
+  from { box-shadow: inset 0 0 8px var(--ward); }
+  to { box-shadow: inset 0 0 24px var(--ward); }
+}
+
+@keyframes kiro-ward {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+
+/* the shared Skeleton Crew line, in every theme */
+.skeleton-line {
+  margin: 24px 0 8px;
+  font-size: 12px;
+  text-align: center;
 }
