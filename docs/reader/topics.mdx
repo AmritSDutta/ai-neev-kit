@@ -94,10 +94,10 @@ Click **Save** to keep the graph on this device. Saving is never automatic.
 
 - A page has one saved graph. Saving the same page again replaces it.
 - At most 100 graphs are kept. Over that, Save says `You have 100 saved topic graphs. Delete one to save another.`
-- **Delete** removes one graph. **Delete all** asks first.
+- **Delete** removes one graph. **Delete all** asks first, then removes every saved graph and the unsaved analysis, and the page shows nothing.
 - Saved graphs are stored in the extension's own browser storage (IndexedDB), which web pages cannot read. They are **not encrypted**, and they hold the page title, its address, and sentences from the page. Delete them if the page was private.
 - Graphs saved by an earlier build of the reader, before annotations were added, are not read. The page warns `A saved topic graph was ignored because it is not a valid record.`; use **Delete all** and analyze the page again.
-- A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser restarts.
+- A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser fully quits. There is one at a time: each analysis replaces it, whichever tab or site it came from, and the Topics page opens it first. **Discard**, next to **Save** while the open graph is that unsaved analysis, removes it at once (no question, because analyzing the page again brings it back). The page then shows your newest saved graph, or nothing. Saved graphs are not touched.
 
 ## How the graph is made
 
@@ -116,6 +116,11 @@ The seven relation types are a fixed list for now. As the system is used and a n
 - Straight edges can pass behind other circles. Dragging a circle clears it.
 - The graph is drawn at a fixed size and scaled to the window, so on a narrow window the labels get small. Zoom in with **+**.
 - Only the top frame of a page is read, and only the first 40,000 characters. The model is sent at most 12,000.
+- The unsaved analysis is not tied to its tab. It stays until you **Discard** it, run **Delete all**, analyze another page, or Chrome fully quits, even if the tab it came from was paused, left its site, or was closed.
+
+### Future suggestion
+
+Clear the unsaved analysis on its own when the tab it came from is paused, goes to another site, or is closed. The analysis would remember its tab and site in session storage, next to the draft, so the saved record format does not change. Pausing and closing can be noticed at once. A site change in a background tab could only be noticed when the reader next reads that tab, unless the `tabs` permission were added, which the reader does not ask for today. Tracked in `.kiro/specs/topics-unsaved-cleanup/tasks.md`.
 
 ## Next
 
