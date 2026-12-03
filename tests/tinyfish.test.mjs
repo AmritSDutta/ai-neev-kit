@@ -102,11 +102,11 @@ test("fetch validates URL count and rejects unsafe URLs before any request", asy
   assert.equal(mock.calls.length, 0);
 });
 
-test("errors are prefixed, cut to 300 chars, and redact the key; retry once on 429", async () => {
+test("errors start with the provider, cut the reason, and redact the key; retry once on 429", async () => {
   mock.queue.push(reply(`nope TF-KEY ${"e".repeat(400)}`, { status: 403, statusText: "Forbidden" }));
   await assert.rejects(tinyfish.execute("builtin_tinyfish_search", { query: "q" }, settings), (err) => {
-    assert.match(err.message, /^TinyFish 403 Forbidden: nope \[redacted\] e+$/);
-    assert.equal(err.message.slice("TinyFish 403 Forbidden: ".length).length, 300);
+    assert.match(err.message, /^TinyFish refused access \(HTTP 403\)\. nope \[redacted\] e+… Check the key and its permissions in Settings\.$/);
+    assert.ok(err.message.length < 320);
     return true;
   });
   mock.calls.length = 0;

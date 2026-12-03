@@ -106,10 +106,10 @@ The Topics page uses it to rate the suggested Study questions, and to check the 
 The key is never part of an error. Three kinds of error can reach the user:
 
 - `Decision: <reason>` for a question or state that fails the rules above, before any request is sent. `No decision provider is configured.` when the selected provider has no key.
-- `<Provider> <status> <statusText>: <first 300 characters of the reply>` when the service answers with an error.
+- `<Provider> <what happened> (HTTP <code>). <the provider's own reason, or what to do>` when the service answers with an error, for example `OpenAI rejected the API key (HTTP 401). … Check the key in Settings.`
 - `<Provider>: <reason>` when the reply has the wrong shape, for example `Jev: "choice" is not one of the options.`
 
-Every adapter uses the same request helper as web research, `shared/web/http.js`. Each call has a 30-second timeout that covers the whole reply. A 429 or 503 response is retried once after 1,000 ms. Redirects are refused, so the key is never sent to another address.
+Every adapter uses the same request helper as web research, `shared/web/http.js`. Each call has a 30-second timeout that covers the whole reply. A 429 or 503 response is retried once after 2,000 ms. Redirects are refused, so the key is never sent to another address.
 
 ## Next
 

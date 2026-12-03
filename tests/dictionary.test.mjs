@@ -98,9 +98,9 @@ test("not found with web search off: say so, and answer from memory only if sure
 
 test("other failures (server error, bad JSON, empty meanings) explain the reason and point to web search", async () => {
   mock.queue.push(reply("oops", { status: 500, statusText: "Server Error" }));
-  await assert.rejects(executeDictionaryTool("builtin_define_word", { word: "hello" }, webOn), /^Error: The dictionary lookup failed \(500 Server Error: oops\)\. Use builtin_tavily_search/);
+  await assert.rejects(executeDictionaryTool("builtin_define_word", { word: "hello" }, webOn), /^Error: The dictionary lookup failed: Dictionary had an error on its side \(HTTP 500\)\. oops\. Use builtin_tavily_search/);
   mock.queue.push(reply("not json"));
-  await assert.rejects(executeDictionaryTool("builtin_define_word", { word: "hello" }, webOn), /lookup failed \(returned a response that is not valid JSON\.\)\. Use builtin_tavily_search/);
+  await assert.rejects(executeDictionaryTool("builtin_define_word", { word: "hello" }, webOn), /lookup failed: Dictionary returned a response that is not valid JSON\. Use builtin_tavily_search/);
   mock.queue.push(reply([{ word: "hello", meanings: [] }]));
   await assert.rejects(executeDictionaryTool("builtin_define_word", { word: "hello" }, webOn), /No dictionary entry for "hello"\. Use builtin_tavily_search/);
 });

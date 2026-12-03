@@ -36,17 +36,17 @@ for (const key of ["sk-jev-abc123", "sk-glm5-xyz789", "something-else-123", oddK
 // Preservation (task 2): error format, redaction, empty key, Test connection path.
 const jevSettings = (key) => ({ decisionProvider: "jev", jevDecisionModel: "jev-latest", jevApiKey: key });
 
-test("Jev 401 error keeps format, redacts the key, and caps the body at 300 chars", async () => {
+test("Jev 401 error names the key problem, redacts the key, and cuts the reason", async () => {
   const key = "sk-glm5-secretvalue123";
   const body = `Invalid API key ${key}. ` + "x".repeat(600);
   mock.queue.push(reply(body, { status: 401, statusText: "Unauthorized" }));
   await assert.rejects(
     () => decideWithJev({ settings: jevSettings(key), state: "facts", question: yesNo }),
     (err) => {
-      assert.match(err.message, /^Jev 401 Unauthorized: /);
+      assert.match(err.message, /^Jev rejected the API key \(HTTP 401\)\. Invalid API key \[redacted\]\. x+… Check the key in Settings\.$/);
       assert.ok(err.message.includes("[redacted]"));
       assert.ok(!err.message.includes(key));
-      assert.ok(err.message.slice("Jev 401 Unauthorized: ".length).length <= 300);
+      assert.ok(err.message.length <= 300);
       return true;
     },
   );

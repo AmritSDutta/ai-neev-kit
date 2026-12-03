@@ -51,7 +51,7 @@ Counted from the moment you send a message until the reply is finished. A new me
 | Snippet or content per web result | 2,000 characters | `MAX_FIELD_CHARS` |
 | Whole web tool result | 12,000 characters | `MAX_RESULT_CHARS` |
 | One page read step (`next_offset` continues) | 12,000 characters | `PAGE_READ_CHUNK` |
-| Characters of an error body shown | 300 | `ERROR_BODY_CHARS` |
+| Characters of a provider's reason repeated in an error, cut at a word | 200 | `ERROR_DETAIL_CHARS` |
 
 ## Decision models
 
@@ -176,15 +176,15 @@ The Reader's Topics page uses the ontology engine. See [Shared library](/shared-
 
 ## Retries
 
-A request that gets HTTP 429 or 503 is retried once after 1,000 milliseconds (`retryDelayMs`, in `http` and `webHttp`). No other status is retried. Model requests and web requests refuse redirects.
+A request that gets HTTP 429 or 503 is retried once after 2,000 milliseconds (`retryDelayMs`, in `http` and `webHttp`). No other status is retried. Model requests and web requests refuse redirects.
 
 ## Error format
 
 ```text
-<Provider> <status> <statusText>: <first 300 characters of the response>
+<Provider> <what happened> (HTTP <code>). <the provider's own reason, or what to do>
 ```
 
-The API key is replaced with `[redacted]` if the response echoes it.
+For example `Gemini is busy or unavailable right now (HTTP 503). This model is currently experiencing high demand. …`. The reason comes from the usual JSON error fields (`error.message`, `message`, `detail`, …) or a plain-text body; an HTML page is left out. A 401, 403, or 404 also says what to check in Settings. A request that cannot be sent reads `Could not reach <Provider>: <reason>. Check the connection and try again.` The API key is replaced with `[redacted]` if the response echoes it.
 
 ## Next
 

@@ -1,7 +1,7 @@
 // Chat providers (Gemini and OpenAI-compatible) and the tool loop.
 
 import { PROVIDERS, OPENAI_BASE_URL } from "../data/settings.js";
-import { fetchText, cancelledError } from "../web/http.js";
+import { fetchText, cancelledError, httpError, unreachableMessage } from "../web/http.js";
 import { DATE_LINE, fillDate } from "./date-suffix.js";
 import { capTools, originalTool, toOpenAITools, toGeminiDeclarations } from "./schema.js";
 
@@ -9,11 +9,10 @@ export const MAX_TOOL_STEPS = 8;
 /** Calls beyond this in one step are answered with an error and not run. */
 export const MAX_TOOL_CALLS_PER_STEP = 16;
 export const MAX_TOOL_RESULT_CHARS = 32000;
-const ERROR_BODY_CHARS = 300;
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
 /** Mutable so tests can shorten waits. */
-export const http = { timeoutMs: 30000, retryDelayMs: 1000 };
+export const http = { timeoutMs: 30000, retryDelayMs: 2000 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -59,11 +58,10 @@ async function postJson({ label, url, headers, body, secrets, signal }) {
   } catch (err) {
     if (err?.cancelled || signal?.aborted) throw cancelledError("The turn was cancelled.");
     if (err?.name === "AbortError") throw new Error(`${label} request timed out after ${http.timeoutMs / 1000} s.`);
-    throw new Error(`${label} request failed: ${redact(err?.message || err, secrets)}`);
+    throw new Error(unreachableMessage(label, redact(err?.message || err, secrets)));
   }
   if (!response.ok) {
-    const detail = redact(response.text, secrets).slice(0, ERROR_BODY_CHARS);
-    throw new Error(`${label} ${response.status} ${response.statusText}: ${detail}`);
+    throw httpError(label, response.status, redact(response.text, secrets));
   }
   try {
     return JSON.parse(response.text);
@@ -254,7 +252,7 @@ async function postOpenAiChat({ provider, body, signal }) {
     });
   } catch (err) {
     // Some model families reject "none" specifically, with the same complaint. One retry, with the field gone.
-    if (withEffort === body || !/reasoning_effort/i.test(String(err?.message))) throw err;
+    if (withEffort === body || !/reasoning_effort/i.test(String(err?.body ?? err?.message))) throw err;
     const { reasoning_effort: _unused, ...withoutEffort } = withEffort;
     return postJson({
       label: provider.label, url: `${provider.baseUrl}/chat/completions`, headers: { Authorization: `Bearer ${provider.apiKey}` }, body: withoutEffort, secrets: [provider.apiKey], signal,

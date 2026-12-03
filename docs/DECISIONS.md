@@ -45,7 +45,7 @@ Choices where `PLAN.md` was silent or where the plan could not be followed liter
 - **Gemini usage.** `completionTokens` is candidate tokens plus thinking tokens. `cachedTokens` appears only when the API reports it.
 - **Gemini model turn.** The model's content is sent back unchanged on the next step so thought signatures survive.
 - **`suggestPrompt`.** It runs only when `llmProvider` is `gemini` and a Gemini key exists. Any failure returns `""`. It asks for a request under 15 words and keeps the first line, at most 120 characters.
-- **Test hooks.** `http.timeoutMs` and `http.retryDelayMs` are exported so tests can shorten waits. Defaults are 30,000 and 1,000.
+- **Test hooks.** `http.timeoutMs` and `http.retryDelayMs` are exported so tests can shorten waits. Defaults are 30,000 and 2,000 (1,000 until spec `fix-provider-error-messages`).
 - **`assertSecureBaseUrl`** also rejects URLs that contain credentials, and applies to the OpenAI base URL as well as the custom one.
 
 ## Milestone 3
@@ -659,3 +659,11 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Study uses them** as context lines marked `(general knowledge)`. They do not enter the decision-model scoring state.
 - **Seven relation types.** `requires` and `contrasts-with` were added; causes and uses stay. The page cues "requires", "relies on", "depends on" moved from `uses` to `requires`; "needs" was left out as too broad. `contrasts-with` has no direction, so no arrowhead, and its edge label is `vs`. The topics prompt gives a one-line meaning for each type.
 - **Record version 1, the only version.** No record version was released, so the record with `annotations` is version 1. Graphs saved by earlier development builds are ignored with a warning; Delete all clears them.
+
+## Plain provider error messages (spec `fix-provider-error-messages`)
+
+- **Before.** Every HTTP error read `<Provider> <code> <status text>: <first 300 characters of the body>`. Over HTTP/2 the status text is empty, so a busy Gemini showed `Gemini 503 : {` followed by its raw JSON, in the chat and on the Topics page.
+- **Now.** One helper in `shared/web/http.js`, used by chat (`postJson`) and by web, decision, dictionary and math.js calls (`requestJson`): `<Provider> <what happened> (HTTP <code>). <the provider's own reason, or what to do>`. The reason is read from the usual JSON fields, cut at a word to about 200 characters (`ERROR_DETAIL_CHARS`); an HTML page from a proxy is left out. A 401, 403 or 404 also says what to check in Settings, because the provider's text rarely says so. A request that cannot be sent reads `Could not reach <Provider>: <reason>. Check the connection and try again.` The timeout message was already plain and stays.
+- **Code reads fields, not text.** The error keeps `status` and the redacted `body`. math.js reads its evaluation error from `body`, and the OpenAI `reasoning_effort` retry looks for that word in `body`, so neither depends on the message wording any more.
+- **Retry after 2 seconds.** The one retry on 429 and 503 waited 1 second, which the owner found too aggressive for a model under high demand. It now waits 2 seconds. Still one retry, still only on those two codes.
+- **Topics page unchanged.** The owner kept the status line at the top; it now shows the plain message.

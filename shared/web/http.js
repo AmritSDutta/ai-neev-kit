@@ -1,9 +1,10 @@
 // Shared HTTP helper for web, decision, and LLM calls: one timeout that covers the body, one retry on 429/503, key redaction.
 
 /** Mutable so tests can shorten waits. */
-export const webHttp = { timeoutMs: 30000, retryDelayMs: 1000 };
+export const webHttp = { timeoutMs: 30000, retryDelayMs: 2000 };
 
-const ERROR_BODY_CHARS = 300;
+/** The longest provider message an error repeats, cut at a word. */
+export const ERROR_DETAIL_CHARS = 200;
 
 export function redact(text, secrets = []) {
   let out = String(text);
@@ -11,6 +12,75 @@ export function redact(text, secrets = []) {
     if (secret) out = out.split(secret).join("[redacted]");
   }
   return out;
+}
+
+/** Plain words for an HTTP error code, and what to do when the provider gives no reason (or always, for a setup problem). */
+const STATUS_WORDS = new Map([
+  [400, ["rejected the request", ""]],
+  [401, ["rejected the API key", "Check the key in Settings."]],
+  [403, ["refused access", "Check the key and its permissions in Settings."]],
+  [404, ["could not find the model or address", "Check the model name and address in Settings."]],
+  [408, ["timed out", "Try again."]],
+  [413, ["found the request too large", ""]],
+  [429, ["reached its rate limit or quota", "Wait a moment and try again."]],
+  [500, ["had an error on its side", "Try again."]],
+  [502, ["had an error on its side", "Try again."]],
+  [503, ["is busy or unavailable right now", "Try again in a moment."]],
+  [504, ["timed out", "Try again."]],
+]);
+/** Codes whose hint is about the user's settings, so it is shown even next to the provider's own reason. */
+const SETUP_CODES = new Set([401, 403, 404]);
+
+const endSentence = (text) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
+/** Cuts text at a word boundary to at most `max` characters, with an ellipsis when cut. */
+function cutAtWord(text, max) {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > max / 2 ? head.slice(0, space) : head).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+/**
+ * The provider's own reason in an error body, in one line, or "" when there is none worth showing. Reads the usual
+ * JSON shapes (`error.message`, `error` as text, `message`, `detail`, `title`, `error_description`, also inside a
+ * one-item list). Plain text is used, cut; HTML (a proxy or gateway page) is left out.
+ */
+export function providerReason(body) {
+  const text = String(body ?? "").trim();
+  if (!text) return "";
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    if (/^</.test(text)) return ""; // an HTML page from a proxy or gateway
+    return endSentence(cutAtWord(text.replace(/\s+/g, " "), ERROR_DETAIL_CHARS));
+  }
+  const root = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (typeof root === "string") return endSentence(cutAtWord(root.replace(/\s+/g, " ").trim(), ERROR_DETAIL_CHARS));
+  if (!root || typeof root !== "object") return "";
+  const found = [root.error?.message, root.error, root.message, root.detail, root.title, root.error_description]
+    .find((v) => typeof v === "string" && v.trim());
+  return found ? endSentence(cutAtWord(found.replace(/\s+/g, " ").trim(), ERROR_DETAIL_CHARS)) : "";
+}
+
+/** One plain message for an HTTP error: who, what happened, the code, the provider's reason, and what to do. */
+export function httpErrorMessage(provider, status, body) {
+  const [words, hint] = STATUS_WORDS.get(status) ?? ["returned an error", ""];
+  const reason = providerReason(body);
+  const tail = reason ? (SETUP_CODES.has(status) && hint ? `${reason} ${hint}` : reason) : hint;
+  return `${provider} ${words} (HTTP ${status}).${tail ? ` ${tail}` : ""}`;
+}
+
+/** The error for a failed response. It keeps `status` and the redacted `body` for callers that look at them. */
+export function httpError(provider, status, body) {
+  return Object.assign(new Error(httpErrorMessage(provider, status, body)), { status, body: String(body ?? "") });
+}
+
+/** The message for a request that could not be sent (no connection, blocked, refused redirect). */
+export function unreachableMessage(provider, reason) {
+  const text = String(reason ?? "").replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
+  return `Could not reach ${provider}${text ? `: ${text}` : ""}. Check the connection and try again.`;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,7 +135,7 @@ export async function fetchText(url, init, timeoutMs, signal) {
 
 /**
  * Sends one request and returns parsed JSON.
- * - `provider` prefixes every error: `<provider> <status> <statusText>: <first 300 chars>`.
+ * - An HTTP error reads `<provider> <what happened> (HTTP <code>). <the provider's reason or a hint>`, and keeps `status` and `body`.
  * - The timeout covers the response body too, so a server that stalls after the headers still fails on time.
  * - Retries once, after `webHttp.retryDelayMs`, on HTTP 429 or 503. No other retries.
  * - Any secret that appears in an error or in the response body is replaced by `[redacted]`.
@@ -87,13 +157,11 @@ export async function requestJson({ provider, url, method = "GET", headers = {},
   } catch (err) {
     if (err?.cancelled || signal?.aborted) throw cancelledError();
     if (err?.name === "AbortError") throw new Error(`${provider} request timed out after ${timeoutMs / 1000} s.`);
-    throw new Error(`${provider} request failed: ${redact(err?.message || err, secrets)}`);
+    throw new Error(unreachableMessage(provider, redact(err?.message || err, secrets)));
   }
   const text = redact(response.text, secrets);
   if (!response.ok) {
-    const error = new Error(`${provider} ${response.status} ${response.statusText}: ${text.slice(0, ERROR_BODY_CHARS)}`);
-    error.status = response.status;
-    throw error;
+    throw httpError(provider, response.status, text);
   }
   try {
     return JSON.parse(text);

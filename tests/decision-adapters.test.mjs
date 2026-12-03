@@ -183,7 +183,7 @@ test("OpenAI: a 404 or 405 is an error, with one request and no chat fallback", 
   for (const status of [404, 405]) {
     mock.calls.length = 0;
     mock.queue.push(reply("nope", { status, statusText: "Not Found" }));
-    await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), new RegExp(`^Error: OpenAI ${status} `));
+    await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), new RegExp(`^Error: OpenAI [a-z ]+ \\(HTTP ${status}\\)\\.`));
     assert.deepEqual(mock.calls.map((c) => c.url), ["https://api.openai.com/v1/decisions"]);
   }
 });
@@ -196,7 +196,7 @@ test("OpenAI always uses api.openai.com, whatever stored settings say", async ()
 
 test("OpenAI Decisions: other HTTP errors (for example 400 unsupported model) are shown, not hidden by a fallback", async () => {
   mock.queue.push(reply("model not supported", { status: 400, statusText: "Bad Request" }));
-  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /^Error: OpenAI 400 Bad Request: model not supported$/);
+  await assert.rejects(decideWithOpenAI({ settings, state: "s", question: yesNo }), /^Error: OpenAI rejected the request \(HTTP 400\)\. model not supported\.$/);
   assert.equal(mock.calls.length, 1);
 });
 
@@ -235,18 +235,19 @@ test("OpenAI score: a score outside the levels is an error", async () => {
 
 /* ---- shared behavior ---- */
 
-test("all three adapters redact the key and prefix errors with the provider name", async () => {
+test("all three adapters redact the key and start errors with the provider name, in plain words", async () => {
   const cases = [
-    [decideWithJev, "JEV-KEY", /^Jev 500 /],
-    [decideWithGemini, "G-KEY", /^Gemini 500 /],
-    [decideWithOpenAI, "O-KEY", /^OpenAI 500 /],
+    [decideWithJev, "JEV-KEY", /^Jev had an error on its side \(HTTP 500\)\. oops \[redacted\] /],
+    [decideWithGemini, "G-KEY", /^Gemini had an error on its side \(HTTP 500\)\. oops \[redacted\] /],
+    [decideWithOpenAI, "O-KEY", /^OpenAI had an error on its side \(HTTP 500\)\. oops \[redacted\] /],
   ];
   for (const [fn, key, pattern] of cases) {
     mock.queue.push(reply(`oops ${key} ${"x".repeat(400)}`, { status: 500, statusText: "Server Error" }));
     await assert.rejects(fn({ settings, state: "s", question: yesNo }), (err) => {
       assert.match(err.message, pattern);
       assert.ok(!err.message.includes(key));
-      assert.equal(err.message.split("Server Error: ")[1].length, 300);
+      assert.ok(err.message.length < 300 && err.message.endsWith("…"), err.message);
+      assert.equal(err.status, 500);
       return true;
     });
   }
@@ -334,7 +335,7 @@ test("OpenAI decideMany: ONE request with a question array, answers read in orde
 
 test("decideMany: a failed request throws once, and a short answer list leaves the rest not ok", async () => {
   mock.queue.push(reply("bad key", { status: 401, statusText: "Unauthorized" }));
-  await assert.rejects(decideManyWithOpenAI({ settings, state: "s", questions: three }), /^Error: OpenAI 401 /);
+  await assert.rejects(decideManyWithOpenAI({ settings, state: "s", questions: three }), /^Error: OpenAI rejected the API key \(HTTP 401\)\. bad key\. Check the key in Settings\.$/);
   assert.equal(mock.calls.length, 1);
   mock.queue.push(reply({ answers: [] }));
   const { results } = await decideManyWithOpenAI({ settings, state: "s", questions: three });

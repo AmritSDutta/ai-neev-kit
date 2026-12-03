@@ -98,23 +98,25 @@ test("requestJson retries once on 429 and on 503 only", async () => {
 
   mock.calls.length = 0;
   mock.queue.push(reply("down", { status: 503, statusText: "Unavailable" }), reply("again", { status: 503, statusText: "Unavailable" }));
-  await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), /^Error: P 503 Unavailable: again$/);
+  await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), /^Error: P is busy or unavailable right now \(HTTP 503\)\. again\.$/);
   assert.equal(mock.calls.length, 2);
 
   for (const status of [400, 401, 404, 500, 502]) {
     mock.calls.length = 0;
     mock.queue.push(reply("no", { status, statusText: "Bad" }));
-    await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), new RegExp(`P ${status} Bad: no`));
+    await assert.rejects(requestJson({ provider: "P", url: "https://e.com" }), new RegExp(`^Error: P [A-Za-z ]+ \\(HTTP ${status}\\)\\. no\\.`));
     assert.equal(mock.calls.length, 1, `status ${status}`);
   }
 });
 
-test("requestJson error text is cut to 300 characters and redacts the key", async () => {
+test("requestJson error text cuts the reason at about 200 characters and redacts the key", async () => {
   mock.queue.push(reply(`oops KEY123 ${"x".repeat(500)}`, { status: 400, statusText: "Bad Request" }));
   await assert.rejects(requestJson({ provider: "P", url: "https://e.com", secrets: ["KEY123"] }), (err) => {
     assert.ok(!err.message.includes("KEY123"));
-    assert.match(err.message, /^P 400 Bad Request: oops \[redacted\] x+$/);
-    assert.equal(err.message.slice("P 400 Bad Request: ".length).length, 300);
+    assert.match(err.message, /^P rejected the request \(HTTP 400\)\. oops \[redacted\] x+…$/);
+    assert.ok(err.message.length <= "P rejected the request (HTTP 400). ".length + 201);
+    assert.equal(err.status, 400);
+    assert.ok(err.body.startsWith("oops [redacted] "), "the redacted body is kept for callers");
     return true;
   });
 });

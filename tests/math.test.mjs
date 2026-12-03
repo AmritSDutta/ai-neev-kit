@@ -62,10 +62,10 @@ test("an expression math.js cannot evaluate (HTTP 400) returns its error and how
 test("an unreachable or failing service tells the model to work it out itself and say it was not checked", async () => {
   mock.queue.push(reply("down", { status: 500, statusText: "Server Error" }));
   await assert.rejects(executeMathTool("builtin_calculate", { expressions: ["1+1"] }), {
-    message: "The math service is unavailable (500 Server Error: down). Work the calculation out step by step yourself and tell the user it was not checked by the calculator.",
+    message: "The math service is unavailable: math.js had an error on its side (HTTP 500). down. Work the calculation out step by step yourself and tell the user it was not checked by the calculator.",
   });
   mock.queue.push(reply("<html>"));
-  await assert.rejects(executeMathTool("builtin_calculate", { expressions: ["1+1"] }), /math service is unavailable \(returned a response that is not valid JSON\.\)/);
+  await assert.rejects(executeMathTool("builtin_calculate", { expressions: ["1+1"] }), /math service is unavailable: math\.js returned a response that is not valid JSON\. Work/);
   mock.queue.push(reply({ result: ["2"], error: null }));
   await assert.rejects(executeMathTool("builtin_calculate", { expressions: ["1+1", "2+2"] }), /unexpected answer/, "a result count that does not match");
 });

@@ -75,8 +75,8 @@ Keys go only in the header. A key never goes in the URL. If the live Firecrawl A
 Every provider module uses `shared/web/http.js`.
 
 - Timeout: 30 seconds, and 60 seconds for Firecrawl scrape. The timer covers reading the response body, so a server that sends headers and then stalls still fails on time. This also applies to LLM and decision calls.
-- One retry after 1,000 ms on HTTP 429 or 503. No other status is retried.
-- A non-2xx response throws `<Provider> <status> <statusText>: <first 300 chars>`.
+- One retry after 2,000 ms on HTTP 429 or 503. No other status is retried.
+- A non-2xx response throws `<Provider> <what happened> (HTTP <code>). <the provider's own reason, or what to do>`. A request that cannot be sent throws `Could not reach <Provider>: <reason>. Check the connection and try again.`
 - The key is replaced by `[redacted]` in errors and in response bodies.
 - Redirects are not followed, so a key header is never sent to another host.
 
