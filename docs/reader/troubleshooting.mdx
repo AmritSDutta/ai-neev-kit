@@ -22,9 +22,9 @@ Source: `reader/sidebar.js`, `reader/extract.js`, `reader/permissions.js`, `read
 | --- | --- | --- |
 | `Click the extension icon to grant page access.` | `activeTab` is granted per tab, when you click the icon | Click the reader's toolbar icon while that tab is active. Repeat after switching tabs. If it still shows after a click, reload the extension on `chrome://extensions` so the click handling from the new build is in place. |
 | `This kind of page cannot be read by extensions.` | The address is not `http`, `https`, or `file` | Open a normal web page. |
-| `The page returned nothing.` | The extraction script ran but returned no result | Press **Refresh** in Page context. Reload the page if it persists. |
+| `The page returned nothing.` | The extraction script ran but returned no result | Press **↻** (Refresh) on the Page context line. Reload the page if it persists. |
 | `There is no active tab.` | The panel has no tab, for example in a detached window | Click a normal browser tab. |
-| The panel shows the old page after you navigate | The snapshot retakes when the tab finishes loading | Wait for the load to finish, or press **Refresh**. |
+| The panel shows the old page after you navigate | The snapshot retakes when the tab finishes loading | Wait for the load to finish, or press **↻** (Refresh). |
 | The title shows but the word count is tiny | The page puts its text outside `article` and `main`, or inside hidden elements | See [Page extraction](/reader/page-extraction). Some single-page apps render text late, so press **Refresh** once the page has loaded. |
 | A page that clearly has text gives `0 words` | It is rendered as an image or canvas | The reader copies text only. |
 

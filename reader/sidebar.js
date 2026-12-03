@@ -64,6 +64,8 @@ async function main() {
   const statusLine = $("status");
   const contextSummary = $("context-summary");
   const contextBody = $("context-body");
+  const contextRefresh = $("context-refresh");
+  contextRefresh.addEventListener("click", () => refreshSnapshot());
   const notesButton = $("open-notes");
   notesButton.addEventListener("click", () => optionsTabs.open(NOTES_HASH).catch(() => chrome.runtime.openOptionsPage()));
   // This bar is only for a fetch or scrape the model chose. The reader has no page tools to approve.
@@ -231,13 +233,13 @@ async function main() {
     contextSummary.textContent = snapshot
       ? `Page context: ${snapshot.title || "untitled"} (${snapshot.wordCount} words)`
       : snapshotMessage ? `Page context: ${snapshotMessage}` : "Page context";
+    contextRefresh.hidden = isPaused(); // a paused tab is never read, so there is nothing to refresh
     renderContextPanel({
       container: contextBody,
       snapshot,
       message: snapshotMessage,
       settings,
       routingAvailable: decisionReady(settings),
-      paused: isPaused(),
       onToggle: async (key, value) => {
         try {
           settings = await store.saveSettings({ [key]: value });
@@ -247,7 +249,6 @@ async function main() {
         if (key === "includeSelection") await refreshSnapshot();
         else showContext();
       },
-      onRefresh: () => refreshSnapshot(),
     });
   }
 

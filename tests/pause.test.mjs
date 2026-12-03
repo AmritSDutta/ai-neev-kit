@@ -127,15 +127,13 @@ test("reader prompt when paused: no page content, no routing hint, and the model
   assert.ok(buildSystemInstruction({ snapshot, paused: false }).includes("balance 1234"), "unchanged when not paused");
 });
 
-test("reader page context when paused: the Paused message and no Refresh button", () => {
+test("reader page context when paused: the Paused message, and the Refresh icon is hidden", () => {
   const doc = new FakeDocument();
   const container = doc.createElement("div");
-  const args = { container, snapshot: null, message: "Paused", settings: { includeSelection: true, decisionRouting: false }, onToggle() {}, onRefresh() {} };
-  renderContextPanel({ ...args, paused: true });
+  renderContextPanel({ container, snapshot: null, message: "Paused", settings: { includeSelection: true, decisionRouting: false }, onToggle() {} });
   assert.equal(byClass(container, "context-message")[0].textContent, "Paused");
-  assert.equal(findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Refresh").length, 0);
-  renderContextPanel({ ...args, paused: false });
-  assert.equal(findAll(container, (n) => n.tagName === "BUTTON" && n.textContent === "Refresh").length, 1);
+  assert.equal(findAll(container, (n) => n.tagName === "BUTTON").length, 0, "Refresh is not in the box any more");
+  assert.match(read("reader/sidebar.js"), /contextRefresh\.hidden = isPaused\(\);/, "the icon on the summary row hides while paused");
 });
 
 test("reader: a paused tab is never read, by any path, and a question sends nothing about the page", () => {

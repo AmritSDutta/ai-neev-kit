@@ -29,7 +29,7 @@ There is no tools list, because the reader has no page tools. There is one appro
 While the tab is paused:
 
 - The reader does not read the page at all: not when the panel opens, not before a question, not when the page loads, not on Refresh, and not after an icon click.
-- Its copy of the page is thrown away. Page context reads `Page context: Paused` and has no Refresh button.
+- Its copy of the page is thrown away. Page context reads `Page context: Paused`, and the **↻** Refresh button is hidden.
 - Questions still work. No page text or selection is sent, routing does not run, and the model is told the page is paused. Web search still works, and every fetch of a web address asks first, including the page's own site.
 - The banner on the page is removed.
 - Under the header: `⏸ Paused: the Reader can't see this tab. Earlier messages may still contain page content.` with a **Clear chat** button.
@@ -66,7 +66,7 @@ The line under the title shows the origin of the page you are reading. The reade
 
 ## Page context
 
-The summary line reads `Page context: <title> (N words)`. Before a snapshot exists, it reads `Page context`. Open it to see:
+The summary line reads `Page context: <title> (N words)`. Before a snapshot exists, it reads `Page context`. The **↻** button at the right end of that line takes a fresh snapshot now, without opening or closing the section. It is hidden while the tab is paused. Open the section to see:
 
 | Row | Meaning |
 | --- | --- |
@@ -75,13 +75,12 @@ The summary line reads `Page context: <title> (N words)`. Before a snapshot exis
 | Words | The article's word count, before the 40,000-character cap |
 | Selection | `none`, or the number of characters selected |
 
-Under the rows are two checkboxes and a button.
+Under the rows are two checkboxes, side by side on one row (they wrap on a very narrow panel).
 
 | Control | Effect |
 | --- | --- |
 | **Include my selection** | Adds your selected text to the snapshot and the prompt. Turning it on or off takes a fresh snapshot. |
 | **Route with decision model** | Before each answer, asks the decision model whether the page text contains the answer. If not, the model is told to search the web. |
-| **Refresh** | Takes a fresh snapshot now. |
 
 Both checkboxes save at once. They are the same settings as on the options page.
 

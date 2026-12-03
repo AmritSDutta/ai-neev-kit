@@ -697,3 +697,9 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **The other themes are untouched.** Every rule starts with `[data-theme="kiro"]`, and a test checks it. Glyphs are CSS content with empty alternative text, motion runs only without a reduced-motion preference, and no rule changes a text color, so the contrast checks still hold.
 - **The Skeleton Crew line** ends both settings pages in every theme; the Kiro theme adds 💀.
 - **Left for later:** the lantern, a light that follows the pointer over the graph. It is the only part that needs code and tuning.
+
+## Reader page switch and the Page context row (spec `reader-page-switch`)
+
+- **A switch between the reader's pages.** Settings, Topics, and Notes, at the top right of the settings page and the Topics page. The Topics page used to be reachable only by analyzing a page, so saved graphs could not be opened on their own. Each choice opens or focuses the other page's tab instead of navigating away, so an open graph (and unsaved annotations) or unsaved settings stay. Topics is greyed out, with `Turn on Topics in Settings`, while it is off; it uses `aria-disabled` rather than `disabled` so its tooltip can still be reached.
+- **Considered and dropped:** a fourth "Page context" item with the two checkboxes moved to a settings section. The checkboxes stay in the side panel and on the Language model tab, as before.
+- **The Page context row.** The two checkboxes share one row, and Refresh became an ↻ icon at the end of the "Page context: …" line. It sits outside the `<summary>`, so a click refreshes without opening or closing the box, and it is hidden while the tab is paused.

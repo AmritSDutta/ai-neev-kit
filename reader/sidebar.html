@@ -27,10 +27,13 @@
       <div id="paused-notice" class="paused-notice" role="status" hidden></div>
       <main id="chat" class="reader-chat"></main>
       <div id="approval" class="approval-host" hidden></div>
-      <details id="context" class="context">
-        <summary id="context-summary">Page context</summary>
-        <div id="context-body"></div>
-      </details>
+      <div class="context">
+        <button id="context-refresh" type="button" class="icon-button context-refresh" aria-label="Refresh page context" title="Refresh page context">↻</button>
+        <details id="context" class="context-details">
+          <summary id="context-summary">Page context</summary>
+          <div id="context-body"></div>
+        </details>
+      </div>
     </div>
     <script src="dist/sidebar.js"></script>
   </body>
