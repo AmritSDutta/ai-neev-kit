@@ -46,7 +46,7 @@ export function buildStudyPrompt(record, keys) {
   const chosen = new Set(terms.map((t) => t.key));
   const label = new Map(terms.map((t) => [t.key, t.label]));
   const lines = [
-    `Suggest up to ${STUDY_LIMITS.maxQuestions} questions a curious reader could ask to learn more about these topics. Each question should be short and specific.`,
+    `Suggest up to ${STUDY_LIMITS.maxQuestions} questions a curious reader could ask to learn more about these topics. Each question should be short and specific, name at least one of the topics, and not ask what the definitions below already answer.`,
     "Reply with JSON only, like this:",
     EXAMPLE,
     "",

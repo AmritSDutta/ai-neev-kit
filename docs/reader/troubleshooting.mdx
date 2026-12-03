@@ -34,7 +34,7 @@ Source: `reader/sidebar.js`, `reader/extract.js`, `reader/permissions.js`, `read
 | --- | --- | --- |
 | `Set up a language model first: open Settings and add an API key.` | No key for the selected provider | Open Settings, enter the key, and save. |
 | The answer ignores your selection | **Include my selection** is off, or the selection is empty or was made after sending | Turn the box on, select text on the page, and ask again. |
-| The answer says the page does not cover something that is on the page | The page's text was cut at 40,000 characters, or the text sits outside the chosen container | Ask about a part near the top, or select the passage and ask. |
+| The answer says the page does not cover something that is on the page | The page's text was cut at 40,000 characters (the model is told when that happened), or the text sits outside the chosen container | Ask about a part near the top, or select the passage and ask. |
 | The answer contains no citations | The model did not follow the instructions | Ask again and request citations by section. Citation behavior depends on the model. |
 | A reply for another tab never appears | You switched tabs during the turn, so the turn was cancelled and nothing from it is shown | Ask again on the tab you want. |
 | `[Stopped after 8 tool steps.]` | The model kept calling tools | Rephrase the question so it needs fewer searches. |
