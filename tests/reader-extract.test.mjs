@@ -98,6 +98,12 @@ test("inline elements do not split words, and line breaks start a new block", ()
   assert.equal(out.text, "supercalifragilistic\nline1\nline2");
 });
 
+test("table cells are words apart, so a row reads as words and not glued together", () => {
+  const row = (...cells) => h("tr", {}, ...cells.map(([tag, text]) => h(tag, {}, text)));
+  const { out } = run({ body: [h("table", {}, row(["th", "Plan"], ["th", "Price"]), row(["td", "Basic"], ["td", "12 dollars"]))] });
+  assert.equal(out.text, "Plan Price\nBasic 12 dollars");
+});
+
 test("headings h1 to h3 are collected in order, capped at 50, and long ones are cut", () => {
   const { out } = run({ body: [h("h1", {}, "One"), h("h2", {}, "Two ", h("em", {}, "emph")), h("h4", {}, "Not collected"), h("h3", {}, "x".repeat(500))] });
   assert.deepEqual(out.headings.slice(0, 2), ["One", "Two emph"]);

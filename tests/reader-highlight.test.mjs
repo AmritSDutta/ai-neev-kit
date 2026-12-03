@@ -187,3 +187,99 @@ test("the panel pins highlighting to the turn's tab, honors pause, and clears on
   assert.match(src, /canHighlight = !paused && Boolean\(current\?\.text\)/);
   assert.ok(readFileSync(new URL("../reader/sidebar.html", import.meta.url), "utf8").includes('id="clear-highlights"'));
 });
+
+/* ---------- accuracy (spec highlight-accuracy) ---------- */
+
+/** Marks an element and everything in it as not shown, the way checkVisibility() reports display:none. */
+function hideAll(el) {
+  el.checkVisibility = () => false;
+  for (const kid of el.childNodes) if (kid.nodeType === 1) hideAll(kid);
+}
+/** Gives the fake document a main content element, as querySelector("article") finds it. */
+function withMain(env, main) {
+  const holds = (root, node) => root === node || (root.childNodes ?? []).some((k) => holds(k, node));
+  main.contains = (node) => holds(main, node);
+  env.document.querySelector = (s) => (s === "article" ? main : null);
+  return env;
+}
+
+test("a match hidden by CSS is reported as hidden, not as highlighted, and the page does not scroll to it", () => {
+  const closed = h("div", {}, h("p", {}, "the refund window is thirty days long"));
+  hideAll(closed);
+  const env = makeEnv(closed, h("p", {}, "a visible sentence about shipping times"));
+  const out = run(env, { quotes: ["the refund window is thirty days", "a visible sentence about shipping"] });
+  assert.deepEqual(out.hidden, ["the refund window is thirty days"]);
+  assert.deepEqual(out.matched, [{ quote: "a visible sentence about shipping", count: 1 }]);
+  assert.equal(out.ranges, 2, "the hidden match is still painted, so it shows if the user opens that part");
+  assert.equal(closed.childNodes[0].scrolled, 0);
+  assert.equal(env.document.body.childNodes[1].scrolled, 1, "the scroll goes to the visible match");
+  const onlyHidden = makeEnv(closed);
+  assert.deepEqual(run(onlyHidden, { quotes: ["the refund window is thirty days"] }).hidden, ["the refund window is thirty days"]);
+  assert.equal(closed.childNodes[0].scrolled, 0, "nothing to scroll to when every match is hidden");
+});
+
+test("a quote counts only its visible matches, and a browser without checkVisibility treats every match as shown", () => {
+  const hiddenCopy = h("p", {}, "the same sentence appears twice");
+  hideAll(hiddenCopy);
+  const env = makeEnv(hiddenCopy, h("p", {}, "the same sentence appears twice"));
+  assert.deepEqual(run(env, { quotes: ["the same sentence appears twice"] }).matched, [{ quote: "the same sentence appears twice", count: 1 }]);
+  const plain = makeEnv(h("p", {}, "the same sentence appears twice"), h("p", {}, "the same sentence appears twice"));
+  assert.deepEqual(run(plain, { quotes: ["the same sentence appears twice"] }).matched, [{ quote: "the same sentence appears twice", count: 2 }]);
+});
+
+test("the scroll prefers a match in the main content over an earlier one in a menu or a sidebar", () => {
+  const menu = h("nav", {}, h("a", {}, "Getting started with sessions"));
+  const body = h("p", {}, "Getting started with sessions is easy.");
+  const env = makeEnv(menu, h("article", {}, body));
+  withMain(env, env.document.body.childNodes[1]);
+  const out = run(env, { quotes: ["Getting started with sessions"] });
+  assert.equal(out.matched[0].count, 2);
+  assert.equal(menu.childNodes[0].scrolled, 0);
+  assert.equal(body.scrolled, 1);
+  const noMain = makeEnv(h("nav", {}, h("a", {}, "Getting started with sessions")), h("p", {}, "Getting started with sessions"));
+  run(noMain, { quotes: ["Getting started with sessions"] });
+  assert.equal(noMain.document.body.childNodes[0].childNodes[0].scrolled, 1, "without a main element, the first visible match");
+});
+
+test("a line break separates words, so a quote across it matches as the snapshot shows it", () => {
+  const env = makeEnv(h("p", {}, "First line of the address", h("br", {}), "Second line of the address"));
+  const out = run(env, { quotes: ["the address Second line"] });
+  assert.deepEqual(out.matched, [{ quote: "the address Second line", count: 1 }]);
+});
+
+test("table cells are words apart, and a quote across two cells matches", () => {
+  const env = makeEnv(h("table", {}, h("tr", {}, h("td", {}, "Monthly price"), h("td", {}, "twelve dollars"))));
+  assert.deepEqual(run(env, { quotes: ["Monthly price twelve dollars"] }).matched, [{ quote: "Monthly price twelve dollars", count: 1 }]);
+});
+
+test("a quote whose final punctuation differs from the page still matches, once, without it", () => {
+  const env = makeEnv(h("p", {}, "The idle timer closes the session, after which"));
+  assert.deepEqual(run(env, { quotes: ["The idle timer closes the session."] }).matched, [{ quote: "The idle timer closes the session.", count: 1 }]);
+  assert.deepEqual(run(env, { quotes: ["The idle timer opens the session."] }).notFound, ["The idle timer opens the session."], "only punctuation is forgiven");
+});
+
+test("quoteParts removes citation markers, Markdown marks, and wrapping quotes, and splits at an ellipsis", async () => {
+  const { quoteParts } = await import("../reader/highlight.js");
+  assert.deepEqual(quoteParts("The session is closed [p3]."), ["The session is closed."]);
+  assert.deepEqual(quoteParts("\u201cThe **session** is `closed`\u201d [selection]"), ["The session is closed"]);
+  assert.deepEqual(quoteParts("The session starts at sign-in \u2026 and ends at sign-out."), ["The session starts at sign-in", "and ends at sign-out."]);
+  assert.deepEqual(quoteParts("first part here ... second part here"), ["first part here", "second part here"]);
+  assert.deepEqual(quoteParts("  "), []);
+});
+
+test("the tool searches each part of an elided quote, and passes on hidden quotes with a note for the model", async () => {
+  resetHighlightToolBudget();
+  const seen = [];
+  const runner = async ({ quotes }) => {
+    seen.push(quotes);
+    return { ok: true, matched: [{ quote: quotes[0], count: 1 }], notFound: [], hidden: quotes.slice(1), ranges: quotes.length };
+  };
+  const out = await executeHighlightTool({ args: { quotes: ["The session starts at sign-in \u2026 it ends at sign-out [p2]", "tiny \u2026 bits"] }, run: runner });
+  assert.deepEqual(seen[0], ["The session starts at sign-in", "it ends at sign-out"]);
+  assert.deepEqual(out.skipped, ["tiny … bits"], "a quote with no usable part is skipped");
+  assert.deepEqual(out.hidden, ["it ends at sign-out"]);
+  assert.match(out.note, /not visible now/);
+  const plain = await executeHighlightTool({ args: { quotes: ["a usable quote here"] }, run: async ({ quotes }) => ({ ok: true, matched: [{ quote: quotes[0], count: 1 }], notFound: [], ranges: 1 }) });
+  assert.equal(plain.hidden, undefined);
+  assert.equal(plain.note, undefined);
+});

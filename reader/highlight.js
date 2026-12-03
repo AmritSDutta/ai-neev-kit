@@ -48,6 +48,22 @@ export function resetHighlightToolBudget() {
 
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+const WRAPPING_QUOTES = /^["'\u2018\u2019\u201c\u201d\u00ab\u00bb]+|["'\u2018\u2019\u201c\u201d\u00ab\u00bb]+$/g;
+
+/**
+ * The search strings for one quote from the model. Removes what a model adds that is never page text: citation markers
+ * (`[p3]`, `[selection]`), Markdown bold and code marks, and wrapping quote marks. A quote with an ellipsis (`…` or `...`),
+ * where the model left words out, becomes its parts. Every result is still copied from the quote, so matching stays exact.
+ */
+export function quoteParts(raw) {
+  const text = String(raw ?? "")
+    .replace(/\s*\[(?:p\d+|selection)\]/gi, "")
+    .replace(/\*\*|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.split(/\s*(?:\u2026|\.{3,})\s*/).map((part) => part.trim().replace(WRAPPING_QUOTES, "").trim()).filter(Boolean);
+}
+
 /**
  * Checks the model's arguments, then asks `run({ quotes })` to paint them.
  * `run` is supplied by the side panel (it uses chrome.scripting), so this file stays free of chrome.*.
@@ -59,9 +75,10 @@ export async function executeHighlightTool({ args, run }) {
   const quotes = [];
   const skipped = [];
   for (const raw of given.slice(0, HIGHLIGHT_LIMITS.maxQuotes)) {
-    const q = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "";
-    if (q.length < HIGHLIGHT_LIMITS.minQuoteChars || q.length > HIGHLIGHT_LIMITS.maxQuoteChars) skipped.push(clip(q, 60));
-    else if (!quotes.includes(q)) quotes.push(q);
+    const parts = typeof raw === "string" ? quoteParts(raw) : [];
+    const usable = parts.filter((q) => q.length >= HIGHLIGHT_LIMITS.minQuoteChars && q.length <= HIGHLIGHT_LIMITS.maxQuoteChars);
+    if (!usable.length) skipped.push(clip(typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "", 60));
+    for (const q of usable) if (!quotes.includes(q) && quotes.length < HIGHLIGHT_LIMITS.maxQuotes) quotes.push(q);
   }
   const out = { highlighted: [], notFound: [], skipped };
   if (given.length > HIGHLIGHT_LIMITS.maxQuotes) out.ignored = given.length - HIGHLIGHT_LIMITS.maxQuotes;
@@ -73,13 +90,19 @@ export async function executeHighlightTool({ args, run }) {
   if (!result || result.ok !== true) throw new Error(result?.error || "Highlight: the page could not be highlighted.");
   out.highlighted = result.matched.map((m) => ({ quote: clip(m.quote, 80), matches: m.count }));
   out.notFound = result.notFound.map((q) => clip(q, 80));
+  if (Array.isArray(result.hidden) && result.hidden.length) {
+    out.hidden = result.hidden.map((q) => clip(q, 80));
+    out.note = "The hidden quotes are on the page but not visible now, for example in a closed tab, menu, or collapsed section. Tell the user where they are instead of saying they are highlighted.";
+  }
   return out;
 }
 
 /**
  * Runs inside the page (via scripting.executeScript), so it must use nothing outside itself: no imports, no module constants.
  * `cmd` is `{ action: "highlight" | "clear", quotes?, scroll?, limits, name, css }`. Returns
- * `{ ok: true, matched: [{ quote, count }], notFound: [quote], ranges }`, or `{ ok: false, error }`.
+ * `{ ok: true, matched: [{ quote, count }], notFound: [quote], hidden: [quote], ranges }`, or `{ ok: false, error }`. `matched` counts
+ * the visible matches; a quote whose every match is hidden by CSS (a closed tab or section) is in `hidden`. Hidden matches are
+ * painted too, so they show if the user opens that part, but the page scrolls only to a visible one.
  * `env` replaces the page's document and highlight classes (used by tests).
  */
 export function highlightInPage(cmd, env) {
@@ -97,7 +120,7 @@ export function highlightInPage(cmd, env) {
   };
   if (!cmd || cmd.action === "clear") {
     clear();
-    return { ok: true, matched: [], notFound: [], ranges: 0 };
+    return { ok: true, matched: [], notFound: [], hidden: [], ranges: 0 };
   }
   if (!registry?.highlights || !HighlightClass || typeof doc.createRange !== "function") {
     return { ok: false, error: "Highlight: this browser cannot highlight text on the page." };
@@ -163,6 +186,8 @@ export function highlightInPage(cmd, env) {
     if (node.nodeType !== 1) continue;
     if (SKIP[String(node.tagName).toLowerCase()]) continue;
     if (typeof node.hasAttribute === "function" && node.hasAttribute("hidden")) continue;
+    // a line break separates words, as the page snapshot's new line does
+    if (String(node.tagName).toLowerCase() === "br" && norm.length && norm[norm.length - 1] !== " ") push(" ", null, 0);
     const kids = node.childNodes || [];
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
   }
@@ -179,28 +204,57 @@ export function highlightInPage(cmd, env) {
     return out.trim();
   };
 
+  // Shown on screen: not inside display:none, content-visibility:hidden, or visibility:hidden. Without the API, assume shown.
+  const isShown = (node) => {
+    const el = node && node.parentElement;
+    if (!el || typeof el.checkVisibility !== "function") return true;
+    try {
+      return el.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true });
+    } catch {
+      return true;
+    }
+  };
+  // The page's main content, the part the page snapshot reads; the scroll prefers a match there over a menu or a sidebar.
+  const main = typeof doc.querySelector === "function" ? doc.querySelector("article") || doc.querySelector("main") || doc.querySelector("[role=main]") : null;
+  const inMain = (node) => !main || typeof main.contains !== "function" || main.contains(node);
+
+  const minChars = limits.minQuoteChars || 12;
   const ranges = [];
+  const shown = [];
   const matched = [];
   const notFound = [];
-  for (const quote of Array.isArray(cmd.quotes) ? cmd.quotes : []) {
-    const needle = foldQuote(quote);
-    let count = 0;
+  const hidden = [];
+  const find = (needle) => {
+    const found = [];
     let from = 0;
-    while (needle && count < maxPerQuote && ranges.length < maxRanges) {
+    while (needle && found.length < maxPerQuote && ranges.length + found.length < maxRanges) {
       const at = norm.indexOf(needle, from);
       if (at < 0) break;
       const last = at + needle.length - 1;
       // the match always starts and ends on a real character, because the quote is trimmed and a block gap is a space
-      if (nodes[at] && nodes[last]) {
-        const range = doc.createRange();
-        range.setStart(nodes[at], offs[at]);
-        range.setEnd(nodes[last], offs[last] + 1);
-        ranges.push(range);
-        count += 1;
-      }
+      if (nodes[at] && nodes[last]) found.push([at, last]);
       from = at + needle.length;
     }
-    if (count) matched.push({ quote: String(quote), count });
+    return found;
+  };
+  for (const quote of Array.isArray(cmd.quotes) ? cmd.quotes : []) {
+    const needle = foldQuote(quote);
+    let found = find(needle);
+    // a model often adds or changes the final punctuation: try once more without it
+    const bare = needle.replace(/[.,;:!?]+$/, "").trim();
+    if (!found.length && bare !== needle && bare.length >= minChars) found = find(bare);
+    let visible = 0;
+    for (const [at, last] of found) {
+      const range = doc.createRange();
+      range.setStart(nodes[at], offs[at]);
+      range.setEnd(nodes[last], offs[last] + 1);
+      ranges.push(range);
+      const isVisible = isShown(nodes[at]);
+      shown.push(isVisible);
+      if (isVisible) visible += 1;
+    }
+    if (visible) matched.push({ quote: String(quote), count: visible });
+    else if (found.length) hidden.push(String(quote));
     else notFound.push(String(quote));
   }
 
@@ -218,9 +272,12 @@ export function highlightInPage(cmd, env) {
       }
     }
     if (cmd.scroll !== false) {
-      const target = ranges[0].startContainer?.parentElement;
+      // the first visible match in the main content, else the first visible one; never a hidden one
+      let pick = ranges.findIndex((range, i) => shown[i] && inMain(range.startContainer));
+      if (pick < 0) pick = shown.indexOf(true);
+      const target = pick >= 0 ? ranges[pick].startContainer?.parentElement : null;
       if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "center", behavior: "instant" });
     }
   }
-  return { ok: true, matched, notFound, ranges: ranges.length };
+  return { ok: true, matched, notFound, hidden, ranges: ranges.length };
 }
