@@ -87,6 +87,12 @@ export function renderDetails(doc, container, record, key) {
   const definition = el(doc, "p", "details-definition", term.definition);
   const source = el(doc, "p", "details-source muted", term.definitionFrom === "page" ? "A sentence from the page." : "Written by the model.");
   const parts = [head, facts, definition, source];
+  const notes = record.annotations?.[key] ?? [];
+  if (notes.length) {
+    const list = el(doc, "ul", "annotation-list");
+    for (const item of notes) list.append(el(doc, "li", "annotation-item", item));
+    parts.push(el(doc, "h4", "details-subtitle", "Annotations"), list, el(doc, "p", "annotation-source muted", "General knowledge, not from this page."));
+  }
   const all = record.relations.filter((r) => r.from === key || r.to === key);
   parts.push(el(doc, "h4", "details-subtitle", all.length ? "Relations" : "No relations found for this topic."));
   if (all.length) {

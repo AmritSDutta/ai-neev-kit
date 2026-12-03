@@ -166,3 +166,30 @@ export function readRelations(reply) {
   }
   return out;
 }
+
+/**
+ * The annotations a reply proposes, as `[{ topic, items }]` (strings, not yet checked against the topics). Accepts
+ * `{"annotations": [{"topic": "...", "items": [...]}]}`, a list of such objects, or an object from topic name to a list.
+ * Never throws. An empty array means none were found.
+ */
+export function readAnnotations(reply) {
+  const parsed = parseJson(stripFences(String(reply ?? "").slice(0, MAX_REPLY_CHARS)));
+  if (!parsed || typeof parsed !== "object") return [];
+  const body = !Array.isArray(parsed) && parsed.annotations !== undefined ? parsed.annotations : parsed;
+  const strings = (v) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((s) => typeof s === "string").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const out = [];
+  if (Array.isArray(body)) {
+    for (const item of body) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const topic = ["topic", "term", "name", "label"].map((k) => item[k]).find((v) => typeof v === "string" && v.trim());
+      const items = strings(item.items ?? item.annotations ?? item.details ?? item.attributes ?? item.examples);
+      if (topic && items.length) out.push({ topic: topic.trim(), items });
+    }
+  } else if (body && typeof body === "object") {
+    for (const [topic, v] of Object.entries(body)) {
+      const items = strings(v);
+      if (topic.trim() && items.length) out.push({ topic: topic.trim(), items });
+    }
+  }
+  return out.slice(0, 50);
+}

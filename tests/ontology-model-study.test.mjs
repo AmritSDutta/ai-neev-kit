@@ -27,17 +27,25 @@ test("a record the engine builds is valid", () => {
   assert.equal(validateRecord(record()), true);
 });
 
-test("validateRecord refuses anything that is not exactly a version 3 record", () => {
+test("validateRecord refuses anything that is not exactly a version 1 record", () => {
   const good = record();
   assert.ok(generalIndex(good) >= 0 && good.relations.some((r) => r.origin === "page"), "the sample has both kinds of relation");
   const g = generalIndex(good);
   const page = good.relations.findIndex((r) => r.origin === "page");
   const tampered = [
     (r) => { r.version = 2; },
-    (r) => { r.version = 1; },
+    (r) => { r.version = 3; },
     (r) => { r.version = 4; },
     (r) => { r.version = 0; },
-    (r) => { r.version = "3"; },
+    (r) => { r.version = "1"; },
+    (r) => { delete r.annotations; },
+    (r) => { r.annotations = []; },
+    (r) => { r.annotations = { nope: ["x"] }; },
+    (r) => { r.annotations = { [r.terms[0].key]: [] }; },
+    (r) => { r.annotations = { [r.terms[0].key]: ["a", "b", "c", "d"] }; },
+    (r) => { r.annotations = { [r.terms[0].key]: ["x".repeat(121)] }; },
+    (r) => { r.annotations = { [r.terms[0].key]: [""] }; },
+    (r) => { r.annotations = { [r.terms[0].key]: [5] }; },
     (r) => { r.extra = true; },
     (r) => { delete r.dropped; },
     (r) => { r.source.extra = 1; },
@@ -75,9 +83,10 @@ test("validateRecord refuses anything that is not exactly a version 3 record", (
   for (const value of [null, undefined, 5, "x", [], {}]) assert.equal(validateRecord(value), false);
 });
 
-test("a record the engine builds is version 3 and every relation has an origin", () => {
+test("a record the engine builds is version 1, starts with no annotations, and every relation has an origin", () => {
   const r = record();
-  assert.equal(r.version, 3);
+  assert.equal(r.version, 1);
+  assert.deepEqual(r.annotations, {});
   assert.ok(r.relations.length > 0);
   assert.ok(r.relations.every((rel) => rel.origin === "page" || rel.origin === "general"));
   assert.ok(r.relations.every((rel) => (rel.origin === "page" ? rel.evidence.length > 0 && rel.weight >= 1 : rel.evidence === "" && rel.weight === 0)));
@@ -85,7 +94,7 @@ test("a record the engine builds is version 3 and every relation has an origin",
 });
 
 test("an older record is not read: nothing was released with one", () => {
-  for (const version of [1, 2]) {
+  for (const version of [2, 3]) {
     const old = clone(record());
     old.version = version;
     assert.equal(validateRecord(old), false);

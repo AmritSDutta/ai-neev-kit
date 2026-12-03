@@ -228,8 +228,26 @@ test("causes: 'A causes B' goes from A to B, and 'A is caused by B' goes from B 
   assert.equal(reversed.relation.to, reversed.key("alpha"));
 });
 
+test("requires: 'A requires B', 'A depends on B', and 'A relies on B' go from A to B, and 'A is required by B' from B to A", () => {
+  for (const sentence of ["The alpha requires the beta.", "The alpha depends on the beta.", "The alpha relies on the beta."]) {
+    const { relation, key } = rel(sentence);
+    assert.equal(relation.type, "requires", sentence);
+    assert.equal(relation.from, key("alpha"), sentence);
+  }
+  const reversed = rel("The alpha is required by the beta.");
+  assert.equal(reversed.relation.type, "requires");
+  assert.equal(reversed.relation.from, reversed.key("beta"));
+  assert.equal(rel("The alpha does not depend on the beta.").relation.type, "related-to", "a negation still turns the cue off");
+});
+
+test("contrasts-with: 'A versus B', 'A differs from B', 'A, unlike B' are contrasts", () => {
+  for (const sentence of ["The alpha versus the beta.", "The alpha differs from the beta.", "The alpha, unlike the beta, is short.", "The alpha in contrast to the beta."]) {
+    assert.equal(rel(sentence).relation.type, "contrasts-with", sentence);
+  }
+});
+
 test("uses: 'A uses B' goes from A to B, and 'A is used by B' goes from B to A", () => {
-  const forward = rel("The alpha depends on the beta.");
+  const forward = rel("The alpha is based on the beta.");
   assert.equal(forward.relation.type, "uses");
   assert.equal(forward.relation.from, forward.key("alpha"));
   const reversed = rel("The alpha is used by the beta.");
@@ -277,7 +295,7 @@ test("every cue word in the table is in a known type, and the table is frozen", 
     assert.ok(RELATION_TYPES.includes(group.type));
     assert.ok(group.words.length > 0);
   }
-  assert.deepEqual([...new Set(CUE_TABLE.map((g) => g.type))].sort(), ["causes", "is-a", "part-of", "uses"]);
+  assert.deepEqual([...new Set(CUE_TABLE.map((g) => g.type))].sort(), ["causes", "contrasts-with", "is-a", "part-of", "requires", "uses"]);
 });
 
 test("more sentences make a heavier relation, and the typed reading wins over related-to", () => {
@@ -307,8 +325,8 @@ test("the record holds no page text beyond a clipped sentence per topic and per 
   const json = JSON.stringify(record);
   assert.ok(json.length < 20000, `record is ${json.length} characters`);
   assert.ok(!json.includes(sessionPage().text));
-  assert.deepEqual(Object.keys(record).sort(), ["dropped", "id", "relations", "source", "terms", "version"]);
-  assert.equal(record.version, 3);
+  assert.deepEqual(Object.keys(record).sort(), ["annotations", "dropped", "id", "relations", "source", "terms", "version"]);
+  assert.equal(record.version, 1);
   assert.ok(record.relations.every((r) => Object.keys(r).sort().join() === "evidence,from,origin,to,type,weight"));
 });
 test("the source records the address without its hash", () => {

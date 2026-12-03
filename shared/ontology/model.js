@@ -1,14 +1,14 @@
 // The ontology record: how to check one, how to name its page, and how to turn it into view-ready data.
-// Version 3 is the only version. Nothing was released with an older one, so none is read.
+// Version 1 is the only version. Nothing has been released, so no older shape is read.
 // Pure: no storage, no DOM. Apps decide where a record is kept.
 
-import { ONTOLOGY_LIMITS, RELATION_TYPES } from "./common.js";
+import { ONTOLOGY_LIMITS, RELATION_TYPES, ANNOTATION_LIMITS } from "./common.js";
 import { wordCount } from "./text.js";
 
-export const RECORD_VERSION = 3;
+export const RECORD_VERSION = 1;
 export const RELATION_ORIGINS = Object.freeze(["page", "general"]);
 
-const RECORD_KEYS = ["version", "id", "source", "terms", "relations", "dropped"];
+const RECORD_KEYS = ["version", "id", "source", "terms", "relations", "dropped", "annotations"];
 const SOURCE_KEYS = ["url", "title", "analyzedAt", "provider", "model", "truncated", "analyzedChars", "short"];
 const TERM_KEYS = ["key", "label", "count", "score", "inTitle", "definition", "definitionFrom"];
 const RELATION_KEYS = ["from", "to", "type", "origin", "evidence", "weight"];
@@ -33,7 +33,7 @@ export function urlKey(url) {
   }
 }
 
-/** True only for a version 3 record with exactly its fields and every limit respected. */
+/** True only for a version 1 record with exactly its fields and every limit respected. */
 export function validateRecord(value) {
   const L = ONTOLOGY_LIMITS;
   if (!isObject(value) || !sameKeys(value, RECORD_KEYS) || value.version !== RECORD_VERSION) return false;
@@ -66,6 +66,13 @@ export function validateRecord(value) {
     const pair = [r.from, r.to].sort().join("|");
     if (pairs.has(pair)) return false;
     pairs.add(pair);
+  }
+  // annotations: topic key -> 1 to 3 short strings, only for topics in the record
+  const a = value.annotations;
+  if (!isObject(a)) return false;
+  for (const [key, items] of Object.entries(a)) {
+    if (!keys.has(key) || !Array.isArray(items) || items.length < 1 || items.length > ANNOTATION_LIMITS.maxPerTopic) return false;
+    if (!items.every((item) => isText(item, ANNOTATION_LIMITS.maxChars, 1))) return false;
   }
   return true;
 }
