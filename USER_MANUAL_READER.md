@@ -211,6 +211,7 @@ Topics is optional and off at first. Turn it on in the settings (**Show Topics (
 - **Discard.** An analysis you have not saved stays until the browser fully quits, and the Topics page shows it first, even if it came from another tab or site. Click **Discard** next to **Save** to remove it. Saved graphs are not touched.
 - **Privacy.** Saved graphs stay on this device, **unencrypted**. They hold the page title, its address, and sentences from the page, so delete the graph of a private page.
 - **Its limits.** The glossary sentences come from the page, but the AI chooses the topics and the relations, so it can name something that is not really a subject (a table of contents, say) or propose a relation that is wrong. The page type words ("is a", "causes") are only detected in English. The page says if no relations were found.
+- **Planned, not yet done.** Clearing an unsaved analysis on its own when the tab it came from is paused, goes to another site, or is closed. Until then, use **Discard**.
 
 ### Word meanings
 

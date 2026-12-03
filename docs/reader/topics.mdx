@@ -116,6 +116,11 @@ The seven relation types are a fixed list for now. As the system is used and a n
 - Straight edges can pass behind other circles. Dragging a circle clears it.
 - The graph is drawn at a fixed size and scaled to the window, so on a narrow window the labels get small. Zoom in with **+**.
 - Only the top frame of a page is read, and only the first 40,000 characters. The model is sent at most 12,000.
+- The unsaved analysis is not tied to its tab. It stays until you **Discard** it, run **Delete all**, analyze another page, or Chrome fully quits, even if the tab it came from was paused, left its site, or was closed.
+
+### Future suggestion
+
+Clear the unsaved analysis on its own when the tab it came from is paused, goes to another site, or is closed. The analysis would remember its tab and site in session storage, next to the draft, so the saved record format does not change. Pausing and closing can be noticed at once. A site change in a background tab could only be noticed when the reader next reads that tab, unless the `tabs` permission were added, which the reader does not ask for today. Tracked in `.kiro/specs/topics-unsaved-cleanup/tasks.md`.
 
 ## Next
 

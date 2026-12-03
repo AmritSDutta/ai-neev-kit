@@ -5,4 +5,4 @@
 - [x] 3. Tests: `tests/topics-unsaved-cleanup.test.mjs`; the Delete all confirmation test updated.
 - [x] 4. Docs: Topics, reader manual, security; DECISIONS.
 - [x] 5. `npm test`, PR, wait for CI.
-- [ ] Later (not in this fix): clear the draft when its tab is paused, leaves its site, or is closed.
+- [ ] Later (not in this fix): clear the draft when its tab is paused, leaves its site, or is closed. Listed as a future suggestion in `docs/reader/topics.mdx` (Limits) and the reader manual.
