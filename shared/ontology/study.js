@@ -37,7 +37,7 @@ export function selectTerms(record, keys) {
 }
 
 /**
- * The prompt for further questions. It carries only the selected topics, their definitions, and the relations among them (with
+ * The prompt for further questions. It carries only the selected topics, their definitions, their annotations when there are any, and the relations among them (with
  * the page sentence for those the page states). It never carries the page.
  */
 export function buildStudyPrompt(record, keys) {
@@ -51,7 +51,11 @@ export function buildStudyPrompt(record, keys) {
     EXAMPLE,
     "",
     "Topics:",
-    ...terms.map((t) => `- ${t.label}: ${clipText(t.definition, 200)}`),
+    ...terms.flatMap((t) => [
+      `- ${t.label}: ${clipText(t.definition, 200)}`,
+      // annotations, when the user asked for them: general-knowledge details as extra context
+      ...(record.annotations?.[t.key] ?? []).map((item) => `  - ${item} (general knowledge)`),
+    ]),
   ];
   // relations among the chosen topics, those the page states first, at most `maxRelationLines`
   const links = (record.relations ?? [])

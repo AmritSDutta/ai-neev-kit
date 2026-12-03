@@ -5,7 +5,7 @@ description: The reader's Topics page: a glossary and a graph of the page's key 
 
 # Topics
 
-Source: `reader/ontology.html`, `reader/ontology.js`, `reader/ontology/` (`graph.js`, `view.js`, `interact.js`, `layout-static.js`, `store.js`, `draft.js`, `button-state.js`), `reader/sidebar.js`, `shared/ontology/`, and `.kiro/specs/ontology-topics/`.
+Source: `reader/ontology.html`, `reader/ontology.js`, `reader/ontology/` (`graph.js`, `view.js`, `interact.js`, `layout-static.js`, `store.js`, `draft.js`, `button-state.js`, `annotate.js`), `reader/sidebar.js`, `shared/ontology/`, and `.kiro/specs/ontology-topics/`.
 
 Topics turns the page you are reading into a short list of its main topics, a glossary sentence for each, and a graph of how they relate. It is off until you turn it on in the reader's settings (**Show Topics**). The code and the settings use the name `ontology`; the screens say Topics.
 
@@ -25,7 +25,7 @@ The button is off, with the reason in its tooltip, when the tab is paused, no pa
 | Header | The page title and address, whether the graph is saved, and notes: `fewer than 5 topics`, a cut page, no relation found, and topics the model named that are not on the page. |
 | Top terms | The 5 to 10 topics, most important first, with how often each occurs. Click one to select it. |
 | Graph | One circle per topic. The size follows how often it occurs, the five best are filled, and each relation is an arrow with a label. A relation the page states is drawn solid. One the page does not state (general knowledge) is drawn lighter. |
-| Details | The selected topic's definition and each relation it takes part in, with the sentence from the page that shows it, or `General knowledge, not stated on this page.` |
+| Details | The selected topic's definition, its annotations if you asked for them (see [Annotate](#annotate-general-knowledge-details)), and each relation it takes part in, with the sentence from the page that shows it, or `General knowledge, not stated on this page.` |
 | Glossary | Every topic in alphabetical order with a sentence from the page, a search box, and a mark saying whether the sentence is `from the page` or `from the model`. |
 | Saved graphs | The graphs you saved, newest first. |
 
@@ -33,15 +33,19 @@ Top terms, Details, and Glossary share the side column as three tabs, one shown 
 
 ### Relation types
 
-Each relation has one of five types, shown by line style and arrowhead as well as color, so it can be told apart on any theme:
+Each relation has one of seven types, shown by line style (and, for most, an arrowhead) as well as color, so it can be told apart on any theme. The legend under the graph lists them.
 
 | Type | Line | Meaning |
 | --- | --- | --- |
 | is a | solid, thick | A is a kind of B |
 | part of | dashed | A is part of B |
-| causes | dotted | A causes B |
-| uses | dash and dot | A uses or depends on B |
-| related | thin, solid | They appear together: in one sentence with no cue word, in one paragraph, or in neighbouring paragraphs |
+| causes | dotted | A causes or leads to B |
+| uses | dash and dot | A uses B as a tool or means |
+| requires | dash and two dots, filled arrowhead | A cannot work or be understood without B |
+| contrasts with | long and short dashes, no arrowhead, label `vs` | A and B are alternatives or opposites; there is no direction |
+| related | thin, solid | Related in some other way, or the page gives no cue word |
+
+On the page, the words "requires", "relies on", and "depends on" (and "required by", "needed by", read the other way) give **requires**. Words such as "unlike", "in contrast to", "as opposed to", "compared with", "versus", and "differs from" give **contrasts with**.
 
 ### Working with the graph
 
@@ -52,6 +56,20 @@ Each relation has one of five types, shown by line style and arrowhead as well a
 - **Keyboard:** every circle can be reached with Tab. Enter or Space selects it. A ring shows which one has focus.
 
 The colors come from the theme you chose in the side panel, and a change follows at once.
+
+## Annotate: general-knowledge details
+
+Click **Annotate** in the toolbar (next to **Select all**, **Clear selection**, and **Save**) to ask the model for short details about every topic of the graph: key attributes, typical examples, or common variants. It always covers the whole graph, in one request.
+
+- **What is sent.** The topic names, their definitions, and the relations of the graph go to your language model. The page text is not sent. The button's tooltip says so.
+- **What you get.** Up to 3 short items per topic, each at most 120 characters. Code keeps only items for topics of the graph and drops the rest. Topics the model leaves out get nothing.
+- **Where it shows.** Under the selected topic in **Details**, in an **Annotations** section marked `General knowledge, not from this page.` Annotations are not shown in the glossary or on the graph.
+- **They can be wrong.** They come from the model's general knowledge, not from the page, and code checks only their shape and length.
+- **Saving.** After an Annotate run the graph counts as unsaved. Click **Save** to keep the annotations with it. Clicking **Annotate** again replaces the items of the topics it annotates and keeps the others.
+- **Cancel.** The button reads **Cancel** while it works. Opening another graph also cancels it, and the answer is thrown away.
+- **The button is off** until a graph is open and a language model is set up. If nothing usable comes back, the page says `The model did not suggest any usable details. Try again.`
+
+Study uses the annotations of the selected topics as extra context, marked as general knowledge.
 
 ## Study: more questions and reading
 
@@ -64,7 +82,7 @@ Select the topics you want to dig into (a circle, a top term, a glossary entry, 
 - **Further reading.** When web search is on in the settings, each of the first 3 selected topics (the best scored) is searched by name, and up to 5 links from each search are shown with their title, address, and a snippet. The links come only from your search provider, never from the model. They open in a new tab when you click them, and nothing fetches, opens, or previews them for you. Only `http` and `https` links are shown.
 - **When something fails.** The questions and the links are separate. If one fails, its error is shown in plain text and the other still appears. A failed search for one topic does not hide the others. With web search off, the questions still come, and the box says `Web search is off. Turn it on in Settings to see reading links.`
 - **Cancel.** The button becomes **Cancel** while Study works, and takes effect at once.
-- **What is sent.** The names of the selected topics, with their definitions and the relations among them (never the page), go to your language model. With a decision model set, the same graph data and the suggested questions go to your decision provider, in one request. If web search is on, each topic's name goes to your search provider, with the date the reader adds to every search. The box says so.
+- **What is sent.** The names of the selected topics, with their definitions, their annotations if any, and the relations among them (never the page), go to your language model. With a decision model set, the same graph data and the suggested questions go to your decision provider, in one request. If web search is on, each topic's name goes to your search provider, with the date the reader adds to every search. The box says so.
 - **Nothing is saved.** The results are gone when you open another graph or reload the page. Click again for new ones.
 - **The button is off,** with the reason beside it, until a graph is open, a language model is set up, and at least one topic is selected.
 
@@ -76,17 +94,18 @@ Click **Save** to keep the graph on this device. Saving is never automatic.
 - At most 100 graphs are kept. Over that, Save says `You have 100 saved topic graphs. Delete one to save another.`
 - **Delete** removes one graph. **Delete all** asks first.
 - Saved graphs are stored in the extension's own browser storage (IndexedDB), which web pages cannot read. They are **not encrypted**, and they hold the page title, its address, and sentences from the page. Delete them if the page was private.
+- Graphs saved by an earlier build of the reader, before annotations were added, are not read. The page warns `A saved topic graph was ignored because it is not a valid record.`; use **Delete all** and analyze the page again.
 - A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser restarts.
 
 ## How the graph is made
 
-The model names the page's main topics and proposes the relations between them in one answer. Code checks everything it returns: a topic must be on the page, a relation must join two kept topics, a relation type must be one of five. Nothing is created by code from word counts or nearness, and the same page and the same answer always give the same graph. See [Ontology engine](/shared-library#ontology-engine) for the rules, and [Limits](/limits) for the numbers.
+The model names the page's main topics and proposes the relations between them in one answer. Code checks everything it returns: a topic must be on the page, a relation must join two kept topics, a relation type must be one of seven. Nothing is created by code from word counts or nearness, and the same page and the same answer always give the same graph. See [Ontology engine](/shared-library#ontology-engine) for the rules, and [Limits](/limits) for the numbers.
 
 Why a relation is drawn: the model says the two concepts are related in general. If one sentence on the page also mentions both, the relation is drawn solid, it takes its type from the cue words of that sentence, and the sentence is its evidence. If no sentence does, it is drawn lighter and marked as general knowledge. A general relation can be wrong, because the code only checks that both ends exist and the type is valid.
 
 If the model's answer cannot be used, it is asked once more. If that also fails, the analysis stops with `The model's answer could not be used. Try again.` No topics are made up by code. With a decision model set, the graph is also rated in one request (are these the main subjects of the page, and do the relations hold). A rating below `good` asks the model one more time, and the second answer is shown whatever it is. If the second answer cannot be used, the first is shown. If the check fails, the first answer is shown and the side panel says so.
 
-The five relation types are a fixed list for now. As the system is used and a need appears, the list can become configurable, so the code stays generic. The prompt already builds its list of types from the one constant.
+The seven relation types are a fixed list for now. As the system is used and a need appears, the list can become configurable, so the code stays generic. The prompt already builds its list of types from the one constant.
 
 ## Limits
 

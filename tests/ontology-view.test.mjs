@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGraphView, nodeRadius, shortLabel, edgeEnds, relationLabel, VIEW, SVG_NS } from "../reader/ontology/graph.js";
+import { createGraphView, nodeRadius, shortLabel, edgeEnds, relationLabel, VIEW, SVG_NS, UNDIRECTED } from "../reader/ontology/graph.js";
 import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, notesFor, formatDate } from "../reader/ontology/view.js";
 import { createStaticLayout } from "../reader/ontology/layout-static.js";
 import { createSelection, toWorld } from "../reader/ontology/interact.js";
@@ -87,10 +87,10 @@ test("the graph has one node per topic and one edge per relation, in the SVG nam
 test("each relation type has its own arrowhead, and each edge points to the one for its type", () => {
   const { view } = draw();
   const markers = byTag(view.element, "marker");
-  assert.deepEqual(markers.map((m) => m.getAttribute("id")).sort(), RELATION_TYPES.map((t) => `ont-arrow-${t}`).sort());
+  assert.deepEqual(markers.map((m) => m.getAttribute("id")).sort(), RELATION_TYPES.filter((t) => !UNDIRECTED.has(t)).map((t) => `ont-arrow-${t}`).sort());
   for (const line of byClass(view.element, "edge-line")) {
     const type = line.parentNode.className.split(/\s+/).find((c) => c.startsWith("edge-") && c !== "edge").slice(5);
-    assert.equal(line.getAttribute("marker-end"), `url(#ont-arrow-${type})`);
+    assert.equal(line.getAttribute("marker-end"), UNDIRECTED.has(type) ? null : `url(#ont-arrow-${type})`);
   }
   const shapes = markers.map((m) => m.children.map((c) => c.tagName + (c.getAttribute("d") ?? "")).join());
   assert.equal(new Set(shapes).size >= 4, true, "the arrowhead shapes differ, so color is not the only cue");

@@ -11,6 +11,7 @@ import { createSelection } from "./ontology/interact.js";
 import { createGraphView, VIEW } from "./ontology/graph.js";
 import { renderHeader, renderTopTerms, renderGlossary, renderDetails, renderSaved, renderStudy, renderStudyBusy } from "./ontology/view.js";
 import { runStudy } from "./ontology/study.js";
+import { runAnnotate } from "./ontology/annotate.js";
 import { studyButtonState } from "./ontology/button-state.js";
 import { createSideTabs } from "./ontology/side-tabs.js";
 
@@ -24,6 +25,7 @@ async function main() {
     settings = next;
     applyTheme(document, settings.theme); // a theme chosen in the side panel or the settings page
     drawStudyControls(); // a key added or removed changes whether Study can run
+    drawAnnotate();
   });
 
   const message = $("message");
@@ -40,7 +42,7 @@ async function main() {
   }
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
-  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null };
+  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null, annotating: null };
   // the side column: Top terms, Details, and Glossary as tabs; Details first
   const sideTabs = createSideTabs({
     list: $("side-tabs"),
@@ -65,6 +67,55 @@ async function main() {
     $("study").textContent = info.label;
     $("study").disabled = info.disabled;
     $("study-hint").textContent = info.hint;
+  }
+
+  /** The Annotate button: off with no graph or no model, Cancel while it works. */
+  function drawAnnotate() {
+    const button = $("annotate");
+    button.textContent = state.annotating ? "Cancel" : "Annotate";
+    button.disabled = !state.annotating && (!state.record || !settingsStore.providerReady(settings));
+  }
+
+  /** Stops an Annotate call in progress; its answer is ignored. */
+  function resetAnnotate() {
+    state.annotating?.controller.abort();
+    state.annotating = null;
+  }
+
+  async function annotate() {
+    if (state.annotating) {
+      resetAnnotate();
+      say("");
+      drawAnnotate();
+      return;
+    }
+    if (!state.record) return;
+    settings = await settingsStore.loadSettings();
+    if (!settingsStore.providerReady(settings)) {
+      say("Set up a language model first: open Settings and add an API key.", "error");
+      drawAnnotate();
+      return;
+    }
+    const controller = new AbortController();
+    const mine = { controller, record: state.record };
+    state.annotating = mine;
+    say("Annotating the topics…");
+    drawAnnotate();
+    try {
+      const { record, count } = await runAnnotate({ record: state.record, settings, signal: controller.signal });
+      if (controller.signal.aborted || state.annotating !== mine || state.record !== mine.record) return; // cancelled, or another graph was opened
+      state.record = record;
+      markSaved(false); // the annotations are new: Save keeps them with the graph
+      drawSide();
+      say(`Annotated ${count} ${count === 1 ? "topic" : "topics"}. Select a topic to see its annotations.`, "ok");
+    } catch (err) {
+      if (!controller.signal.aborted && state.annotating === mine) say(err?.message || "Annotate failed.", "error");
+    } finally {
+      if (state.annotating === mine) {
+        state.annotating = null;
+        drawAnnotate();
+      }
+    }
   }
 
   /** Stops a Study run in progress and clears what it showed. Nothing from Study is kept. */
@@ -138,6 +189,7 @@ async function main() {
 
   function drawSide() {
     drawStudyControls();
+    drawAnnotate();
     if (!state.record) return;
     const toggle = (key) => selection.toggle(key);
     renderTopTerms(document, $("top-terms"), state.record, { selected: chosen(), onToggle: toggle });
@@ -191,6 +243,7 @@ async function main() {
 
   function show(record, { saved }) {
     resetStudy(); // what Study showed belongs to the graph that was open
+    resetAnnotate();
     state.record = record;
     state.query = "";
     $("glossary-search").value = "";
@@ -208,6 +261,7 @@ async function main() {
 
   function showNothing() {
     resetStudy();
+    resetAnnotate();
     state.record = null;
     state.saved = false;
     $("current").replaceChildren();
@@ -271,6 +325,7 @@ async function main() {
   });
 
   $("study").addEventListener("click", () => study());
+  $("annotate").addEventListener("click", () => annotate());
   $("zoom-in").addEventListener("click", () => state.graphView?.viewport.zoomIn());
   $("zoom-out").addEventListener("click", () => state.graphView?.viewport.zoomOut());
   $("zoom-reset").addEventListener("click", () => state.graphView?.viewport.reset());

@@ -650,3 +650,12 @@ One-sentence additions, chosen by the owner: reply in the user's language with s
 ## Shorter built-in tool descriptions (spec `fix-tool-descriptions`)
 
 Tool declarations are sent on every model call and on every step of a turn. The web, scrape and fetch, page reader, highlight, and decision descriptions dropped text that the system prompt or the input schema already gives: the full untrusted-content rule (each keeps "untrusted data."), counts and ranges that have a schema field, "http and https only" stated twice, the highlight examples that the reader's system prompt adds in the same turn, and the decision tool's schema limits and return-field list. The dictionary and calculator stayed as they were. Description text is about a quarter shorter; a Reader turn with Tavily sends about 15% less tool text, an Agent turn with Firecrawl about 10% less. The rule for future tools is in docs/contributing.mdx. Whether models behave the same is a manual check with a live service; the highlight tool, which lost the most text, is the one to try first.
+
+## Topics: Annotate and two new relation types (spec `ontology-annotate-types`)
+
+- **Annotate on demand, for the whole graph.** One model call per click carries every topic, its definition, and the relations, and never the page text (owner's option C). Storing a page excerpt for it was rejected. The items are general knowledge: up to 3 per topic, at most 120 characters each, checked by code for shape and size only, and labelled `General knowledge, not from this page.`
+- **Shown in Details only.** Not in the glossary and not on the graph, so page-grounded text and model text stay apart.
+- **Saved with the graph.** A run leaves the graph unsaved; Save stores the annotations in the record's `annotations` object.
+- **Study uses them** as context lines marked `(general knowledge)`. They do not enter the decision-model scoring state.
+- **Seven relation types.** `requires` and `contrasts-with` were added; causes and uses stay. The page cues "requires", "relies on", "depends on" moved from `uses` to `requires`; "needs" was left out as too broad. `contrasts-with` has no direction, so no arrowhead, and its edge label is `vs`. The topics prompt gives a one-line meaning for each type.
+- **Record version 1, the only version.** No record version was released, so the record with `annotations` is version 1. Graphs saved by earlier development builds are ignored with a warning; Delete all clears them.

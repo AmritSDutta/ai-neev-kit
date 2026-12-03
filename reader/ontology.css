@@ -239,6 +239,19 @@
   stroke-dasharray: 10 3 2 3;
 }
 
+.edge-requires .edge-line {
+  stroke: var(--text);
+  stroke-width: 2.2;
+  stroke-dasharray: 10 3 2 3 2 3;
+}
+
+/* no direction, so no arrowhead: the same color as causes, a long double dash */
+.edge-contrasts-with .edge-line {
+  stroke: var(--warn);
+  stroke-width: 2;
+  stroke-dasharray: 12 3 3 3;
+}
+
 .edge-related-to .edge-line {
   stroke: var(--muted);
   stroke-width: 1.5;
@@ -262,6 +275,7 @@
 .arrow-part-of { color: var(--ok); }
 .arrow-causes { color: var(--warn); }
 .arrow-uses { color: var(--text); }
+.arrow-requires { color: var(--text); }
 .arrow-related-to { color: var(--muted); }
 
 .arrow-is-a path {
@@ -270,6 +284,10 @@
 
 .arrow-uses path {
   fill: none;
+  stroke-width: 1.6;
+}
+
+.arrow-requires path {
   stroke-width: 1.6;
 }
 
@@ -358,6 +376,8 @@
 .legend-part-of::before { border-top: 2px dashed var(--ok); }
 .legend-causes::before { border-top: 3px dotted var(--warn); }
 .legend-uses::before { border-top: 2px dashed var(--text); }
+.legend-requires::before { border-top: 3px dashed var(--text); }
+.legend-contrasts-with::before { border-top: 2px dashed var(--warn); }
 .legend-related-to::before { border-top: 1px solid var(--muted); }
 .legend-near::before { border-top: 1px solid var(--muted); opacity: 0.5; }
 
@@ -668,4 +688,20 @@
 
 .study-scoring-error {
   color: var(--danger);
+}
+
+/* ---- annotations in the details ---- */
+
+.annotation-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.annotation-item {
+  overflow-wrap: anywhere;
+}
+
+.annotation-source {
+  margin: 2px 0 0;
+  font-size: 12px;
 }

@@ -50,12 +50,15 @@ function markerFor(doc, type) {
   });
   if (type === "related-to") marker.append(make(doc, "circle", "", { cx: 5, cy: 5, r: 3 }));
   else if (type === "part-of") marker.append(make(doc, "path", "", { d: "M1 5 L5 1.5 L9 5 L5 8.5 Z" }));
-  else if (type === "uses") marker.append(make(doc, "path", "", { d: "M2 1.5 L8 5 L2 8.5" }));
+  else if (type === "uses" || type === "requires") marker.append(make(doc, "path", "", { d: "M2 1.5 L8 5 L2 8.5" })); // open for uses, filled for requires (CSS)
   else marker.append(make(doc, "path", "", { d: "M1 1.5 L9 5 L1 8.5 Z" })); // is-a (hollow) and causes (solid)
   return marker;
 }
 
-const LABELS = Object.freeze({ "is-a": "is a", "part-of": "part of", causes: "causes", uses: "uses", "related-to": "related" });
+const LABELS = Object.freeze({ "is-a": "is a", "part-of": "part of", causes: "causes", uses: "uses", requires: "requires", "contrasts-with": "vs", "related-to": "related" });
+
+/** A relation type with no direction is drawn without an arrowhead. */
+export const UNDIRECTED = Object.freeze(new Set(["contrasts-with"]));
 export const relationLabel = (type) => LABELS[type] ?? "related";
 
 /**
@@ -70,7 +73,7 @@ export const relationLabel = (type) => LABELS[type] ?? "related";
 export function createGraphView({ doc, graph, layout, selection, onFocusNode = () => {}, view = VIEW }) {
   const svg = make(doc, "svg", "graph", { viewBox: `0 0 ${view.width} ${view.height}`, role: "group", tabindex: 0, "aria-label": "Topic graph. Use the arrow keys to move, plus and minus to zoom, and zero to reset." });
   const defs = make(doc, "defs");
-  for (const type of RELATION_TYPES) defs.append(markerFor(doc, type));
+  for (const type of RELATION_TYPES) if (!UNDIRECTED.has(type)) defs.append(markerFor(doc, type));
   const background = make(doc, "rect", "bg", { x: 0, y: 0, width: view.width, height: view.height });
   const world = make(doc, "g", "world");
   const edgeLayer = make(doc, "g", "edges");
@@ -89,7 +92,7 @@ export function createGraphView({ doc, graph, layout, selection, onFocusNode = (
 
   for (const edge of graph.edges) {
     const group = make(doc, "g", `edge edge-${edge.type} edge-origin-${edge.origin}`);
-    const line = make(doc, "line", "edge-line", { "marker-end": `url(#ont-arrow-${edge.type})` });
+    const line = make(doc, "line", "edge-line", UNDIRECTED.has(edge.type) ? {} : { "marker-end": `url(#ont-arrow-${edge.type})` });
     const label = make(doc, "text", "edge-label", { "text-anchor": "middle" });
     label.textContent = relationLabel(edge.type);
     const tip = make(doc, "title");

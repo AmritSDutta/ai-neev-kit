@@ -155,7 +155,7 @@ test("every class the graph and the views create has a rule in the stylesheet", 
   for (const c of classes) assert.match(code, new RegExp(`\\.${c}\\b`), `.${c} has no rule`);
   for (const type of RELATION_TYPES) {
     assert.match(code, new RegExp(`\\.edge-${type}\\b`), `.edge-${type}`);
-    assert.match(code, new RegExp(`\\.arrow-${type}\\b`), `.arrow-${type}`);
+    if (type !== "contrasts-with") assert.match(code, new RegExp(`\\.arrow-${type}\\b`), `.arrow-${type}`); // no direction, no arrowhead
     assert.match(code, new RegExp(`\\.legend-${type}\\b`), `.legend-${type}`);
     assert.ok(page.includes(`legend-${type}`), `the legend shows ${type}`);
   }
@@ -196,7 +196,7 @@ test("saving keeps the zoom and selection, Save is not offered for a saved graph
 });
 
 test("every import in the page's code resolves to a file that exports the names it asks for", async () => {
-  const files = ["reader/ontology.js", "reader/ontology/graph.js", "reader/ontology/view.js", "reader/ontology/interact.js", "reader/ontology/store.js", "reader/ontology/draft.js", "reader/ontology/layout-static.js", "reader/ontology/button-state.js", "reader/sidebar.js"];
+  const files = ["reader/ontology.js", "reader/ontology/graph.js", "reader/ontology/view.js", "reader/ontology/interact.js", "reader/ontology/store.js", "reader/ontology/draft.js", "reader/ontology/layout-static.js", "reader/ontology/button-state.js", "reader/ontology/annotate.js", "reader/sidebar.js"];
   let checked = 0;
   for (const file of files) {
     const text = stripComments(read(file));

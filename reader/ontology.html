@@ -29,6 +29,7 @@
             <button id="select-all" type="button">Select all</button>
             <button id="select-none" type="button">Clear selection</button>
             <span id="selection-count" class="muted" role="status"></span>
+            <button id="annotate" type="button" title="Ask the model for short general-knowledge details about every topic. The topic names, definitions, and relations are sent, not the page.">Annotate</button>
             <button id="save" type="button" class="primary">Save</button>
           </div>
           <div id="graph" class="graph-host"></div>
@@ -37,6 +38,8 @@
             <li class="legend-item legend-part-of">part of</li>
             <li class="legend-item legend-causes">causes</li>
             <li class="legend-item legend-uses">uses</li>
+            <li class="legend-item legend-requires">requires</li>
+            <li class="legend-item legend-contrasts-with">contrasts with</li>
             <li class="legend-item legend-related-to">related</li>
             <li class="legend-item legend-near">lighter: general knowledge, not on this page</li>
           </ul>

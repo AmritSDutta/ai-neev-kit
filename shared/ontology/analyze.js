@@ -10,7 +10,7 @@ import { sendChat } from "../llm/providers.js";
 import { DATE_LINE } from "../llm/date-suffix.js";
 import { cancelledError } from "../web/http.js";
 import { decisionReady, decideMany } from "../decision/index.js";
-import { ONTOLOGY_LIMITS, RELATION_TYPES, KEEP_RULE, OntologyError } from "./common.js";
+import { ONTOLOGY_LIMITS, RELATION_TYPES, RELATION_MEANINGS, KEEP_RULE, OntologyError } from "./common.js";
 import { readTopics, readRelations } from "./read.js";
 import { buildRecord, countGrounded } from "./build.js";
 import { buildGraphState, buildQualityQuestions, needsRetry } from "./score.js";
@@ -47,6 +47,7 @@ export function buildTopicsPrompt(snapshot, digest = buildDigest(snapshot)) {
     "Name only subjects the page is about. Skip navigation, menus, tables of contents, and other page furniture.",
     `Then list up to ${maxRelations} relations between those topics, the way the concepts are related in general knowledge, not only where the page says so.`,
     `Write each topic exactly as you listed it. For "type" use one of: ${RELATION_TYPES.join(", ")}.`,
+    `Types: ${RELATION_TYPES.map((t) => `${t} (${RELATION_MEANINGS[t]})`).join("; ")}.`,
     "Reply with JSON only, like this:",
     EXAMPLE,
     "",

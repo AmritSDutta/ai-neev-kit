@@ -126,7 +126,7 @@ The review also uses the existing 8 model steps, the web budget, and the 30-seco
 
 ## Topics engine (`shared/ontology/`)
 
-The ontology engine is not called by any app yet. Its limits are fixed so that later phases can rely on them. See [Shared library](/shared-library).
+The Reader's Topics page uses the ontology engine. See [Shared library](/shared-library).
 
 | Limit | Value | Constant |
 | --- | --- | --- |
@@ -144,6 +144,8 @@ The ontology engine is not called by any app yet. Its limits are fixed so that l
 | Questions Study keeps | 8 | `STUDY_LIMITS.maxQuestions` |
 | Search queries Study makes | 3 | `STUDY_LIMITS.maxQueries` |
 | Links kept per search | 5 | `STUDY_LIMITS.maxLinksPerQuery` |
+| Annotations per topic | 3 | `ANNOTATION_LIMITS.maxPerTopic` |
+| Characters of an annotation | 120 | `ANNOTATION_LIMITS.maxChars` |
 
 ## Display
 

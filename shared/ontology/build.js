@@ -143,8 +143,11 @@ export const CUE_TABLE = Object.freeze([
   ["part-of", true, ["consists of", "includes", "contains"]],
   ["causes", false, ["causes", "leads to", "results in"]],
   ["causes", true, ["caused by", "due to", "because of", "because"]],
-  ["uses", false, ["uses", "using", "based on", "relies on", "requires", "depends on"]],
+  ["uses", false, ["uses", "using", "based on"]],
   ["uses", true, ["used by"]],
+  ["requires", false, ["requires", "relies on", "depends on"]],
+  ["requires", true, ["required by", "needed by"]],
+  ["contrasts-with", false, ["unlike", "in contrast to", "as opposed to", "compared with", "compared to", "versus", "vs", "differs from", "different from"]],
 ].map(([type, reverse, words]) => Object.freeze({ type, reverse, words: Object.freeze(words) })));
 
 const CUES = CUE_TABLE.flatMap((group, order) => group.words.map((word) => ({ type: group.type, reverse: group.reverse, word, order })))
@@ -322,5 +325,6 @@ export function buildRecord({ candidates, relations: proposals = [], snapshot, m
     terms,
     relations,
     dropped: Math.max(0, list.length - terms.length),
+    annotations: {},
   };
 }

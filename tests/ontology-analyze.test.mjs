@@ -66,7 +66,7 @@ test("every prompt of the Topics page ends its system instruction with the month
 test("a good reply gives a valid record with the model, provider, and time filled in by code", async () => {
   const record = (await run(fakeSend(GOOD))).record;
   assert.ok(validateRecord(record));
-  assert.equal(record.version, 3);
+  assert.equal(record.version, 1);
   assert.equal(record.id, "id-1");
   assert.equal(record.source.provider, "fake");
   assert.equal(record.source.model, "fake-1");
