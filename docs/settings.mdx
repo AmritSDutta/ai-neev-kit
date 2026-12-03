@@ -63,7 +63,7 @@ If decryption fails, the vault returns an empty string and logs a warning. The w
 | `openaiModel` | `gpt-6-luna` |
 | `customBaseUrl` | empty |
 | `customModel` | `gpt-6-luna` |
-| `theme` | `aurora` |
+| `theme` | `kiro` |
 | `webSearchEnabled` | `false` |
 | `webSearchProvider` | `none` |
 | `decisionProvider` | `none` |
@@ -115,7 +115,23 @@ Tests use the values in the form, saved or not.
 
 The theme is chosen with the **🎨** theme selector in the top right corner of each side panel. Choosing a theme applies it at once and saves it in the `theme` setting, without pressing Save. The options page has no theme selector. It uses the saved theme, and follows a change made in a side panel while it is open. **Save** on the options page never changes the theme.
 
-Each theme also tells the browser whether it is dark or light (`color-scheme`), and the options of a select have their own colors, so the open list of every dropdown is readable in every theme. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The themes are `aurora` (default), `midnight`, `ember`, `forest`, `paper`, and `kiro` (a dark violet theme around Kiro's brand purple, `#7c3aed`, with links in the lighter `#a78bfa` so they read well as text). The choices are recorded in `docs/DECISIONS.md`.
+Each theme also tells the browser whether it is dark or light (`color-scheme`), and the options of a select have their own colors, so the open list of every dropdown is readable in every theme. `applyTheme` sets `data-theme` on `<html>` and `<body>`. The themes are `kiro` (default: a dark violet theme around Kiro's brand purple, `#7c3aed`, with links in the lighter `#a78bfa` so they read well as text), `aurora`, `midnight`, `ember`, `forest`, and `paper`. A theme saved earlier is kept.
+
+### The Kiro theme's haunting
+
+Only the Kiro theme adds a Kiroween layer, and each part of it marks something the app already does. The other five themes look as they did.
+
+| Where | What you see | What it marks |
+| --- | --- | --- |
+| Headings | 🎃 before page titles (the app names, Topics, settings), 🕯️ before section titles, 🦉 before a topic's name | Nothing; decoration. Headings inside a model's reply get none |
+| Topics graph | A faint spider web behind the graph; relations the page does not state glow and fade like ghosts; the five best topics glow, a selected one brighter | Page-stated versus general-knowledge relations, and importance |
+| Topics details and legend | 👻 before "General knowledge…", and mist beside annotations | General knowledge, not from the page. The ghost is used for nothing else |
+| Approval bar | A pulsing rune ring | A decision only you can make |
+| Tool results | A dashed, spectral edge (errors keep their red edge) | Outside data, never instructions |
+| Paused tab | The panel's edge and the ⏸ button glow like a ward | Nothing is read or sent from this tab |
+| Settings pages | 💀 before the Skeleton Crew line (the line itself shows in every theme) | Both apps share one skeleton |
+
+The glyphs come from CSS, so screen readers skip them and copied text leaves them out. All motion stops when the system asks for reduced motion. Text colors are the same as without the layer. The choices are recorded in `docs/DECISIONS.md`.
 
 ## Next
 

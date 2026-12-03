@@ -705,3 +705,66 @@
   margin: 2px 0 0;
   font-size: 12px;
 }
+
+/* ---- The haunting: Kiro theme only (spec kiro-theme-haunting) ----
+   The spooky look marks what the page states and what it does not. Ghosts are general knowledge, the web is the topic web,
+   and the brightest wisps are the most important topics. Every rule starts with [data-theme="kiro"]; colors are theme
+   variables; motion runs only without a reduced-motion preference. */
+
+/* the web behind the graph: faint rings and spokes */
+[data-theme="kiro"] .graph {
+  background-image:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 46px, var(--web) 46px 47px),
+    repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 14deg, var(--web) 14deg 15deg);
+}
+
+/* ghost threads: a relation the page does not state glows faintly */
+[data-theme="kiro"] .edge-origin-general .edge-line {
+  filter: drop-shadow(0 0 3px var(--ghost));
+}
+
+/* will-o'-the-wisps: the five best topics glow, a selected one burns brighter */
+[data-theme="kiro"] .node-top .node-circle {
+  filter: drop-shadow(0 0 6px var(--wisp));
+}
+[data-theme="kiro"] .node-selected .node-circle {
+  filter: drop-shadow(0 0 10px var(--wisp));
+}
+
+/* general knowledge in the details and the legend: a ghost, and mist beside the annotations */
+[data-theme="kiro"] .annotation-list {
+  border-left: 2px solid var(--ghost);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: linear-gradient(90deg, var(--mist), transparent);
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+[data-theme="kiro"] .annotation-source::before,
+[data-theme="kiro"] .relation-general::before {
+  content: "\1F47B\00a0" / "";
+}
+[data-theme="kiro"] .legend-near::after {
+  content: "\00a0\1F47B" / "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="kiro"] .edge-origin-general {
+    animation: kiro-ghost 5s ease-in-out infinite alternate;
+  }
+  [data-theme="kiro"] .node-top .node-circle {
+    animation: kiro-wisp 3.2s ease-in-out infinite alternate;
+  }
+  [data-theme="kiro"] .node-top.node-selected .node-circle {
+    animation: none; /* a selected wisp burns steadily, brighter than the others */
+  }
+}
+
+@keyframes kiro-ghost {
+  from { opacity: 0.35; }
+  to { opacity: 0.7; }
+}
+
+@keyframes kiro-wisp {
+  from { filter: drop-shadow(0 0 3px var(--wisp)); }
+  to { filter: drop-shadow(0 0 9px var(--wisp)); }
+}

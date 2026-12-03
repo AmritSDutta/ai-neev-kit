@@ -94,7 +94,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | **🩺 Check tools** | Top right. Asks your language model to review the page's tools and rate them or warn you. Greyed out when there are no tools or the tab is paused. See [Check a site's tools](#check-a-sites-tools). |
 | **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
 | **⏸ Pause** | Top right. Stops WebMCP Explorer seeing this tab until you press **▶**. See [Pausing a tab](#11-pausing-a-tab). |
-| **🎨 Theme** | Top right. Pick a color theme. It applies at once and is remembered. |
+| **🎨 Theme** | Top right. Pick a color theme. It applies at once and is remembered. **Kiro** is the default and the only one with a Kiroween touch (🎃 and 🕯️ on headings, a glowing ward when the tab is paused, a pulsing ring around approvals). Pick another theme for a plain look. |
 | **Page tools (N)** | The tools this page offers. Click to expand. |
 | **Chat** | Your messages, WebMCP Explorer's replies, and a card for every tool it used. |
 | **Approval bar** | Appears only when WebMCP Explorer needs your OK. |
