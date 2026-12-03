@@ -30,7 +30,9 @@ test("the declaration is read-only and well formed", () => {
   assert.deepEqual(tool.annotations, { readOnlyHint: true, consequentialHint: false });
   assert.deepEqual(tool.inputSchema.required, ["state", "question"]);
   assert.equal(tool.inputSchema.type, "object");
-  assert.match(tool.description, /20,000/);
+  assert.match(tool.inputSchema.properties.state.description, /20,000/, "the state limit is stated once, in the schema");
+  assert.match(tool.inputSchema.properties.question.properties.options.description, /2 to 24/);
+  assert.match(tool.inputSchema.properties.question.properties.tiers.description, /2 to 10/);
   assert.equal(isDecisionTool("builtin_decide"), true);
   assert.equal(isDecisionTool("builtin_tavily_search"), false);
   assert.equal(isDecisionTool("_0_builtin_decide"), false);

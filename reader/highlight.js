@@ -14,12 +14,9 @@ export const HIGHLIGHT_NAME = "ai-neev-kit-find";
 const DEFINITION = {
   name: HIGHLIGHT_TOOL_NAME,
   description:
-    "Highlight passages on the page the user is reading, so they can see where something is. Use it when the user asks where the page " +
-    "talks about something (for example \"where does it talk about session disconnects?\" or \"where does it mention Company A?\"), " +
-    "or asks you to find, show, or point to something on the page. Pass each passage as an exact quote copied word for word from one page " +
-    "section, one sentence or clause at a time (12 to 400 characters). Do not paraphrase, and do not join text from different " +
-    "sections. It replaces any earlier highlights. The result lists the quotes that were highlighted and the ones not found on " +
-    "the page. Do not retry a quote that was not found with the same text.",
+    "Highlight passages on the page the user is reading, to show where something is. Pass each passage as an exact quote copied " +
+    "word for word from one page section, one sentence or clause at a time (12 to 400 characters); do not paraphrase or join sections. " +
+    "It replaces earlier highlights. The result lists the quotes highlighted and those not found; do not retry a not-found quote with the same text.",
   inputSchema: {
     type: "object",
     properties: {

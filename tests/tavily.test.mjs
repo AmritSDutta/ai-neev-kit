@@ -18,7 +18,7 @@ test("tool definition", () => {
   assert.deepEqual(tool.annotations, { readOnlyHint: true, consequentialHint: false });
   assert.deepEqual(tool.inputSchema.required, ["query"]);
   assert.match(tool.description, /untrusted/);
-  assert.match(tool.description, /5 results/);
+  assert.match(tool.inputSchema.properties.max_results.description, /1 to 10\. Default 5\./, "the count and the default are stated once, in the schema");
 });
 
 test("sends the documented request", async () => {
