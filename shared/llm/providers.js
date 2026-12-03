@@ -346,7 +346,7 @@ export async function suggestPrompt({ settings, tools = [] }) {
   const provider = { label: "Gemini", apiKey: settings.geminiApiKey.trim(), model: settings.geminiModel };
   const list = capTools(tools).slice(0, 10).map((t) => `- ${t.name}: ${String(t.description).slice(0, 120)}`).join("\n");
   const prompt = list
-    ? `These tools are available:\n${list}\n\nWrite one short request (under 15 words) a user could send to try one of them. Reply with the request only.`
+    ? `These tools are available:\n${list}\n\nWrite one short request (under 15 words) a user could send to try one of them. Describe what to do in plain words, without the tool's name. Reply with the request only.`
     : "Write one short question (under 15 words) a user could ask a browser assistant. Reply with the question only.";
   try {
     const data = await geminiRequest({

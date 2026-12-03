@@ -5,6 +5,11 @@ import { DATE_LINE } from "../shared/llm/date-suffix.js";
 
 export const SECTION_CHARS = 1200;
 
+/** The page text is cut at this length (`MAX_TEXT` in shared/page/extract.js, which cannot import it). */
+export const PAGE_TEXT_LIMIT = 40000;
+
+export const CUT_PAGE_NOTE = "The page text is cut before the end of the page. If the answer could be in the missing part, say so.";
+
 /** Splits the snapshot text (blocks separated by newlines) into sections of roughly `maxChars`. */
 export function splitSections(text, { maxChars = SECTION_CHARS } = {}) {
   const pieces = [];
@@ -51,6 +56,7 @@ export function buildSnapshotContext(snapshot) {
   if (snapshot.description) lines.push(`Description: ${snapshot.description}`);
   if (snapshot.headings?.length) lines.push("Headings:", ...snapshot.headings.map((h) => `- ${h}`));
   if (snapshot.selection) lines.push(`Text the user selected [selection]: ${snapshot.selection}`);
+  if (String(snapshot.text).length >= PAGE_TEXT_LIMIT) lines.push(CUT_PAGE_NOTE);
   lines.push("Sections:");
   splitSections(snapshot.text).forEach((section, i) => lines.push(`[p${i + 1}] ${section}`));
   lines.push("=== End of page snapshot ===");
@@ -65,7 +71,8 @@ export function buildSystemInstruction({ snapshot, routing, paused = false, canH
     baseSystemInstruction(),
     "",
     "You help the user understand the page they are reading. You cannot change the page.",
-    "Answer from the page snapshot below. Cite page sections as [p1], [p2], and so on. Cite the user's selection as [selection].",
+    "Answer from the page snapshot below. Cite page sections as [p1], [p2], and so on, right after the sentence they support, and cite only sections that exist below. Cite the user's selection as [selection].",
+    "When the user says \"this\", \"it\", or \"here\" and there is a selection, they mean the selection.",
     "If you use web tool results, cite the URLs.",
     "To find the meaning of an English word or phrase, call builtin_define_word. If it reports no entry or fails, use the web search tool it names instead, if there is one.",
     "For arithmetic, unit conversions, and matrix or complex-number math, call builtin_calculate instead of working it out yourself. Do not put personal data in the expressions.",

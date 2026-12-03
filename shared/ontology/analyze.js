@@ -43,7 +43,7 @@ export function buildTopicsPrompt(snapshot, digest = buildDigest(snapshot)) {
   const { minTerms, maxTerms, maxRelations } = ONTOLOGY_LIMITS;
   return [
     `List between ${minTerms} and ${maxTerms} of the most important topics of this page, most important first.`,
-    "Each topic is a short phrase of one to four words that appears in the page.",
+    "Each topic is a short phrase of one to four words, copied exactly as the page writes it.",
     "Name only subjects the page is about. Skip navigation, menus, tables of contents, and other page furniture.",
     `Then list up to ${maxRelations} relations between those topics, the way the concepts are related in general knowledge, not only where the page says so.`,
     `Write each topic exactly as you listed it. For "type" use one of: ${RELATION_TYPES.join(", ")}.`,
