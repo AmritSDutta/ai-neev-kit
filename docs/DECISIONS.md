@@ -667,3 +667,10 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Code reads fields, not text.** The error keeps `status` and the redacted `body`. math.js reads its evaluation error from `body`, and the OpenAI `reasoning_effort` retry looks for that word in `body`, so neither depends on the message wording any more.
 - **Retry after 2 seconds.** The one retry on 429 and 503 waited 1 second, which the owner found too aggressive for a model under high demand. It now waits 2 seconds. Still one retry, still only on those two codes.
 - **Topics page unchanged.** The owner kept the status line at the top; it now shows the plain message.
+
+## More accurate highlighting (spec `highlight-accuracy`)
+
+- **Hidden text is reported, not claimed.** The snapshot includes text hidden by CSS, so the model can pick a quote from a closed tab or section. Such a match is painted but listed as `hidden`, the page does not scroll to it, and the model is told to say where it is. The reader does not open anything: it never changes the page. `checkVisibility()` is in Chrome 105, and the reader requires 116.
+- **Scroll to the content.** Highlighting searches the whole body, the snapshot reads only `article`/`main`. The scroll now prefers a visible match in that container, so a copy in a menu or a sidebar does not take it.
+- **One word boundary rule.** Table cells were glued together in the snapshot (`Basic12 dollars` from a minified table), and `<br>` joined two lines in the highlighter. Both now give a space. The snapshot fix also reaches the agent's `builtin_read_page`.
+- **Quote cleanup stays exact.** Citation markers, Markdown marks, wrapping quotes, an ellipsis, and a changed final period no longer make a correct quote fail. Each search string is cut from the model's quote, never rewritten, so a paraphrase still marks nothing.

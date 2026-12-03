@@ -67,6 +67,7 @@ export function extractPage(options, env) {
       if (SKIP[tag]) continue;
       if (typeof node.hasAttribute === "function" && node.hasAttribute("hidden")) continue;
       if (BLOCK[tag]) flush();
+      if (tag === "td" || tag === "th") current += " "; // cells of a row are words apart, not glued together
       if (HEADING[tag]) headingBuf = "";
       stack.push({ node, exit: true });
       const kids = node.childNodes || [];

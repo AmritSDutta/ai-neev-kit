@@ -47,7 +47,7 @@ flowchart TD
 
 1. **Container.** The first `article` on the page, else the first `main`, else the first `[role=main]`, else `body`.
 2. **Skipped.** The reader ignores `script`, `style`, `nav`, `footer`, `aside`, `noscript`, and `svg` elements, and any element with the `hidden` attribute. Everything inside a skipped element is ignored too.
-3. **Blocks.** Paragraphs, headings, list items, table rows, quotes, preformatted text, and similar tags end a block. Within a block, runs of whitespace become one space.
+3. **Blocks.** Paragraphs, headings, list items, table rows, quotes, preformatted text, and similar tags end a block. Within a block, runs of whitespace become one space, and table cells (`td`, `th`) are a space apart, so a row reads `Basic 12 dollars`, not `Basic12 dollars`.
 4. **Result.** Blocks are joined with newlines, so `text` reads as a list of paragraphs.
 
 The walk reads at most about 1,000,000 characters of the page, so a huge page cannot stall the tab. The shipped `text` is then cut to 40,000 characters. `wordCount` is counted from the text before that cut, so it can exceed what the model receives.
@@ -59,7 +59,7 @@ The walk reads at most about 1,000,000 characters of the page, so a huge page ca
 - Elements marked `hidden`.
 - Anything outside the chosen container, such as a site header when the page has an `article` or `main`.
 
-Text hidden by CSS alone, without the `hidden` attribute, is still included. Pages without an `article` or `main` fall back to the whole `body` minus the skipped tags.
+Text hidden by CSS alone, without the `hidden` attribute, is still included (a closed tab or a collapsed section, for example). When the model asks to highlight such text, the reader reports it as hidden. See [Highlighting passages](/reader/answers#highlighting-passages). Pages without an `article` or `main` fall back to the whole `body` minus the skipped tags.
 
 ## The selection
 
