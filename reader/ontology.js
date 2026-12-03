@@ -56,7 +56,8 @@ async function main() {
   }
   const drafts = createDraftStore({ area: chrome.storage.session, changes: chrome.storage.onChanged });
 
-  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null, annotating: null };
+  const state = { record: null, saved: false, focusKey: null, query: "", graphView: null, study: null, shown: null, annotating: null, draftId: null };
+  // `draftId` is the id of the unsaved analysis kept in session storage, or null when there is none.
   // the side column: Top terms, Details, and Glossary as tabs; Details first
   const sideTabs = createSideTabs({
     list: $("side-tabs"),
@@ -236,7 +237,7 @@ async function main() {
     try {
       const items = await graphs.list();
       renderSaved(document, $("saved"), items, { currentId: state.saved ? state.record?.id : null, onOpen: openSaved, onDelete: removeSaved });
-      $("clear-all").disabled = items.length === 0;
+      $("clear-all").disabled = items.length === 0 && !state.draftId; // the unsaved analysis counts too
     } catch (err) {
       say(`Could not read the saved graphs: ${err?.message || err}`, "error");
     }
@@ -252,7 +253,26 @@ async function main() {
     drawHeader();
     $("save").disabled = saved || !graphs;
     $("save").textContent = saved ? "Saved" : "Save";
+    drawDiscard();
     drawSaved();
+  }
+
+  /** True when the open graph is the unsaved analysis, the one the side panel left in session storage. */
+  function isDraftOpen() {
+    return Boolean(state.record && state.draftId && state.record.id === state.draftId && !state.saved);
+  }
+
+  /** Discard is offered only for the unsaved analysis. */
+  function drawDiscard() {
+    $("discard").hidden = !isDraftOpen();
+  }
+
+  /** After the unsaved analysis is gone: the newest saved graph, or the empty page, and a line that says what happened. */
+  async function showNextAfterDraft(message) {
+    const items = graphs ? await graphs.list().catch(() => []) : [];
+    if (items.length) await openSaved(items[0].id);
+    else showNothing();
+    say(message, "ok");
   }
 
   function show(record, { saved }) {
@@ -283,6 +303,7 @@ async function main() {
     $("study-section").hidden = true;
     $("empty").hidden = false;
     drawStudyControls();
+    drawDiscard();
     drawSaved();
   }
 
@@ -325,16 +346,32 @@ async function main() {
     }
   });
 
-  $("clear-all").addEventListener("click", async () => {
-    if (!graphs) return;
-    if (!window.confirm("Delete all saved topic graphs? This cannot be undone.")) return;
+  $("discard").addEventListener("click", async () => {
+    if (!isDraftOpen()) return;
+    const id = state.draftId;
+    state.draftId = null; // first, so the storage change this causes is not taken for someone else's
     try {
-      await graphs.clear();
-      say("All saved graphs were deleted.", "ok");
-      if (state.record && state.saved) markSaved(false);
-      else drawSaved();
+      await drafts.clear();
+    } catch (err) {
+      state.draftId = id;
+      drawDiscard();
+      say(`Could not discard: ${err?.message || err}`, "error");
+      return;
+    }
+    await showNextAfterDraft("The unsaved analysis was discarded.");
+  });
+
+  $("clear-all").addEventListener("click", async () => {
+    if (!window.confirm("Delete all saved topic graphs and the unsaved analysis? This cannot be undone.")) return;
+    try {
+      if (graphs) await graphs.clear();
+      state.draftId = null;
+      await drafts.clear();
+      showNothing(); // nothing Topics kept is left, so nothing is shown
+      say("All saved graphs and the unsaved analysis were deleted.", "ok");
     } catch (err) {
       say(`Could not delete: ${err?.message || err}`, "error");
+      drawSaved();
     }
   });
 
@@ -363,7 +400,15 @@ async function main() {
 
   // an analysis made while this page is open
   drafts.onChanged(async (record) => {
-    if (!record) return;
+    if (!record) {
+      // discarded or deleted elsewhere (another Topics page): if it was open here, move on
+      const wasOpen = isDraftOpen();
+      state.draftId = null;
+      if (wasOpen) await showNextAfterDraft("The unsaved analysis was cleared.");
+      else drawSaved();
+      return;
+    }
+    state.draftId = record.id;
     say("");
     show(record, { saved: await isSaved(record) });
   });
@@ -375,6 +420,7 @@ async function main() {
     say(`Could not read the latest analysis: ${err?.message || err}`, "error");
   }
   if (draft) {
+    state.draftId = draft.id;
     show(draft, { saved: await isSaved(draft) });
     return;
   }

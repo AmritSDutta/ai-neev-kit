@@ -94,10 +94,10 @@ Click **Save** to keep the graph on this device. Saving is never automatic.
 
 - A page has one saved graph. Saving the same page again replaces it.
 - At most 100 graphs are kept. Over that, Save says `You have 100 saved topic graphs. Delete one to save another.`
-- **Delete** removes one graph. **Delete all** asks first.
+- **Delete** removes one graph. **Delete all** asks first, then removes every saved graph and the unsaved analysis, and the page shows nothing.
 - Saved graphs are stored in the extension's own browser storage (IndexedDB), which web pages cannot read. They are **not encrypted**, and they hold the page title, its address, and sentences from the page. Delete them if the page was private.
 - Graphs saved by an earlier build of the reader, before annotations were added, are not read. The page warns `A saved topic graph was ignored because it is not a valid record.`; use **Delete all** and analyze the page again.
-- A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser restarts.
+- A graph that you have not saved is held in memory (`chrome.storage.session`) and is gone when the browser fully quits. There is one at a time: each analysis replaces it, whichever tab or site it came from, and the Topics page opens it first. **Discard**, next to **Save** while the open graph is that unsaved analysis, removes it at once (no question, because analyzing the page again brings it back). The page then shows your newest saved graph, or nothing. Saved graphs are not touched.
 
 ## How the graph is made
 

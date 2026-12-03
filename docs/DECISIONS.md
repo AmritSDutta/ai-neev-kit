@@ -704,3 +704,10 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **The agent has its own switch.** Its settings page gets `⚙ Settings | 🩺 Tool check`, centred at the top, both on the same page. The code is a separate copy in `agent/page-switch.js`, on the owner's choice for now, rather than one shared module; the styles are shared in `shared/ui/theme.css`.
 - **Considered and dropped:** a fourth "Page context" item with the two checkboxes moved to a settings section. The checkboxes stay in the side panel and on the Language model tab, as before.
 - **The Page context row.** The two checkboxes share one row, and Refresh became an ↻ icon at the end of the "Page context: …" line. It sits outside the `<summary>`, so a click refreshes without opening or closing the box, and it is hidden while the tab is paused.
+
+## Unsaved Topics analysis can be removed (spec `topics-unsaved-cleanup`)
+
+- **The gap.** The latest analysis is kept as a draft in session memory and opened first by the Topics page, whichever tab or site it came from. Session storage lasts until Chrome fully quits, which on many systems is not when its windows close. Nothing removed it.
+- **Discard.** Next to Save while the open graph is the unsaved analysis. It removes only the draft, at once and without a question (analyzing again brings it back), then shows the newest saved graph or nothing.
+- **Delete all means all.** It now also removes the draft and leaves the page empty, and it is usable while only a draft is left.
+- **Left for later:** clearing the draft when its tab is paused, leaves its site, or is closed. It needs the draft to remember its tab, and noticing a site change in a background tab would need the `tabs` permission.

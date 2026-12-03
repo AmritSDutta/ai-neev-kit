@@ -191,7 +191,7 @@ test("the page follows a theme change and uses the saved theme", () => {
 test("saving keeps the zoom and selection, Save is not offered for a saved graph, and Delete all asks first", () => {
   assert.match(script, /function markSaved\(saved\)[\s\S]*?\$\("save"\)\.disabled = saved \|\| !graphs;/);
   assert.match(script, /await graphs\.put\(state\.record\);[\s\S]*?markSaved\(true\)/);
-  assert.match(script, /window\.confirm\("Delete all saved topic graphs\? This cannot be undone\."\)/);
+  assert.match(script, /window\.confirm\("Delete all saved topic graphs and the unsaved analysis\? This cannot be undone\."\)/);
   assert.match(script, /drafts\.onChanged\(async \(record\) => \{/);
 });
 
