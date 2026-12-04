@@ -10,6 +10,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const APPS = {
   agent: ["background", "content", "injected", "sidebar", "options"],
   reader: ["background", "sidebar", "options", "ontology"],
+  tictactoe: ["background", "sidebar"],
 };
 
 // Pages an app opens itself, which its manifest does not list. Their script and stylesheet references are checked too.
