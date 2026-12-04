@@ -370,6 +370,10 @@ summary:focus-visible {
 .legal-line a {
   color: var(--link);
 }
+/* "v1.1.0 | Privacy & Terms": the bar shows only while the version is there, and screen readers skip it */
+.app-version:not(:empty)::after {
+  content: " | " / "";
+}
 
 /* ---- The haunting: Kiro theme only (spec kiro-theme-haunting) ----
    Every rule below starts with [data-theme="kiro"], so the other themes are untouched. Glyphs come from CSS content with

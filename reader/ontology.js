@@ -16,10 +16,12 @@ import { studyButtonState } from "./ontology/button-state.js";
 import { createSideTabs } from "./ontology/side-tabs.js";
 import { mountPageSwitch } from "./page-switch.js";
 import { createOptionsTabs, closeThisPage } from "../shared/ui/options-tab.js";
+import { showVersion } from "../shared/ui/version.js";
 
 const $ = (id) => document.getElementById(id);
 
 async function main() {
+  showVersion({ ext: chrome, node: document.getElementById("app-version") });
   const settingsStore = createReaderStore();
   let settings = await settingsStore.loadSettings();
   applyTheme(document, settings.theme);

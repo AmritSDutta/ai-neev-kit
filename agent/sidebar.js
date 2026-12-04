@@ -29,6 +29,7 @@ import { listFrameTools, frameOrigins, executeInFrame, makeFrameApi, FrameScanEr
 import {
   buildToolsWithReport, PAGE_TOOL_LIMITS, buildSystemInstruction, executeRouted, nameOf, toolBadges, collectPageTools, topOrigin, visiblePageTools,
 } from "./tools.js";
+import { showVersion } from "../shared/ui/version.js";
 
 const api = makeFrameApi(chrome);
 const PAUSED_TOOLS_NOTICE = "Paused. Resume to see this page's tools.";
@@ -44,6 +45,7 @@ function themeColors() {
 }
 
 async function main() {
+  showVersion({ ext: chrome, node: document.getElementById("app-version") });
   const store = createAgentStore();
   const session = createTabSession();
   // Tabs the user paused: kept in storage.session, so they stay paused when the panel closes, until a restart.

@@ -49,4 +49,4 @@ No keys, `.env` files, or personal data are committed. Keys entered in the exten
 
 ## Privacy and terms
 
-The privacy policy and the terms of use are in [`PRIVACY_AND_TERMS.md`](PRIVACY_AND_TERMS.md). Each extension links to it from the bottom of its side panel and its settings page. Downloading, installing, enabling or using the extensions, from a store, a GitHub Release or the source, means accepting it. The licence notices for the open-source packages that the extensions bundle are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and each release zip carries it.
+The privacy policy and the terms of use are in [`PRIVACY_AND_TERMS.md`](PRIVACY_AND_TERMS.md). Each extension links to it from the bottom of its side panel and its settings page, after its version number. Downloading, installing, enabling or using the extensions, from a store, a GitHub Release or the source, means accepting it. The licence notices for the open-source packages that the extensions bundle are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and each release zip carries it.

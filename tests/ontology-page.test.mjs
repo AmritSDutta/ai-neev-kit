@@ -205,7 +205,7 @@ test("every import in the page's code resolves to a file that exports the names 
       const target = resolve(dirname(resolve(ROOT, file)), m[2]).replaceAll("\\", "/"); // forward slashes on every platform
       assert.ok(existsSync(target), `${file} imports ${m[2]}, which does not exist`);
       if (/reader\/ontology\.js$|reader\/sidebar\.js$/.test(target)) continue; // those start the page when imported
-      if (!/\/(shared\/ui\/(theme|options-tab|dom|chat|approval|pause|turn|page-banner|access-banner)|shared\/(llm|web|decision|dictionary|math|ontology|data|page)\/)/.test(target) && !target.includes("/reader/")) continue;
+      if (!/\/(shared\/ui\/(theme|options-tab|dom|chat|approval|pause|turn|page-banner|access-banner|version)|shared\/(llm|web|decision|dictionary|math|ontology|data|page)\/)/.test(target) && !target.includes("/reader/")) continue;
       // modules that touch the browser when imported are checked by name only
       const source = readFileSync(target, "utf8").replace(/\r\n/g, "\n");
       for (const raw of m[1].split(",")) {
