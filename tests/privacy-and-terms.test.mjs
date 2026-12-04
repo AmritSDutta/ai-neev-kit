@@ -60,20 +60,84 @@ test("the privacy part says what the Maintainer collects, what leaves the device
   assert.match(doc, /data brokers/);
 });
 
-test("the terms carry the clauses the owner asked for", () => {
-  for (const heading of ["## 2.1 Acceptance", "## 2.3 No warranty", "## 2.4 AI output", "## 2.5 Actions you approve", "## 2.6 Independent use", "## 2.9 Assumption of risk and limitation of liability", "## 2.10 Indemnity", "## 2.11 Statutory rights", "## 2.13 Age"]) {
-    assert.ok(doc.includes(heading), heading);
-  }
-  assert.match(doc, /By installing or using the Software, you agree to this document/);
+test("the terms carry the clauses the owner asked for, under fixed headings", () => {
+  const headings = [
+    "## 2.1 Acceptance", "## 2.2 Licence and status", "## 2.3 No warranty", "## 2.4 AI output", "## 2.5 Untrusted content and prompt injection",
+    "## 2.6 Actions you approve", "## 2.7 Independent use", "## 2.8 Your responsibilities", "## 2.9 Third parties and open-source components",
+    "## 2.10 Modified and unofficial versions", "## 2.11 Trademarks and no affiliation", "## 2.12 Assumption of risk and limitation of liability",
+    "## 2.13 Indemnity", "## 2.14 Statutory rights", "## 2.15 No support, experimental status, and changes to the Software",
+    "## 2.16 Age, business use, changes, survival, and general terms",
+  ];
+  assert.deepEqual(doc.split("\n").filter((l) => /^## 2\./.test(l)), headings);
+  assert.ok(doc.includes(POLICY_URL), "it names its own current location");
   assert.match(doc, /maximum extent permitted by law/);
-  assert.match(doc, /defend, indemnify and hold harmless the Maintainer/);
+  assert.match(doc, /Nothing in this document removes a right, or limits a liability, that the law does not allow/);
+});
+
+test("acceptance covers a download, a store install, a GitHub Release, an unpacked folder, and use, from any source", () => {
+  const summary = doc.slice(doc.indexOf("## In short"), doc.indexOf("# Part 1."));
+  assert.match(summary, /By downloading, installing, enabling or using the Software, from any source \(a store, a GitHub Release, or the source code\), you agree to this document/);
+  const clause = doc.slice(doc.indexOf("## 2.1 Acceptance"), doc.indexOf("## 2.2 "));
+  for (const part of ["By downloading the Software", "from a store, from a GitHub Release, or by loading an unpacked folder", "enabling it, or using it, from any source", "you agree to this document", "every version of the Software, including older releases that stay available to download", "remove it"]) {
+    assert.ok(clause.includes(part), part);
+  }
+  assert.doesNotMatch(doc, /I agree/i, "no acceptance screen is described");
+  assert.match(doc, /in any form: the source code, a build downloaded from a GitHub Release, or an install from a store/);
+});
+
+test("the risk is on the user: as is, no indemnity or originality warranty, independent use, a cap of zero, and the damages waiver", () => {
+  assert.match(doc, /provided "as is" and "as available"/);
+  assert.match(doc, /gives no warranty that any part of it is original or free of third-party rights, and gives no indemnity of any kind, including for intellectual property claims/);
   assert.match(doc, /no agency, partnership, joint venture, employment, fiduciary or other relationship/);
   assert.match(doc, /on behalf of the Maintainer/);
   assert.match(doc, /does not control, monitor or know of your actions/);
-  assert.match(doc, /old enough to form a binding contract/);
-  assert.match(doc, /Nothing in this document removes a right, or limits a liability, that the law does not allow/);
-  assert.match(doc, /laws applicable at the Maintainer's place of residence/);
-  assert.ok(doc.includes(POLICY_URL), "it names its own current location");
+  const liability = doc.slice(doc.indexOf("## 2.12 "), doc.indexOf("## 2.13 "));
+  for (const word of ["punitive", "exemplary", "business opportunity", "goodwill", "business interruption", "loss of data, profit", "even if the Maintainer was told it could happen"]) assert.ok(liability.includes(word), word);
+  assert.match(liability, /total liability to you is zero, or the smallest amount the law allows/);
+  assert.doesNotMatch(doc, /within (?:one|two|\d+) (?:year|month|day)s? (?:of|after)|time.?bar|period of limitation/i, "no shortened period for claims");
+});
+
+test("the indemnity names sections 124 and 125, covers fines and other people's data, and leaves the defence with the Maintainer", () => {
+  const clause = doc.slice(doc.indexOf("## 2.13 "), doc.indexOf("## 2.14 "));
+  for (const part of ["defend, indemnify and hold harmless the Maintainer", "fine, penalty", "the personal data you process", "anyone acting through you", "sections 124 and 125 of the Indian Contract Act, 1872", "in addition to, and does not limit",
+    "choose its own counsel and control the defence and settlement", "at your cost", "tell the Maintainer promptly of any claim", "cooperate", "not settle or admit anything that affects the Maintainer without its written consent"]) {
+    assert.ok(clause.includes(part), part);
+  }
+});
+
+test("other people's personal data: the user answers under the DPDP Act to the extent applicable, and the Maintainer is not a processor", () => {
+  assert.match(doc, /Digital Personal Data Protection Act, 2023 \(India\) and any other law, to the extent applicable/);
+  assert.match(doc, /The Maintainer does not process that data, is not your processor, and keeps no logs/);
+  assert.match(doc, /is not a data fiduciary, controller or processor of the data they receive or of anything you process with the Software/);
+  assert.match(doc, /keeps no logs of use/);
+  assert.doesNotMatch(doc, /the Maintainer (?:is|acts as|will act as) (?:your|the user's|a) (?:data )?processor/i, "the Maintainer never calls itself a processor");
+  assert.doesNotMatch(doc, /CERT-In/i, "no CERT-In claim");
+});
+
+test("the new risks are covered: prompt injection, keys and spend, high-risk use, unofficial copies, trademarks, third parties, experimental status", () => {
+  assert.match(doc, /steer the model into acting against you, into revealing data, or into calling tools/);
+  assert.match(doc, /reduces this risk but cannot remove it/);
+  assert.match(doc, /Set spending limits with each provider, keep your keys secret, and remove a key that you think is exposed/);
+  assert.match(doc, /charges caused by loops, errors, or another person using a key/);
+  assert.match(doc, /not designed or intended for use where a failure could cause injury, death, or serious financial or legal harm/);
+  const unofficial = doc.slice(doc.indexOf("## 2.10 "), doc.indexOf("## 2.11 "));
+  assert.ok(unofficial.includes("the repository at <https://github.com/AmritSDutta/ai-neev-kit>, including its source and its Releases page"));
+  assert.match(unofficial, /A copy from anywhere else, and any modified or repackaged copy, is not the Maintainer's/);
+  assert.match(unofficial, /A copy from an official source is the Maintainer's code, and this document applies to it/);
+  assert.match(doc, /not affiliated with, endorsed by or sponsored by any of them/);
+  for (const name of ["Google", "Gemini", "Chrome", "OpenAI", "Tavily", "Firecrawl", "TinyFish", "TypeSafe", "Jev", "math.js", "WebMCP", "W3C"]) assert.ok(doc.slice(doc.indexOf("## 2.11 "), doc.indexOf("## 2.12 ")).includes(name), name);
+  assert.match(doc, /open-source components that are provided as they are/);
+  assert.match(doc, /draft standard \(WebMCP\) that can change or be withdrawn/);
+  assert.match(doc, /including if a claim is made about it, and without liability/);
+});
+
+test("age is 18, business use binds the organisation, the key terms survive, and the law of India with the courts at Kolkata governs", () => {
+  assert.match(doc, /at least 18 years old, or the age of majority where you live if that is higher/);
+  assert.match(doc, /you confirm that you have authority to bind it, and this document binds it too/);
+  assert.match(doc, /\*\*Survival\.\*\* The disclaimers, the limits of liability, the indemnity, your responsibilities and this section stay in force after you stop using or remove the Software/);
+  assert.match(doc, /governed by the laws of India\. The courts at Kolkata, India have exclusive jurisdiction/);
+  assert.doesNotMatch(doc, /place of residence/, "the earlier governing-law wording is gone");
+  assert.doesNotMatch(doc, /arbitrat/i, "no arbitration clause");
 });
 
 test("the document claims no compliance, certification or security", () => {
@@ -115,7 +179,6 @@ test("no script builds the link, and no extension code reads or stores an accept
     const text = read(file);
     assert.doesNotMatch(text, /PRIVACY_AND_TERMS|legal-line/, `${file} does not build or read the link`);
   }
-  assert.doesNotMatch(doc, /I agree/i, "no acceptance screen is described");
 });
 
 test("the link's style uses theme variables only, sits before the Kiro haunting block, and sets no height", () => {
@@ -160,4 +223,40 @@ test("the store page lists every permission and host of both manifests, and the 
 test("the store page is listed in the docs navigation", () => {
   const nav = JSON.parse(read("docs/docs.json")).navigation.groups.flatMap((g) => g.pages);
   assert.ok(nav.includes("chrome-web-store"));
+});
+
+/* ---------- third-party notices and the legal files that travel in a zip ---------- */
+
+const lock = JSON.parse(read("package-lock.json"));
+// installed with markdown-it, but only for its command-line tool: not bundled into the extensions
+const NOT_BUNDLED = new Set(["argparse"]);
+
+test("THIRD_PARTY_NOTICES.md names every runtime package that is bundled, with its licence text", () => {
+  const notices = read("THIRD_PARTY_NOTICES.md");
+  const runtime = Object.entries(lock.packages)
+    .filter(([path, meta]) => path.startsWith("node_modules/") && !meta.dev && !meta.devOptional && !meta.peer)
+    .map(([path]) => path.replace(/^node_modules\//, ""))
+    .filter((name) => !name.includes("/node_modules/"));
+  assert.ok(runtime.includes("markdown-it"), "the runtime dependency is found in the lock file");
+  for (const name of runtime) {
+    if (NOT_BUNDLED.has(name)) continue;
+    assert.match(notices, new RegExp(`^## ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\d`, "m"), `${name} has a notice`);
+  }
+  assert.ok(!/^## argparse /m.test(notices), "argparse is not bundled, so it has no notice");
+  assert.match(notices, /Permission is hereby granted, free of charge/);
+  assert.match(notices, /Redistribution and use in source and binary forms/);
+});
+
+test("the legal files exist at the repository root, and the manifest-root files are untouched by them", () => {
+  for (const name of ["LICENSE", "PRIVACY_AND_TERMS.md", "THIRD_PARTY_NOTICES.md"]) assert.ok(read(name).length > 100, name);
+  for (const app of ["agent", "reader"]) assert.ok(!["LICENSE", "PRIVACY_AND_TERMS.md", "THIRD_PARTY_NOTICES.md"].some((n) => walk(app).includes(`${app}/${n}`)), `${app} has none of the legal files, so a zip can add them at its root`);
+});
+
+test("the docs tell a person who downloads a build that they accept the terms, and give the release-notes line", () => {
+  const line = `By downloading, installing or using this build, you agree to the Privacy and Terms: ${POLICY_URL}`;
+  assert.ok(read("docs/build-and-test.mdx").includes(line), "the release-notes line");
+  assert.match(read("docs/build-and-test.mdx"), /## Publishing a release/);
+  assert.match(read("docs/installation.mdx"), /By downloading a build from there, or from anywhere else, loading it, or using it, you agree to the \[Privacy and Terms\]/);
+  assert.match(read("docs/chrome-web-store.mdx"), /By installing this extension you agree to the Privacy and Terms: /);
+  assert.match(read("README.md"), /downloading, installing or using the extensions, from a store, a GitHub Release or the source/);
 });

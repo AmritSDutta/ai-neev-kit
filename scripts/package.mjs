@@ -90,6 +90,18 @@ export function collectFiles(dir, base = dir) {
   return out;
 }
 
+/** Files every zip carries at its root, so the licence, the terms and the third-party notices travel with each download. */
+export const LEGAL_FILES = Object.freeze(["LICENSE", "PRIVACY_AND_TERMS.md", "THIRD_PARTY_NOTICES.md"]);
+
+/** The legal files from the repository root, as zip entries. Throws when one is missing: a zip must not ship without them. */
+export function legalFiles(root = ROOT) {
+  return LEGAL_FILES.map((name) => {
+    const full = join(root, name);
+    if (!existsSync(full)) throw new Error(`${name} is missing from the repository root, and every zip must carry it.`);
+    return { name, data: readFileSync(full) };
+  });
+}
+
 export function packageApps({ root = ROOT, log = console.log } = {}) {
   const outDir = join(root, "dist-packages");
   const written = [];
@@ -101,7 +113,12 @@ export function packageApps({ root = ROOT, log = console.log } = {}) {
       continue;
     }
     const { version } = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const legal = legalFiles(root);
     const files = collectFiles(appDir);
+    for (const { name } of legal) {
+      if (files.some((f) => f.name === name)) throw new Error(`${app} already has a file named ${name}, which the zip adds at its root.`);
+    }
+    files.push(...legal);
     mkdirSync(outDir, { recursive: true });
     const target = join(outDir, `${app}-v${version}.zip`);
     writeFileSync(target, createZip(files));

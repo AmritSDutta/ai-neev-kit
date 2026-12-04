@@ -26,7 +26,7 @@ They are generated from the artwork in `assets/icons/source/` (`reader.png`, `ag
 | `npm run build` | Bundles each app entry with esbuild into `agent/dist/` and `reader/dist/`. Copies the theme stylesheet. Fails if a manifest references a missing file. |
 | `npm test` | Runs every `node --test` suite under `tests/`. Uses no network, browser, or live keys. |
 | `npm run check` | Verifies both manifests, the files they reference, `.kiro/`, `LICENSE`, the absence of `.env*` files, and the absence of `chrome.*` calls in `shared/`. |
-| `npm run package` | Runs the build, then writes `dist-packages/agent-v<version>.zip` and `dist-packages/reader-v<version>.zip`. Each zip has `manifest.json` at its root. |
+| `npm run package` | Runs the build, then writes `dist-packages/agent-v<version>.zip` and `dist-packages/reader-v<version>.zip`. Each zip has `manifest.json` at its root, and also carries the legal files below. |
 | `npm start` | Starts `server.js`, the playground server. |
 | `npm run dev` | Same as `npm start`. |
 
@@ -61,8 +61,19 @@ A passing run prints a `bundled … entries` line for each app from the build, t
 | --- | --- |
 | `dist-packages/agent-v1.0.0.zip` | The agent manifest, pages, and bundled files, with `manifest.json` at the root |
 | `dist-packages/reader-v1.0.0.zip` | The same for the reader |
+| `LICENSE`, `PRIVACY_AND_TERMS.md`, `THIRD_PARTY_NOTICES.md` | Added at the root of each zip, so the licence, the terms and the licence notices of the bundled open-source packages travel with every download. The extension files are not changed |
 
 The version comes from `package.json`. The zip writer is part of `scripts/package.mjs` and uses only `node:zlib`, so the build adds no dependency. Output is deterministic: file names are sorted and timestamps are fixed. See [Installation](/installation) for loading a packaged build.
+
+## Publishing a release
+
+A GitHub Release is a download of these zips, so the Privacy and Terms apply to it. Paste this line into the notes of each release:
+
+```text
+By downloading, installing or using this build, you agree to the Privacy and Terms: https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md
+```
+
+The releases that were published before the Privacy and Terms existed (v0.1.0, v0.2.0 and v1.0.0) do not carry the line or the legal files. The terms apply to them all the same, as the document says, and the line can be added to their notes on GitHub.
 
 ## Milestone checkpoints
 
