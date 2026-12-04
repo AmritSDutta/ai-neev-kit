@@ -23,7 +23,7 @@ The page is the shared settings panel with one agent-specific toggle. The three 
 
 A notice at the top says that keys are encrypted on this device and sent only to the provider you select, and that you approve each page change before it runs.
 
-At the top, centred over the settings, a switch has **⚙ Settings** (scrolls back to the top) and **🩺 Tool check** (scrolls to the Tool check section below). It looks like the reader's switch, and the agent keeps its own copy of the code (`agent/page-switch.js`).
+At the top, centred over the settings, a switch has **⚙ Settings** (scrolls back to the top) **🩺 Tool check** (scrolls to the Tool check section below), and **✕ Close** (closes this page's tab; if the form has unsaved changes it asks first). It looks like the reader's switch, and the agent keeps its own copy of the code (`agent/page-switch.js`).
 
 Below the settings form, outside the tabs, is a **Tool check** section. It shows the full result of the most recent **Check tools** run (see [Check tools](/agent/tool-check)): the page, the tool count, when it ran, the verdict, and every suggestion or reason. The side panel's "Open the full analysis" link opens this page and jumps here. **Clear** deletes the stored result after you confirm. It reads the extension's own storage, not the settings store, so it is unaffected by **Save** on the tabs above it and needs no model or network access to show what was already found.
 

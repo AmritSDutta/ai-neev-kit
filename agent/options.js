@@ -1,6 +1,7 @@
 // Options page: the shared settings panel with the agent's toggles.
 
 import { mountSettings } from "../shared/ui/settings.js";
+import { closeThisPage } from "../shared/ui/options-tab.js";
 import { WEB_INTEGRATIONS } from "../shared/web/registry.js";
 import { applyTheme } from "../shared/ui/theme.js";
 import { createAgentStore } from "./store.js";
@@ -10,6 +11,7 @@ import { mountAgentPageSwitch } from "./page-switch.js";
 
 const store = createAgentStore();
 
+let settingsUi = null; // for Close: it asks first when the form has unsaved changes
 mountSettings({
   container: document.getElementById("root"),
   store,
@@ -22,7 +24,7 @@ mountSettings({
     webIntegrations: WEB_INTEGRATIONS,
     onSaved: (settings) => applyTheme(document, settings.theme),
   },
-}).catch((err) => {
+}).then((ui) => { settingsUi = ui; }).catch((err) => {
   const p = document.createElement("p");
   p.textContent = `Could not load settings: ${err?.message || err}`;
   document.body.append(p);
@@ -46,6 +48,10 @@ mountAgentPageSwitch({
   container: document.getElementById("page-switch"),
   current: "settings",
   onSelect: (id) => {
+    if (id === "close") {
+      closeThisPage({ ext: chrome, isDirty: () => settingsUi?.isDirty() === true });
+      return;
+    }
     if (id === "tool-check") document.getElementById("tool-check")?.scrollIntoView?.({ block: "start" });
     else window.scrollTo({ top: 0 });
   },
