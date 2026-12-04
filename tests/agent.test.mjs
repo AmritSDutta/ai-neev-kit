@@ -25,7 +25,7 @@ test("manifest matches the plan (plus the action key) and references only dist f
   const m = JSON.parse(read("agent/manifest.json"));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.name, "WebMCP Explorer");
-  assert.equal(m.version, "1.0.0");
+  assert.equal(m.version, "1.1.0");
   assert.equal(m.minimum_chrome_version, "116");
   assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage", "activeTab"]);
   assert.ok(!m.permissions.includes("webNavigation"), "webNavigation would show Chrome's \"Read your browsing history\" warning");

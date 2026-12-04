@@ -144,7 +144,7 @@ Tools from other origins (such as a cross-origin frame) are hidden unless you tu
 | `npm run build` | Bundles `agent/` and `reader/` into their `dist/` folders. Fails if a manifest points at a file that does not exist. |
 | `npm test` | Runs every test with `node --test`. |
 | `npm run check` | Checks both manifests, the files they reference, `.kiro/`, `LICENSE`, that no `.env` file exists, and that `shared/` has no `chrome.*` calls. |
-| `npm run package` | Builds, then writes `dist-packages/agent-v1.0.0.zip` and `dist-packages/reader-v1.0.0.zip`. Each zip also carries `LICENSE`, `PRIVACY_AND_TERMS.md` and `THIRD_PARTY_NOTICES.md` at its root. |
+| `npm run package` | Builds, then writes `dist-packages/agent-v1.1.0.zip` and `dist-packages/reader-v1.1.0.zip`. Each zip also carries `LICENSE`, `PRIVACY_AND_TERMS.md` and `THIRD_PARTY_NOTICES.md` at its root. |
 | `npm start` | Starts the demo server on `127.0.0.1:8000`. Set `PORT` or `HOST` to change it. |
 | `npm run dev` | Same as `npm start`. |
 

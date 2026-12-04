@@ -59,8 +59,8 @@ A passing run prints a `bundled … entries` line for each app from the build, t
 
 | File | Contents |
 | --- | --- |
-| `dist-packages/agent-v1.0.0.zip` | The agent manifest, pages, and bundled files, with `manifest.json` at the root |
-| `dist-packages/reader-v1.0.0.zip` | The same for the reader |
+| `dist-packages/agent-v1.1.0.zip` | The agent manifest, pages, and bundled files, with `manifest.json` at the root |
+| `dist-packages/reader-v1.1.0.zip` | The same for the reader |
 | `LICENSE`, `PRIVACY_AND_TERMS.md`, `THIRD_PARTY_NOTICES.md` | Added at the root of each zip, so the licence, the terms and the licence notices of the bundled open-source packages travel with every download. The extension files are not changed |
 
 The version comes from `package.json`. The zip writer is part of `scripts/package.mjs` and uses only `node:zlib`, so the build adds no dependency. Output is deterministic: file names are sorted and timestamps are fixed. See [Installation](/installation) for loading a packaged build.
@@ -73,7 +73,7 @@ A GitHub Release is a download of these zips, so the Privacy and Terms apply to 
 By downloading, installing or using this build, you agree to the Privacy and Terms: https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md
 ```
 
-The releases that were published before the Privacy and Terms existed (v0.1.0, v0.2.0 and v1.0.0) do not carry the line or the legal files. The terms apply to them all the same, as the document says, and the line can be added to their notes on GitHub.
+Builds from before v1.0.0 (v0.1.0 and v0.2.0) do not carry the line or the legal files. The terms apply to them all the same, as the document says.
 
 ## Milestone checkpoints
 
