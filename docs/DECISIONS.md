@@ -735,3 +735,10 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Acceptance.** Still a link only, with no screen. It is tightened to downloading, installing, enabling or using, and the store listing line says so.
 - **Law and courts.** The law of India, with exclusive jurisdiction of the courts at Kolkata, and no arbitration clause. Age is 18 or the age of majority where the user lives, if higher.
 - **Not legal advice.** The Indian-law points have not been checked by a lawyer. Please have counsel review the text before a public release or a store submission.
+
+## Further reading groups open one at a time (Topics page, Deliberation)
+
+- **Change.** In the Deliberation box, each topic's links are a group under its "About ..." line that opens and closes. The first group is open at first, and opening one closes the others, so the column stays short. A search that failed or found nothing says so on its heading (`· search failed`, `· no links`).
+- **No script of note, no new dependency.** The groups are `<details>` and `<summary>`, which work with the keyboard and with screen readers. The "one at a time" rule is a small `toggle` handler, not `<details name>`, because that needs Chrome 120 and the extensions support Chrome 116.
+- **A redraw keeps the reader's choice.** The result is drawn again when the decision model has rated the questions. The redraw reads which group was open (or that all were closed) from what is on the page, so it does not undo what the reader did.
+- **Unchanged.** The links, their limits, their attributes, Copy all, the Questions column, and what is sent and searched.

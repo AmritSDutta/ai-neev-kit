@@ -190,7 +190,35 @@ export function scoringNote(scores, items) {
   return null;
 }
 
+/**
+ * What an earlier draw of the Further reading groups in `container` left behind: whether there were any, and which one was open
+ * (null when the reader had closed them all). The result is drawn again when the decision model has rated the questions, and that
+ * redraw must not undo what the reader opened or closed in the meantime.
+ */
+function groupsBefore(container) {
+  const before = { drawn: false, open: null };
+  const walk = (node) => {
+    for (const child of node?.children ?? []) {
+      if (String(child.className).split(" ").includes("study-group")) {
+        before.drawn = true;
+        if (child.open) before.open = child.getAttribute("data-query");
+      }
+      walk(child);
+    }
+  };
+  walk(container);
+  return before;
+}
+
+/** The group to show open: the first at the start, otherwise the one the reader left open (none, if they closed them all). */
+function groupToOpen(before, groups) {
+  if (!before.drawn) return groups[0]?.query ?? null;
+  if (before.open === null) return null;
+  return groups.some((g) => g.query === before.open) ? before.open : groups[0]?.query ?? null;
+}
+
 export function renderStudy(doc, container, result, labels, { onSelect = () => {}, onCopy = () => {} } = {}) {
+  const before = groupsBefore(container);
   const note = result.capped ? el(doc, "p", "study-note muted", "Deliberation used the 10 most frequent of the selected topics.") : null;
 
   const questions = el(doc, "div", "study-column study-column-questions");
@@ -239,10 +267,24 @@ export function renderStudy(doc, container, result, labels, { onSelect = () => {
   } else if (result.links.error) {
     links.append(el(doc, "p", "study-error", `Could not search: ${result.links.error}`));
   } else {
+    // One group open at a time: a topic's links sit under its "About ..." line, and opening one closes the others.
+    // (Not <details name>: that needs Chrome 120, and the extensions support Chrome 116.)
+    const openQuery = groupToOpen(before, result.links.groups);
+    const nodes = [];
     for (const group of result.links.groups) {
-      links.append(el(doc, "h4", "study-query", `About ${group.query}`));
-      if (group.error) links.append(el(doc, "p", "study-error", `The search failed: ${group.error}`));
-      else if (!group.links.length) links.append(el(doc, "p", "empty muted", "No links were found."));
+      const box = el(doc, "details", "study-group");
+      box.setAttribute("data-query", group.query);
+      box.open = group.query === openQuery;
+      nodes.push(box);
+      box.addEventListener("toggle", () => {
+        if (!box.open) return;
+        for (const other of nodes) if (other !== box) other.open = false;
+      });
+      const note = group.error ? " · search failed" : !group.links.length ? " · no links" : "";
+      box.append(el(doc, "summary", "study-query", `About ${group.query}${note}`));
+      links.append(box);
+      if (group.error) box.append(el(doc, "p", "study-error", `The search failed: ${group.error}`));
+      else if (!group.links.length) box.append(el(doc, "p", "empty muted", "No links were found."));
       else {
         const list = el(doc, "ul", "study-links");
         for (const link of group.links) {
@@ -255,7 +297,7 @@ export function renderStudy(doc, container, result, labels, { onSelect = () => {
           if (link.snippet) item.append(el(doc, "p", "study-link-snippet muted", link.snippet));
           list.append(item);
         }
-        links.append(list);
+        box.append(list);
       }
     }
   }

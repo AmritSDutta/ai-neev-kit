@@ -555,6 +555,26 @@
   font-size: 13px;
 }
 
+/* the Further reading groups: one topic's links under its "About ..." line, one open at a time */
+.study-group {
+  border-top: 1px solid var(--border);
+}
+
+.study-group:first-of-type {
+  border-top: 0;
+}
+
+.study-group > summary.study-query {
+  margin: 6px 0;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.study-group[open] > summary.study-query {
+  margin-bottom: 8px;
+}
+
 .study-questions,
 .study-links {
   list-style: none;
