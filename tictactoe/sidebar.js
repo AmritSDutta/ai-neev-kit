@@ -153,7 +153,7 @@ async function main() {
       case "thinking": return "🤔 Thinking…";
       case "blocked": return "⏳ Waiting";
       case "error": return "⚠️ Cannot move";
-      case "over": return game.result === "human" ? "🏆 You win" : game.result === "extension" ? "🧠 Extension wins" : "🤝 Draw";
+      case "over": return game.result === "human" ? "🏆 U win" : game.result === "extension" ? "🧠 AI wins" : "🤝 Draw";
       default: return "🎯 Your turn";
     }
   }
@@ -174,8 +174,7 @@ async function main() {
     $("scores").textContent = `🧑 ${scores.human} · 🧠 ${scores.extension} · 🤝 ${scores.draws} (${opponent})`;
     $("scores").setAttribute("aria-label", `You ${scores.human}, Extension ${scores.extension}, Draws ${scores.draws}, opponent ${opponent}`);
     const live = $("live");
-    live.hidden = !game.live;
-    live.textContent = game.live?.text ?? "";
+    live.textContent = game.live?.text ?? "📋 Last move: none yet";
     live.className = `ttt-live${game.live?.bad ? " bad" : ""}`;
     $("retry").hidden = game.phase !== "error";
 
