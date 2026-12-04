@@ -104,7 +104,7 @@ You can go back to the page tab at any time. Opening Settings does not clear you
 | **⏸ Pause** | Top right. Stops the Reader seeing this tab until you press **▶**. See [Pausing a tab](#13-pausing-a-tab). |
 | **🎨 Theme** | Top right. Pick a color theme. It applies at once and is remembered. **Kiro** is the default and the only one with a Kiroween touch (🎃 and 🕯️ on headings, a glowing ward when the tab is paused, a pulsing ring around approvals). Pick another theme for a plain look. |
 | **📝 N** | Top right. How many notes you have saved. Click it to see them on the settings page. |
-| **⚙ Settings** | Top right. Opens the settings page, or switches to it if it is already open. |
+| **⚙ Settings** | Top right. Opens the settings page. Click it again while the page is open to close it (save first: unsaved changes are lost). |
 | **Chat** | Your questions, the answers, and cards for any web searches. |
 | **Approval bar** | Appears only when the Reader needs your OK to download a web address. |
 | **Page context** | A fold-out section with what the Reader read from the page. |

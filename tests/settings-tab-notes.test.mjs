@@ -25,6 +25,7 @@ function fakeExt({ contexts = [], createId = 42, onCreate } = {}) {
     tabs: {
       create: async (props) => { calls.push(["create", props]); onCreate?.(); return { id: createId }; },
       update: async (id, props) => { calls.push(["update", id, props]); return { id }; },
+      remove: async (ids) => { calls.push(["remove", ids]); },
     },
   };
 }
@@ -94,7 +95,7 @@ test("both side panels open Settings through the options-tab helper and filter a
     const src = read(`${app}/sidebar.js`);
     assert.match(src, /createOptionsTabs\(\{ ext: chrome \}\)/, app);
     assert.match(src, /filterActivations\(\{ optionsTabs(?:: ignoredTabs)?, setTab \}\)/, app); // the reader also ignores its Topics tab
-    assert.match(src, /optionsTabs\.open\(\)/, app);
+    assert.match(src, /optionsTabs\.toggle\(\)/, app); // the Settings button opens the tab, or closes it when it is open
     assert.ok(!/onActivated\.addListener\([^)]*\)\s*=>\s*\{\s*if \(windowId === win\.id\) setTab/.test(src), `${app} still calls setTab directly`);
   }
 });
@@ -195,4 +196,71 @@ test("Delete buttons appear only when onDelete is given, and note text stays pla
   assert.deepEqual(deleted, ["x"]);
   assert.equal(byClass(c, "note-answer")[0].textContent, evil);
   assert.equal(findAll(c, (n) => n.tagName === "IMG").length, 0);
+});
+
+/* ---------- the Settings button toggles ---------- */
+
+test("toggle opens the options tab when none is open", async () => {
+  const ext = fakeExt();
+  const tabs = createOptionsTabs({ ext });
+  assert.equal(await tabs.toggle(), "opened");
+  assert.deepEqual(ext.calls.find((c) => c[0] === "create"), ["create", { url: BASE, active: true }]);
+  assert.equal(ext.calls.some((c) => c[0] === "remove"), false);
+});
+
+test("toggle closes the options tab when it is open, even on a section or in the background, and creates nothing", async () => {
+  const ext = fakeExt({ contexts: [{ tabId: 9, documentUrl: `${BASE}#notes` }, { tabId: 3, documentUrl: "chrome-extension://abc/sidebar.html" }] });
+  const tabs = createOptionsTabs({ ext });
+  assert.equal(await tabs.toggle(), "closed");
+  assert.deepEqual(ext.calls.filter((c) => c[0] === "remove"), [["remove", [9]]], "only the options tab, not another extension page");
+  assert.equal(ext.calls.some((c) => c[0] === "create" || c[0] === "update"), false);
+});
+
+test("toggle closes every options tab when more than one is open, and forgets them", async () => {
+  const ext = fakeExt({ contexts: [{ tabId: 4, documentUrl: BASE }, { tabId: 8, documentUrl: BASE }] });
+  const tabs = createOptionsTabs({ ext });
+  assert.equal(await tabs.isOptionsTab(4), true);
+  assert.equal(await tabs.toggle(), "closed");
+  assert.deepEqual(ext.calls.find((c) => c[0] === "remove"), ["remove", [4, 8]]);
+  ext.contexts.length = 0;
+  assert.equal(await tabs.isOptionsTab(4), false, "a closed tab is not remembered");
+});
+
+test("toggle twice opens, then closes, then opens again", async () => {
+  const ext = fakeExt();
+  const tabs = createOptionsTabs({ ext });
+  assert.equal(await tabs.toggle(), "opened");
+  ext.contexts.push({ tabId: 42, documentUrl: BASE }); // the new page has loaded
+  assert.equal(await tabs.toggle(), "closed");
+  ext.contexts.length = 0;
+  assert.equal(await tabs.toggle(), "opened");
+  assert.equal(ext.calls.filter((c) => c[0] === "create").length, 2);
+});
+
+test("toggle waits for an open() in progress, so a quick second click closes the tab it just opened", async () => {
+  let release;
+  const ext = fakeExt();
+  ext.tabs.create = async (props) => { ext.calls.push(["create", props]); await new Promise((r) => { release = r; }); ext.contexts.push({ tabId: 42, documentUrl: BASE }); return { id: 42 }; };
+  const tabs = createOptionsTabs({ ext });
+  const first = tabs.open();
+  const second = tabs.toggle();
+  await flush();
+  release();
+  await first;
+  assert.equal(await second, "closed");
+  assert.equal(ext.calls.filter((c) => c[0] === "create").length, 1);
+});
+
+test("the Topics page is a separate helper: toggling Settings leaves it alone", async () => {
+  const ext = fakeExt({ contexts: [{ tabId: 6, documentUrl: "chrome-extension://abc/ontology.html" }] });
+  const settings = createOptionsTabs({ ext });
+  assert.equal(await settings.toggle(), "opened", "no options.html tab, so it opens one");
+  assert.equal(ext.calls.some((c) => c[0] === "remove"), false);
+});
+
+test("a failing close is reported to the caller, which falls back to openOptionsPage", async () => {
+  const ext = fakeExt({ contexts: [{ tabId: 9, documentUrl: BASE }] });
+  ext.tabs.remove = async () => { throw new Error("No tab with id: 9."); };
+  const tabs = createOptionsTabs({ ext });
+  await assert.rejects(tabs.toggle(), /No tab with id/);
 });

@@ -398,7 +398,7 @@ async function main() {
   });
 
   $("refresh").addEventListener("click", () => refreshTools());
-  $("open-settings").addEventListener("click", () => optionsTabs.open().catch(() => chrome.runtime.openOptionsPage()));
+  $("open-settings").addEventListener("click", () => optionsTabs.toggle().catch(() => chrome.runtime.openOptionsPage())); // opens Settings, or closes it when it is open
 
   const [active] = await chrome.tabs.query({ active: true, windowId: win.id });
   setTab(active?.id ?? null);

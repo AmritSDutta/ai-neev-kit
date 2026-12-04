@@ -4,7 +4,7 @@
 
 /**
  * @param {object} options
- * @param {object} options.ext The extension API (runtime.getURL, runtime.getContexts, tabs.create, tabs.update).
+ * @param {object} options.ext The extension API (runtime.getURL, runtime.getContexts, tabs.create, tabs.update, tabs.remove).
  * @param {string} [options.page] The options page path inside the extension.
  */
 export function createOptionsTabs({ ext, page = "options.html" }) {
@@ -45,6 +45,22 @@ export function createOptionsTabs({ ext, page = "options.html" }) {
     return run;
   }
 
+  /**
+   * The Settings button: closes the options tab when one is open (all of them, wherever they are), otherwise opens it.
+   * Resolves to "closed" or "opened". Opening and focusing for any other reason stays `open()`.
+   */
+  async function toggle() {
+    if (pending) await pending.catch(() => {});
+    const ids = await openTabIds();
+    if (!ids.length) {
+      await open();
+      return "opened";
+    }
+    await ext.tabs.remove(ids);
+    for (const id of ids) known.delete(id);
+    return "closed";
+  }
+
   /** True when `tabId` is this app's options page. Waits for an `open()` in progress first. */
   async function isOptionsTab(tabId) {
     if (pending) await pending.catch(() => {});
@@ -52,7 +68,7 @@ export function createOptionsTabs({ ext, page = "options.html" }) {
     return (await openTabIds()).includes(tabId);
   }
 
-  return { open, isOptionsTab, forget: (tabId) => known.delete(tabId) };
+  return { open, toggle, isOptionsTab, forget: (tabId) => known.delete(tabId) };
 }
 
 export const CLOSE_UNSAVED_MESSAGE = "Close without saving your changes?";
