@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
 import { build, manifestRefs, missingRefs, htmlRefs, EXTRA_PAGES } from "../scripts/build.mjs";
 import { check } from "../scripts/check.mjs";
-import { createZip, crc32 } from "../scripts/package.mjs";
+import { createZip, crc32, packageApps, legalFiles, LEGAL_FILES } from "../scripts/package.mjs";
 
 function tempRepo() {
   const root = mkdtempSync(join(tmpdir(), "neev-"));
@@ -155,4 +155,68 @@ test("createZip writes a readable archive with manifest.json at the root", () =>
     p += 46 + nlen;
   }
   assert.deepEqual(names, ["manifest.json", "dist/background.js"]);
+});
+
+/* ---------- the legal files in every zip (spec privacy-terms-protections) ---------- */
+
+/** Reads a zip made by createZip: `{ name: Buffer }`. */
+function unzip(buf) {
+  const entries = {};
+  const eocd = buf.length - 22;
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let i = 0, n = buf.readUInt16LE(eocd + 10); i < n; i++) {
+    const csize = buf.readUInt32LE(p + 20);
+    const nlen = buf.readUInt16LE(p + 28);
+    const lho = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nlen).toString();
+    const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
+    entries[name] = inflateRawSync(buf.subarray(start, start + csize));
+    p += 46 + nlen;
+  }
+  return entries;
+}
+
+function packageRepo({ legal = LEGAL_FILES } = {}) {
+  const root = tempRepo();
+  for (const name of legal) writeFileSync(join(root, name), `text of ${name}`);
+  for (const app of ["agent", "reader"]) {
+    mkdirSync(join(root, app, "dist"), { recursive: true });
+    writeFileSync(join(root, app, "manifest.json"), JSON.stringify({ ...MANIFEST, name: app }));
+    writeFileSync(join(root, app, "dist", "background.js"), `// ${app} bundle`);
+    writeFileSync(join(root, app, "sidebar.html"), "<html></html>");
+  }
+  return root;
+}
+
+test("every zip carries the licence, the terms and the third-party notices at its root", () => {
+  assert.deepEqual([...LEGAL_FILES], ["LICENSE", "PRIVACY_AND_TERMS.md", "THIRD_PARTY_NOTICES.md"]);
+  const root = packageRepo();
+  const written = packageApps({ root, log: () => {} });
+  assert.equal(written.length, 2);
+  for (const file of written) {
+    const entries = unzip(readFileSync(file));
+    for (const name of LEGAL_FILES) assert.equal(entries[name].toString(), `text of ${name}`, `${file}: ${name}`);
+    assert.ok("manifest.json" in entries, "manifest.json is still at the root");
+    assert.match(String(entries["dist/background.js"]), /bundle/);
+  }
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("the extension files in a zip are the same as before: only the three legal files are added", () => {
+  const root = packageRepo();
+  const [agentZip] = packageApps({ root, log: () => {} });
+  const names = Object.keys(unzip(readFileSync(agentZip))).sort();
+  assert.deepEqual(names, ["LICENSE", "PRIVACY_AND_TERMS.md", "THIRD_PARTY_NOTICES.md", "dist/background.js", "manifest.json", "sidebar.html"]);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("packaging refuses to write a zip when a legal file is missing, or when an app already has one at its root", () => {
+  const missing = packageRepo({ legal: ["LICENSE", "PRIVACY_AND_TERMS.md"] });
+  assert.throws(() => legalFiles(missing), /THIRD_PARTY_NOTICES\.md is missing/);
+  assert.throws(() => packageApps({ root: missing, log: () => {} }), /THIRD_PARTY_NOTICES\.md is missing/);
+  const clash = packageRepo();
+  writeFileSync(join(clash, "agent", "LICENSE"), "an app's own file");
+  assert.throws(() => packageApps({ root: clash, log: () => {} }), /already has a file named LICENSE/);
+  rmSync(missing, { recursive: true, force: true });
+  rmSync(clash, { recursive: true, force: true });
 });
