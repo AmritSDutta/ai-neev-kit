@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Tic-Tac-Toe Decision Model Player",
+  "version": "1.1.0",
+  "description": "Play tic-tac-toe in the side panel against a decision model or a local engine.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": [
+    "https://api.typesafe.ai/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*"
+  ],
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_title": "Tic-Tac-Toe", "default_icon": { "16": "icons/icon-16.png", "24": "icons/icon-24.png", "32": "icons/icon-32.png" } },
+  "background": { "service_worker": "dist/background.js", "type": "module" },
+  "side_panel": { "default_path": "sidebar.html" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'"
+  }
+}

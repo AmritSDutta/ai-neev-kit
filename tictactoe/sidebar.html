@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="kiro">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tic-Tac-Toe</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="dist/theme.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body data-theme="kiro">
+    <div class="ttt-app">
+      <header class="ttt-bar">
+        <h1>Tic-Tac-Toe</h1>
+        <div class="header-cluster">
+          <div class="theme-control">
+            <label for="theme-picker" class="icon-label" title="Theme"><span aria-hidden="true">🎨</span><span class="visually-hidden">Theme</span></label>
+            <select id="theme-picker" class="compact"></select>
+          </div>
+        </div>
+        <p id="opponent-summary" class="muted" role="status"></p>
+      </header>
+
+      <details id="setup" class="settings-section ttt-setup">
+        <summary id="setup-summary">Decision model</summary>
+        <div id="setup-body"></div>
+      </details>
+
+      <main class="ttt-game">
+        <div id="banner" class="ttt-banner" role="status" hidden></div>
+
+        <div class="ttt-options">
+          <fieldset class="ttt-choice" id="opponent-choice">
+            <legend>Opponent</legend>
+            <label><input type="radio" name="opponent" value="model" /> Decision model</label>
+            <label><input type="radio" name="opponent" value="local" /> Local</label>
+          </fieldset>
+          <fieldset class="ttt-choice" id="starter-choice">
+            <legend>Who starts?</legend>
+            <label><input type="radio" name="starter" value="me" checked /> Me</label>
+            <label><input type="radio" name="starter" value="extension" /> Extension</label>
+          </fieldset>
+        </div>
+
+        <div class="ttt-actions">
+          <button id="new-game" type="button" class="primary">New game</button>
+          <button id="retry" type="button" hidden>Retry</button>
+        </div>
+
+        <p id="marks" class="muted"></p>
+        <p id="status" class="ttt-status" role="status" aria-live="polite"></p>
+        <div id="board" class="ttt-board" role="group" aria-label="Tic-tac-toe board"></div>
+
+        <div class="ttt-scores">
+          <p id="scores" class="ttt-score-line"></p>
+          <button id="reset-scores" type="button">Reset scores</button>
+        </div>
+      </main>
+
+      <footer class="legal-line muted"><span id="app-version" class="app-version"></span><a href="https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md" target="_blank" rel="noopener noreferrer">Privacy &amp; Terms</a></footer>
+      <p class="ttt-notice muted">With the decision model, the board is sent to the provider you select. Keys stay encrypted on this device.</p>
+    </div>
+    <script src="dist/sidebar.js"></script>
+  </body>
+</html>

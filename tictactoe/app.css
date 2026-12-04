@@ -1,0 +1,160 @@
+/* Tic-tac-toe styles. Colours, fonts and spacing come from the shared theme variables in dist/theme.css. */
+
+.ttt-app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 100%;
+  padding: 0 12px 12px;
+  box-sizing: border-box;
+}
+
+.ttt-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ttt-bar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.ttt-bar #opponent-summary {
+  flex-basis: 100%;
+  order: 1;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ttt-setup > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ttt-setup .field-row {
+  margin-top: 4px;
+}
+
+.ttt-setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ttt-result {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ttt-result.ok {
+  color: var(--ok);
+}
+
+.ttt-result.bad {
+  color: var(--danger);
+}
+
+.ttt-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.ttt-banner {
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  background: var(--surface);
+}
+
+.ttt-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.ttt-choice {
+  flex: 1;
+  min-width: 120px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ttt-choice label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ttt-choice:disabled {
+  opacity: 0.6;
+}
+
+.ttt-actions {
+  display: flex;
+  gap: var(--gap);
+}
+
+.ttt-status {
+  margin: 0;
+  font-weight: 600;
+  min-height: 1.45em;
+  overflow-wrap: anywhere;
+}
+
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.ttt-cell {
+  aspect-ratio: 1;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.ttt-cell.mark-X {
+  color: var(--accent);
+}
+
+.ttt-cell.win {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok);
+}
+
+.ttt-scores {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.ttt-score-line {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ttt-notice {
+  margin: 0;
+}
