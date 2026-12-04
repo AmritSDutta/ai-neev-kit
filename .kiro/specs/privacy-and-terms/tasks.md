@@ -7,10 +7,10 @@ Each step passes `npm test` on its own.
 - [ ] 2. Write `PRIVACY_AND_TERMS.md` to the outline in the design: the summary, Part 1 (with the data-flow and storage tables and the Limited Use statement) and Part 2 (all clauses in requirement 3). Effective date `2026-12-03` unless the merge date is different. Contact is the GitHub issues URL.
 
 ## The link
-- [ ] 3. Add the footer line to `agent/sidebar.html` and `reader/sidebar.html` (last child of the app container) and to `agent/options.html` and `reader/options.html` (after the skeleton footer, which stays as it is). Add the two CSS rules to `shared/ui/theme.css`, outside the Kiro haunting block.
+- [ ] 3. Add the footer line to `agent/sidebar.html` and `reader/sidebar.html` (last child of the app container) to `agent/options.html` and `reader/options.html` (after the skeleton footer, which stays as it is), and to `reader/ontology.html` (last in the body, before the script). Add the two CSS rules to `shared/ui/theme.css`, outside the Kiro haunting block.
 
 ## Tests
-- [ ] 4. New `tests/privacy-and-terms.test.mjs` as in the design: the document against the manifests, the required clauses and headings, no compliance claims, the four links and their attributes, no script builds the link, the Topics page is unchanged, the skeleton footer is unchanged, and the CSS uses variables only. No comparison with today's date.
+- [ ] 4. New `tests/privacy-and-terms.test.mjs` as in the design: the document against the manifests, the required clauses and headings, no compliance claims, the five links and their attributes, no script builds the link, the skeleton footer is unchanged, the Topics page's existing markup is unchanged, and the CSS uses variables only. No comparison with today's date.
 
 ## Store preparation
 - [ ] 5. Write `docs/chrome-web-store.mdx` (single purpose per extension, permission and host justifications, data-usage answers, no remote code, the policy URL, review risks, "not submitted") and list it in `docs/docs.json`. Extend the test so every manifest permission and host is on the page.

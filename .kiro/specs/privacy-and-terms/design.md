@@ -75,6 +75,10 @@ It is the last child of the app container in `agent/sidebar.html` and `reader/si
 
 The same footer is added in `agent/options.html` and `reader/options.html`, right after the existing `<footer class="skeleton-line muted">…</footer>`. That footer is not edited, because `tests/kiro-haunting.test.mjs` pins its exact text.
 
+### Topics page
+
+The same footer is added to `reader/ontology.html` as the last element of the body, after the page's main `</div>` and before the `<script>`. The page's other markup is not touched, so the tests that pin its start (`tests/reader-page-switch.test.mjs`) still hold.
+
 ### CSS (`shared/ui/theme.css`, outside the Kiro haunting block)
 
 ```css
@@ -86,7 +90,7 @@ Theme variables only. In the side panel the line sits at the bottom of the flex 
 
 ### No behaviour change
 
-No script is added or changed. There is no flag, screen or checkbox. The Topics page is not touched.
+No script is added or changed. There is no flag, screen or checkbox.
 
 ## Keeping it true (tests)
 
@@ -95,7 +99,7 @@ New `tests/privacy-and-terms.test.mjs`:
 - reads both manifests and checks the document names each `host_permissions` host, each permission, and both manifest names;
 - checks the Limited Use statement, the contact URL, an effective date in `YYYY-MM-DD` form, the phrase "maximum extent permitted by law", the indemnity and the age clauses, and the headings above;
 - checks the document contains no sentence claiming compliance (a short list of banned phrases such as "GDPR compliant", "HIPAA", "SOC 2", "guarantee");
-- checks the four pages carry exactly one link each, with the URL, `target="_blank"` and `rel="noopener noreferrer"`, that the link is not built by a script, and that the Topics page has none;
+- checks the five pages (two side panels, two settings pages, the Topics page) carry exactly one link each, with the URL, `target="_blank"` and `rel="noopener noreferrer"`, and that the link is not built by a script;
 - checks the existing skeleton footer is unchanged;
 - checks `docs/chrome-web-store.mdx` names every permission and host in each manifest, and is listed in `docs/docs.json`.
 
@@ -114,7 +118,7 @@ What is known about the store's rules, from its own pages: a listing needs a pri
 | Wording is legally weak or not enforceable everywhere | "Maximum extent permitted by law", a statutory-rights clause, and a recommendation that counsel reviews it before a public release. The document makes no compliance claim. |
 | A statement becomes false when code changes | Tests tie hosts, permissions and names to the manifests. A change that adds a host fails the test until the document is updated. |
 | The link changes meaning silently (it points to `main`) | The effective date and the changes clause. The document is versioned by git history. |
-| The repository is renamed or moved | One URL, written in four HTML files and checked by a test, so a rename is one edit and the test finds every copy. |
+| The repository is renamed or moved | One URL, written in five HTML files and checked by a test, so a rename is one edit and the test finds every copy. |
 | A footer breaks a narrow side panel | One short line, one font size, no wrapping rule needed; checked by a CSS test that it uses variables and does not set a height. |
 | A store reviewer questions single purpose or the Agent's wide content script | Listed in the preparation page as decisions for the owner. This feature does not change the extensions. |
 | The Maintainer is an individual | The document names the Maintainer as in `LICENSE`. The owner can change the name in one place. |
@@ -126,7 +130,7 @@ What is known about the store's rules, from its own pages: a listing needs a pri
 | --- | --- |
 | `PRIVACY_AND_TERMS.md` | about 190 |
 | `docs/chrome-web-store.mdx`, `docs.json` | about 80 |
-| Four HTML pages, CSS | about 12 |
+| Five HTML pages, CSS | about 14 |
 | `tests/privacy-and-terms.test.mjs` | about 100 |
 | README, DISCLOSURE, manuals, security, DECISIONS | about 25 |
 

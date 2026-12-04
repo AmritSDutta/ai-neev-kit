@@ -15,7 +15,7 @@ Nothing changes in how the extensions behave. The change is a document, a link, 
 | 1 | The party is Amrit Shankar Dutta (as in `LICENSE`), called "the Maintainer". The contact is the repository's GitHub issues page. |
 | 2 | Governing law is "the laws applicable at the Maintainer's place of residence". No country or court is named. |
 | 3 | One combined file, one link. |
-| 4 | The link is on the side panel and on the settings page of each app. It is not added to the Topics page. |
+| 4 | The link is on the side panel and on the settings page of each app, and on the Reader's Topics page. (The owner answered "sidepanel and option". The Topics page is also a page of the Reader that handles page data, so it is included. Say if it should be left out.) |
 | 5 | The document is written so it can be the privacy policy for the Chrome Web Store, and the preparation page is included. Nothing is submitted. |
 | 6 | The user agrees to hold the Maintainer harmless for claims arising from the user's use (an indemnity clause). |
 | 7 | The link alone is enough. There is no first-run screen. The terms say that using the software means agreeing to them. |
@@ -60,17 +60,17 @@ Nothing changes in how the extensions behave. The change is a document, a link, 
 3.15 The terms SHALL be consistent with the MIT licence. Where they conflict about the licence of the code, the MIT licence wins.
 
 ### 4. The link
-4.1 The side panel of each app (`agent/sidebar.html`, `reader/sidebar.html`) SHALL end with one short line containing a link, **Privacy & Terms**. The settings page of each app (`agent/options.html`, `reader/options.html`) SHALL show the same link at the bottom.
+4.1 The side panel of each app (`agent/sidebar.html`, `reader/sidebar.html`) SHALL end with one short line containing a link, **Privacy & Terms**. The settings page of each app (`agent/options.html`, `reader/options.html`) and the Reader's Topics page (`reader/ontology.html`) SHALL show the same link at the bottom.
 4.2 The link SHALL go to `https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md`, SHALL open in a new tab (`target="_blank"`) with `rel="noopener noreferrer"`, and SHALL be written in the HTML file, not built by script.
 4.3 The line SHALL be small and muted, SHALL fit on one line in a narrow side panel, SHALL use theme variables only, and SHALL NOT push the chat input out of view or add a scroll bar to the panel.
 4.4 The line SHALL be added next to, not inside, the existing "Built on the ai-neev-kit skeleton" footer on the settings pages, so that line is unchanged.
-4.5 The Topics page SHALL NOT change.
+4.5 On the Topics page the line SHALL be the last element in the body, after the page content and before the script, and the rest of that page SHALL NOT change.
 4.6 There SHALL be no first-run screen, no checkbox and no stored flag. No new permission, host permission, script or network request SHALL be added.
 
 ### 5. Keeping it true
 5.1 A test SHALL check that `PRIVACY_AND_TERMS.md` names every host in both manifests' `host_permissions`, both extensions by their manifest names, and every manifest permission.
 5.2 A test SHALL check that it contains the Limited Use statement, the contact URL, an effective date in `YYYY-MM-DD` form, and the words "maximum extent permitted by law".
-5.3 A test SHALL check that the four pages carry the same link, with the attributes in 4.2, and that the URL points at the file in the repository root.
+5.3 A test SHALL check that the five pages carry the same link, with the attributes in 4.2, and that the URL points at the file in the repository root.
 5.4 A test SHALL check that no page script builds the link, and that `shared/` still has no `chrome.*`.
 5.5 The tests SHALL NOT compare the effective date with today's date.
 
