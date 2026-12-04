@@ -711,3 +711,14 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **Discard.** Next to Save while the open graph is the unsaved analysis. It removes only the draft, at once and without a question (analyzing again brings it back), then shows the newest saved graph or nothing.
 - **Delete all means all.** It now also removes the draft and leaves the page empty, and it is usable while only a draft is left.
 - **Left for later:** clearing the draft when its tab is paused, leaves its site, or is closed. It needs the draft to remember its tab, and noticing a site change in a background tab would need the `tabs` permission.
+
+## Privacy and Terms (spec `privacy-and-terms`)
+
+- **Before.** The facts about what leaves the device were in `DISCLOSURE.md`, `docs/security.mdx` and each settings page's notice. There was no single document to accept, and nothing said who carries the risk.
+- **Decision: one combined document, `PRIVACY_AND_TERMS.md`.** The Privacy part says the Maintainer collects nothing and lists, by use case, what leaves the device and what is stored. The Terms part puts the risk on the user, to the maximum extent permitted by law: as is, no warranty, AI output can be wrong, the user answers for every action taken through the Software, independent use (no agency or relationship with the Maintainer), a liability cap of zero where allowed, an indemnity, a statutory-rights clause, no support, and an age limit.
+- **Party and law.** The Maintainer is the person named in `LICENSE`. Contact is GitHub issues. Governing law is the law at the Maintainer's place of residence, with no court named, so the owner can add one later.
+- **Acceptance.** A link only, at the bottom of both side panels, both settings pages and the Reader's Topics page. Using the Software means agreeing. There is no first-run screen and nothing is stored about acceptance. A screen can be added later without changing the document.
+- **The link is not a resource.** Extension pages must load nothing remote. An `<a href>` to the document is navigation, so the page checks in the tests strip exactly that one anchor (`tests/policy-link.mjs`) and still reject every other remote reference.
+- **Kept true by tests.** The document must name both extensions, every manifest permission and every host, the Limited Use statement, the clauses above and the contact, and must make no compliance claim. Nothing compares a date with today's date.
+- **Chrome Web Store.** The document has a Limited Use statement and a permissions table, and `docs/chrome-web-store.mdx` records the single-purpose wording, the permission and host justifications, the data answers and the points a review may question. Nothing has been submitted.
+- **Not legal advice.** The wording was written from the code and the owner's decisions. It should be reviewed by a lawyer before a public release or a store submission.

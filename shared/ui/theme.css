@@ -358,6 +358,19 @@ summary:focus-visible {
   opacity: 0.6;
 }
 
+/* the Privacy & Terms line at the bottom of the side panels, the settings pages and the Topics page */
+.legal-line {
+  flex: none;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 11px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+.legal-line a {
+  color: var(--link);
+}
+
 /* ---- The haunting: Kiro theme only (spec kiro-theme-haunting) ----
    Every rule below starts with [data-theme="kiro"], so the other themes are untouched. Glyphs come from CSS content with
    empty alternative text, so screen readers skip them and copied text does not include them. Motion only runs when the

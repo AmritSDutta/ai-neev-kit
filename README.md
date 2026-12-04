@@ -192,6 +192,7 @@ The full folder layout is maintained in one place, [`docs/architecture.mdx`](doc
 | Why something is the way it is | [`docs/DECISIONS.md`](docs/DECISIONS.md), then the spec in [`.kiro/specs/`](.kiro/specs/) |
 | What the extensions can read and send | [`docs/security.mdx`](docs/security.mdx), [`DISCLOSURE.md`](DISCLOSURE.md) |
 | Something that does not work | [`docs/troubleshooting.mdx`](docs/troubleshooting.mdx) |
+| What you agree to by using the extensions | [`PRIVACY_AND_TERMS.md`](PRIVACY_AND_TERMS.md) |
 
 ## License
 

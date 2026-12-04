@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { topicsButtonState, ANALYZE_LABEL, CANCEL_LABEL } from "../reader/ontology/button-state.js";
 import { READER_DEFAULTS } from "../reader/store.js";
 import { RELATION_TYPES } from "../shared/ontology/common.js";
+import { stripPolicyLink } from "./policy-link.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // line endings are normalized, so a Windows checkout with CRLF reads the same as a Linux one
@@ -125,7 +126,7 @@ test("the page loads the theme, its own stylesheet, and its own script from dist
   assert.match(page, /<link rel="stylesheet" href="ontology\.css" \/>/);
   assert.match(page, /<script src="dist\/ontology\.js"><\/script>/);
   assert.doesNotMatch(page, /<script>|style=|onclick=|<style/, "no inline script or style (the extension's content policy)");
-  assert.doesNotMatch(page, /https?:\/\//, "no remote resource");
+  assert.doesNotMatch(stripPolicyLink(page), /https?:\/\//, "no remote resource (the Privacy & Terms link is navigation)");
 });
 
 test("the page and its code never build HTML", () => {
@@ -227,7 +228,7 @@ test("the build bundles the Topics page script and checks the page's own referen
   assert.match(build, /export const EXTRA_PAGES = \{ reader: \["ontology\.html"\] \};/);
   assert.match(build, /\.\.\.\(EXTRA_PAGES\[basename\(appDir\)\] \?\? \[\]\)/);
   assert.match(build, /agent: \["background", "content", "injected", "sidebar", "options"\]/, "the agent's entries are unchanged");
-  const refs = [...page.matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+  const refs = [...stripPolicyLink(page).matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(refs.sort(), ["dist/ontology.js", "dist/theme.css", "ontology.css"]);
   assert.ok(existsSync(resolve(ROOT, "reader/ontology.css")));
   assert.ok(existsSync(resolve(ROOT, "reader/ontology.js")), "the entry the build bundles to dist/ontology.js");

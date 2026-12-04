@@ -1,0 +1,89 @@
+---
+title: Chrome Web Store preparation
+description: What to enter on the Chrome Web Store dashboard for each extension, taken from the manifests and from PRIVACY_AND_TERMS.md. Nothing has been submitted.
+---
+
+# Chrome Web Store preparation
+
+Source: `agent/manifest.json`, `reader/manifest.json`, and `PRIVACY_AND_TERMS.md`. The spec is `.kiro/specs/privacy-and-terms/`.
+
+This page prepares the answers for the store's dashboard. **Nothing has been submitted.** The dashboard's fields and the store's policies change, so check them again on the day you submit. Screenshots, the listing text, and the review itself are not covered here.
+
+## Privacy policy URL
+
+Use <https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md>. The store compares the policy with the answers on the dashboard's Privacy practices tab, so each answer below comes from that document, and a test keeps the document in step with the manifests.
+
+## Single purpose (draft wording)
+
+| Extension | One sentence |
+| --- | --- |
+| Site Reader Assistant | Answer questions about the page you are reading, using the AI model you choose. |
+| WebMCP Explorer | Let the AI model you choose use the tools a web page registers for AI agents (WebMCP), with your approval before anything changes. |
+
+Web search, page fetch, the dictionary and calculator, highlights, topics and notes support those purposes. Say so in the listing text. A store reviewer may ask whether each extension has one purpose, so keep the listing text about the one sentence above.
+
+## Permissions
+
+Both extensions declare the same four permissions.
+
+| Permission | Why |
+| --- | --- |
+| `sidePanel` | Shows the chat in the browser's side panel. |
+| `scripting` | Reads the page you chose, and shows the notice bar on it. The Reader also paints highlights. |
+| `storage` | Keeps settings, encrypted API keys, notes, saved graphs and the last tool check on your device. |
+| `activeTab` | Gives access to the tab you opened the extension on, after you click its icon. |
+
+## Hosts
+
+Both extensions list the same hosts. Each is used only when you select that service (and enter its key where one is needed), except the dictionary and the calculator.
+
+| Host | Why |
+| --- | --- |
+| `https://generativelanguage.googleapis.com/*` | Google Gemini: language model and decision model. |
+| `https://api.openai.com/*` | OpenAI: language model and decision model. |
+| `https://api.tavily.com/*` | Tavily: web search. |
+| `https://api.firecrawl.dev/*` | Firecrawl: web search and page fetch. |
+| `https://api.search.tinyfish.ai/*` | TinyFish: web search. |
+| `https://api.fetch.tinyfish.ai/*` | TinyFish: page fetch. |
+| `https://api.typesafe.ai/*` | Jev by TypeSafe: decision model. |
+| `https://api.dictionaryapi.dev/*` | Word meanings. Only the word is sent. |
+| `https://api.mathjs.org/*` | Calculations. Only the expressions are sent. |
+
+**Reader, optional hosts.** The Reader also lists `https://*/*`, `http://localhost/*` and `http://127.0.0.1/*` as optional hosts. Chrome asks the user for one host only when they save an OpenAI-compatible endpoint, and the Reader requests that host alone.
+
+**Agent, content scripts.** The Agent runs two scripts at `document_start`, in every frame, on `https://*/*`, `http://localhost/*`, `http://127.0.0.1/*` and `http://[::1]/*`. They discover the tools a page registers through WebMCP. They make no network request, and pass the tool list to the side panel on the device. This is the broadest part of either extension, and the one a reviewer is most likely to ask about.
+
+## Data usage answers (candidates)
+
+The owner chooses the final answers on the dashboard. These follow the policy document.
+
+| Question | Answer from the document |
+| --- | --- |
+| Does the developer collect user data? | No. There is no developer server, account, telemetry or sync. |
+| Is data sent to third parties? | Yes, to the services the user selects, at the user's request (page content, questions, tool results, and the user's own API key to its own provider). |
+| Data types handled | Website content (page text and the user's selection) and user-entered text (questions). API keys are stored on the device, encrypted, and sent only to their own provider. |
+| Sold to third parties | No. |
+| Used or transferred for personalised advertising | No. |
+| Used or transferred for credit or lending decisions, or to data brokers | No. |
+| Used for anything unrelated to the single purpose | No. |
+
+The Limited Use statement is section 1.8 of the policy document.
+
+## Remote code
+
+None. All code is bundled into each extension by the build and loaded from the extension package, and the pages' content security policy allows scripts from the extension only.
+
+## Points a review may question
+
+Decide these before submitting.
+
+- The Agent's content scripts on every `https` page and loopback address.
+- Whether each extension has one narrow purpose, given web search, topics, notes and highlights.
+- The list of provider hosts, and the Reader's optional broad hosts.
+- A page can mark its own tools read-only, and those run without asking. The policy and the Agent's documentation say so.
+- The code was written with an AI coding assistant and has had no independent security review (see `DISCLOSURE.md`).
+
+## Next
+
+- [Security](/security) explains what the extensions protect and what leaves the device.
+- [Agent permissions](/agent/permissions) and [Reader permissions](/reader/permissions) explain each permission.
