@@ -45,7 +45,7 @@ async function main() {
 
   const scores = { human: 0, extension: 0, draws: 0 };
   // phase: human (your turn) | thinking | blocked (extension's turn, opponent not ready) | error | over
-  const game = { board: emptyBoard(), me: "O", human: "X", mode: "local", phase: "human", started: false, winLine: [], result: null, note: "" };
+  const game = { board: emptyBoard(), me: "O", human: "X", mode: "local", phase: "human", started: false, winLine: [], result: null, note: "", live: null };
   const gate = createTurnGate({ onBegin: () => render(), onEnd: () => render() });
 
   const canPlay = () => game.mode === "local" || decisionReady(settings);
@@ -62,6 +62,7 @@ async function main() {
     game.winLine = [];
     game.result = null;
     game.note = "";
+    game.live = null;
     game.started = extensionStarts;
     game.phase = extensionStarts ? "blocked" : "human";
     render();
@@ -87,6 +88,9 @@ async function main() {
     return Boolean(game.result);
   }
 
+  const modelLabel = () => `${PROVIDER_LABELS[settings.decisionProvider] ?? settings.decisionProvider} · ${settings[MODEL_FIELD[settings.decisionProvider]]}`;
+  const cellText = (cell) => `cell ${cell} (${cellName(cell)})`;
+
   async function extensionMove() {
     if (!canPlay()) {
       game.phase = "blocked";
@@ -95,23 +99,30 @@ async function main() {
     }
     game.note = "";
     if (game.mode === "local") {
+      const cell = fallbackMove(game.board, game.me);
       game.phase = "human";
-      place(fallbackMove(game.board, game.me), game.me);
+      game.live = { text: `⚙️ Minimax played ${cellText(cell)}`, bad: false };
+      place(cell, game.me);
       render();
       return;
     }
     const turn = gate.begin();
+    const label = modelLabel();
     game.phase = "thinking";
+    game.live = { text: `🧠 Asking ${label}…`, bad: false };
     render();
     try {
-      const { cell } = await askMove({ settings, board: game.board, me: game.me });
+      const { cell, provider, model, latencyMs } = await askMove({ settings, board: game.board, me: game.me });
       if (!gate.isCurrent(turn)) return;
       game.phase = "human";
+      const who = provider && model ? `${PROVIDER_LABELS[provider] ?? provider} · ${model}` : label;
+      game.live = { text: `🧠 ${who} answered ${cellText(cell)}${Number.isFinite(latencyMs) ? ` · ${latencyMs} ms` : ""}`, bad: false };
       place(cell, game.me);
     } catch (err) {
       if (!gate.isCurrent(turn)) return;
       game.phase = "error";
       game.note = redact(err?.message || err, secrets());
+      game.live = { text: `⚠️ ${game.note}`, bad: true };
     } finally {
       gate.finish(turn);
     }
@@ -139,11 +150,11 @@ async function main() {
 
   function statusText() {
     switch (game.phase) {
-      case "thinking": return "Extension is thinking...";
-      case "blocked": return "Waiting for the decision model. Set it up above or start a new game with Local.";
-      case "error": return game.note ? `The extension could not move: ${game.note}` : "The extension could not move.";
-      case "over": return game.result === "human" ? "You win" : game.result === "extension" ? "Extension wins" : "Draw";
-      default: return `Your turn (${game.human})`;
+      case "thinking": return "🤔 Thinking…";
+      case "blocked": return "⏳ Waiting";
+      case "error": return "⚠️ Cannot move";
+      case "over": return game.result === "human" ? "🏆 You win" : game.result === "extension" ? "🧠 Extension wins" : "🤝 Draw";
+      default: return "🎯 Your turn";
     }
   }
 
@@ -156,13 +167,21 @@ async function main() {
       button.disabled = !boardOn || mark !== "";
       button.setAttribute("aria-label", `${cellName(i).replace(/^r/, "R")}, ${mark || "empty"}`);
     });
-    $("marks").textContent = `You are ${game.human} · Extension is ${game.me}`;
+    $("marks").textContent = `🧑 ${game.human} · 🧠 ${game.me}`;
+    $("marks").setAttribute("aria-label", `You are ${game.human}, Extension is ${game.me}`);
     $("status").textContent = statusText();
-    $("scores").textContent = `You ${scores.human} · Extension ${scores.extension} · Draws ${scores.draws} (${game.mode === "model" ? "Decision model" : "Local"})`;
+    const opponent = game.mode === "model" ? "Model" : "Local";
+    $("scores").textContent = `🧑 ${scores.human} · 🧠 ${scores.extension} · 🤝 ${scores.draws} (${opponent})`;
+    $("scores").setAttribute("aria-label", `You ${scores.human}, Extension ${scores.extension}, Draws ${scores.draws}, opponent ${opponent}`);
+    const live = $("live");
+    live.hidden = !game.live;
+    live.textContent = game.live?.text ?? "";
+    live.className = `ttt-live${game.live?.bad ? " bad" : ""}`;
     $("retry").hidden = game.phase !== "error";
 
     const lock = inProgress();
-    $("opponent-choice").disabled = lock;
+    for (const radio of document.querySelectorAll('input[name="opponent"]')) radio.disabled = lock;
+    $("opponent-choice").classList.toggle("locked", lock);
     for (const radio of document.querySelectorAll('input[name="opponent"]')) radio.checked = radio.value === opponentOf(settings);
 
     const banner = $("banner");
@@ -172,7 +191,10 @@ async function main() {
 
     const choice = opponentOf(settings) === "model" ? `Decision model (${modelSummary(settings)})` : "Local";
     $("opponent-summary").textContent = `Opponent for new games: ${choice}`;
-    $("setup-summary").textContent = `Decision model: ${modelSummary(settings)}`;
+    const state = $("setup-state");
+    const ready = decisionReady(settings);
+    state.textContent = ready ? `✅ ${modelSummary(settings)}` : "⚠️ not set up";
+    state.className = `ttt-setup-state${ready ? " ready" : ""}`;
   }
 
   /** Brings the game in line with settings that changed (a Save, or a change from elsewhere). */

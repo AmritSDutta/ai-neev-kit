@@ -44,12 +44,12 @@ export function parseCell(value, board) {
 }
 
 /**
- * One decision call. Resolves to `{ cell }`. Throws the call's own error, or INVALID_MOVE_MESSAGE when the answer is not
+ * One decision call. Resolves to `{ cell, provider, model, latencyMs }`. Throws the call's own error, or INVALID_MOVE_MESSAGE when the answer is not
  * an empty cell. No other move is ever substituted.
  */
 export async function askMove({ settings, board, me, decideFn = decide }) {
   const answer = await decideFn({ settings, state: buildState(board, me), question: buildQuestion(board) });
   const cell = parseCell(answer?.value, board);
   if (cell === null) throw new Error(INVALID_MOVE_MESSAGE);
-  return { cell };
+  return { cell, provider: answer.provider, model: answer.model, latencyMs: answer.latencyMs };
 }
