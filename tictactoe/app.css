@@ -37,12 +37,31 @@
 
 /* Collapsed or open, the title is on the left and what is configured is on the right. */
 .ttt-setup > summary {
+  list-style: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap);
   cursor: pointer;
   font-weight: 600;
+}
+
+.ttt-setup > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The triangle before the title: closed ▸, open ▾. Empty alternative text keeps screen readers off it. */
+.ttt-setup > summary::before {
+  content: "▸" / "";
+  margin-right: 6px;
+}
+
+.ttt-setup[open] > summary::before {
+  content: "▾" / "";
+}
+
+.ttt-setup > summary > span:first-child {
+  flex: 1;
 }
 
 .ttt-setup-state {
@@ -207,4 +226,13 @@
 
 .ttt-live.bad {
   color: var(--danger);
+}
+
+/* The footer is the last item and sits at the bottom edge of the panel. */
+.ttt-app > .legal-line {
+  margin-top: auto;
+}
+
+.ttt-row .icon-only {
+  padding: 4px 10px;
 }
