@@ -2,7 +2,7 @@
 
 ## What changes and why
 
-Users hand the extensions page content and let a model act on pages. The facts about this are spread over several files, and nothing says who carries the risk. This feature adds one reader-friendly document, a link to it at the bottom of four places, and tests that stop the document from drifting away from the manifests and the code.
+Users hand the extensions page content and let a model act on pages. The facts about this are spread over several files, and nothing says who carries the risk. This feature adds one reader-friendly document, a link to it at the bottom of five pages, and tests that stop the document from drifting away from the manifests and the code.
 
 The code change is small: five HTML lines, a few CSS rules, and tests. Most of the work is the wording, which is why the wording rules (requirements 1 to 3) are tied to checks wherever a check is possible.
 
