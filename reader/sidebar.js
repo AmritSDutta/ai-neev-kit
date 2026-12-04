@@ -477,7 +477,7 @@ async function main() {
     if (area === "local" && NOTES_KEY in changes) showNotes();
   });
 
-  $("open-settings").addEventListener("click", () => optionsTabs.open().catch(() => chrome.runtime.openOptionsPage()));
+  $("open-settings").addEventListener("click", () => optionsTabs.toggle().catch(() => chrome.runtime.openOptionsPage())); // opens Settings, or closes it when it is open
 
   showContext();
   await showNotes();
