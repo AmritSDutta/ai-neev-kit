@@ -8,8 +8,10 @@ import { createAgentStore } from "./store.js";
 import { createToolCheckStore, TOOL_CHECK_KEY, TOOL_CHECK_HASH } from "./tool-check/store.js";
 import { mountToolCheckSection } from "./tool-check/settings-section.js";
 import { mountAgentPageSwitch } from "./page-switch.js";
+import { showVersion } from "../shared/ui/version.js";
 
 const store = createAgentStore();
+showVersion({ ext: chrome, node: document.getElementById("app-version") });
 
 let settingsUi = null; // for Close: it asks first when the form has unsaved changes
 mountSettings({

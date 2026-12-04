@@ -26,6 +26,7 @@ import { buildReaderTools, executeReaderTool, routeWithDecision, extractUrls, bu
 import { createNotes, NOTES_KEY, NOTES_HASH } from "./notes.js";
 import { renderContextPanel, originLine } from "./context-panel.js";
 import { notesButtonLabel, notesButtonText } from "./notes-view.js";
+import { showVersion } from "../shared/ui/version.js";
 
 const GRANT_MESSAGE = "Click the extension icon to grant page access.";
 const PAUSED_MESSAGE = "Paused";
@@ -43,6 +44,7 @@ function themeColors() {
 }
 
 async function main() {
+  showVersion({ ext: chrome, node: document.getElementById("app-version") });
   const store = createReaderStore();
   const notes = createNotes({ storage: chrome.storage.local });
   const optionsTabs = createOptionsTabs({ ext: chrome });

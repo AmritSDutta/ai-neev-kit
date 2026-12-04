@@ -742,3 +742,10 @@ Tool declarations are sent on every model call and on every step of a turn. The 
 - **No script of note, no new dependency.** The groups are `<details>` and `<summary>`, which work with the keyboard and with screen readers. The "one at a time" rule is a small `toggle` handler, not `<details name>`, because that needs Chrome 120 and the extensions support Chrome 116.
 - **A redraw keeps the reader's choice.** The result is drawn again when the decision model has rated the questions. The redraw reads which group was open (or that all were closed) from what is on the page, so it does not undo what the reader did.
 - **Unchanged.** The links, their limits, their attributes, Copy all, the Questions column, and what is sent and searched.
+
+## The version in the footer line
+
+- **Change.** The footer line at the bottom of both side panels, both settings pages and the Topics page now reads `v1.1.0 | Privacy & Terms`: the extension's version, a bar, and the link.
+- **Read at run time, not written in the HTML.** `shared/ui/version.js` writes `v<version>` from the extension manifest into an empty span, with `textContent`. So the number is always the one in the manifest, in a store build, a release zip or a folder loaded unpacked, and a release needs no edit to five pages. If the version cannot be read, the span stays empty.
+- **The bar is CSS.** It is drawn only while the span has text, and is marked as decoration, so a screen reader does not read it and a page without a version shows just the link.
+- **Unchanged.** The link, its address and attributes, and the rule that no script builds the link. The script only fills the version.

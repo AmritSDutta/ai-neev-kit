@@ -260,3 +260,49 @@ test("the docs tell a person who downloads a build that they accept the terms, a
   assert.match(read("docs/chrome-web-store.mdx"), /By installing this extension you agree to the Privacy and Terms: /);
   assert.match(read("README.md"), /downloading, installing or using the extensions, from a store, a GitHub Release or the source/);
 });
+
+/* ---------- the version, just before "Privacy & Terms": "v1.1.0 | Privacy & Terms" ---------- */
+
+import { showVersion } from "../shared/ui/version.js";
+import { FakeDocument } from "./dom-fake.mjs";
+
+const SCRIPTS = { "agent/sidebar.html": "agent/sidebar.js", "reader/sidebar.html": "reader/sidebar.js", "agent/options.html": "agent/options.js", "reader/options.html": "reader/options.js", "reader/ontology.html": "reader/ontology.js" };
+
+test("showVersion writes v<version> from the manifest with textContent, and writes nothing it cannot read", () => {
+  const span = () => new FakeDocument().createElement("span");
+  const node = span();
+  assert.equal(showVersion({ ext: { runtime: { getManifest: () => ({ version: "1.1.0" }) } }, node }), true);
+  assert.equal(node.textContent, "v1.1.0");
+  for (const ext of [undefined, {}, { runtime: {} }, { runtime: { getManifest: () => ({}) } }, { runtime: { getManifest: () => ({ version: 110 }) } },
+    { runtime: { getManifest: () => ({ version: "<img src=x>" }) } }, { runtime: { getManifest: () => ({ version: "1.1.0 beta" }) } }, { runtime: { getManifest: () => { throw new Error("gone"); } } }]) {
+    const empty = span();
+    assert.equal(showVersion({ ext, node: empty }), false);
+    assert.equal(empty.textContent, "", "an unreadable version leaves the span empty, so no bar is drawn");
+  }
+  assert.equal(showVersion({ ext: { runtime: { getManifest: () => ({ version: "1.1.0" }) } }, node: null }), false);
+});
+
+test("the footer on all five pages has an empty version span before the link, and each page's script fills it", () => {
+  for (const [page, script] of Object.entries(SCRIPTS)) {
+    const html = read(page);
+    assert.ok(html.includes(POLICY_FOOTER), `${page}: the footer, as written`);
+    assert.match(html, /<footer class="legal-line muted"><span id="app-version" class="app-version"><\/span><a href=/, `${page}: the empty span comes first`);
+    const js = read(script);
+    assert.match(js, /import \{ showVersion \} from "\.\.\/shared\/ui\/version\.js";/, script);
+    assert.equal(js.split('showVersion({ ext: chrome, node: document.getElementById("app-version") });').length - 1, 1, `${script}: one call`);
+  }
+});
+
+test("the bar between the version and the link is drawn by CSS only while the version is there, and is not read aloud", () => {
+  const css = read("shared/ui/theme.css");
+  assert.match(css, /\.app-version:not\(:empty\)::after \{\s*content: " \| " \/ "";\s*\}/);
+  assert.ok(css.indexOf(".app-version:not(:empty)") < css.indexOf("/* ---- The haunting"), "outside the Kiro-only block");
+  const source = read("shared/ui/version.js");
+  assert.doesNotMatch(source.replace(/\/\/.*$/gm, ""), /innerHTML|\bchrome\.|" \| "/, "text only, no chrome.*, and no bar in the text");
+  assert.match(source, /node\.textContent = `v\$\{version\}`;/);
+});
+
+test("both manifests keep a plain x.y.z version, so the footer can always show it", () => {
+  for (const [app, m] of Object.entries(manifests)) assert.match(m.version, /^\d+\.\d+\.\d+$/, app);
+  assert.equal(manifests.agent.version, manifests.reader.version, "both extensions carry the same version");
+});

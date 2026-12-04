@@ -9,8 +9,10 @@ import { createNotes, NOTES_KEY } from "./notes.js";
 import { mountNotesSection } from "./notes-section.js";
 import { mountPageSwitch } from "./page-switch.js";
 import { createOptionsTabs, closeThisPage } from "../shared/ui/options-tab.js";
+import { showVersion } from "../shared/ui/version.js";
 
 const store = createReaderStore();
+showVersion({ ext: chrome, node: document.getElementById("app-version") });
 
 async function requestHostAccess(settings) {
   const origins = hostPatternsFor(settings);

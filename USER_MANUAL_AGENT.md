@@ -396,4 +396,4 @@ For each message you send:
 | The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
 | Changes do not show after an update | On `chrome://extensions`, click **Reload** on WebMCP Explorer card. |
 
-Privacy and terms: what WebMCP Explorer sends and stores, and the terms of use, are in [PRIVACY_AND_TERMS.md](https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md). Each page links to it at the bottom. By downloading, installing or using WebMCP Explorer, from a store or a GitHub Release, you agree to it.
+Privacy and terms: what WebMCP Explorer sends and stores, and the terms of use, are in [PRIVACY_AND_TERMS.md](https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md). Each page links to it at the bottom, after the version number, for example `v1.1.0 | Privacy & Terms`. By downloading, installing or using WebMCP Explorer, from a store or a GitHub Release, you agree to it.

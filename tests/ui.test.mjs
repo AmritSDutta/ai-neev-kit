@@ -15,7 +15,7 @@ import { FakeDocument, byClass, byTag, findAll, controlFor, isVisible } from "./
 test("UI sources never use innerHTML, inline styles, or eval", () => {
   const dir = new URL("../shared/ui/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-  assert.deepEqual(files.sort(), ["access-banner.js", "approval.js", "chat.js", "dom.js", "markdown.js", "options-tab.js", "page-banner.js", "pause.js", "settings.js", "theme.js", "turn.js"]);
+  assert.deepEqual(files.sort(), ["access-banner.js", "approval.js", "chat.js", "dom.js", "markdown.js", "options-tab.js", "page-banner.js", "pause.js", "settings.js", "theme.js", "turn.js", "version.js"]);
   for (const f of files) {
     const text = readFileSync(new URL(f, dir), "utf8");
     for (const banned of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\.style\b/, /setAttribute\(\s*["']style["']/, /\beval\(/, /new Function/, /\bchrome\s*[.\[]/]) {
