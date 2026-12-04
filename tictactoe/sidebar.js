@@ -180,7 +180,8 @@ async function main() {
     $("retry").hidden = game.phase !== "error";
 
     const lock = inProgress();
-    $("opponent-choice").disabled = lock;
+    for (const radio of document.querySelectorAll('input[name="opponent"]')) radio.disabled = lock;
+    $("opponent-choice").classList.toggle("locked", lock);
     for (const radio of document.querySelectorAll('input[name="opponent"]')) radio.checked = radio.value === opponentOf(settings);
 
     const banner = $("banner");
@@ -190,7 +191,10 @@ async function main() {
 
     const choice = opponentOf(settings) === "model" ? `Decision model (${modelSummary(settings)})` : "Local";
     $("opponent-summary").textContent = `Opponent for new games: ${choice}`;
-    $("setup-summary").textContent = `Decision model: ${modelSummary(settings)}`;
+    const state = $("setup-state");
+    const ready = decisionReady(settings);
+    state.textContent = ready ? `✅ ${modelSummary(settings)}` : "⚠️ not set up";
+    state.className = `ttt-setup-state${ready ? " ready" : ""}`;
   }
 
   /** Brings the game in line with settings that changed (a Save, or a change from elsewhere). */

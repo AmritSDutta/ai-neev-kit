@@ -21,7 +21,7 @@
       </header>
 
       <details id="setup" class="settings-section ttt-setup">
-        <summary id="setup-summary">Decision model</summary>
+        <summary><span>Decision model</span><span id="setup-state" class="ttt-setup-state"></span></summary>
         <div id="setup-body"></div>
       </details>
 
@@ -29,16 +29,16 @@
         <div id="banner" class="ttt-banner" role="status" hidden></div>
 
         <div class="ttt-options">
-          <fieldset class="ttt-choice" id="opponent-choice">
-            <legend>Opponent</legend>
+          <div class="ttt-choice" id="opponent-choice" role="radiogroup" aria-label="Opponent">
+            <span class="ttt-choice-label">Opponent</span>
             <label><input type="radio" name="opponent" value="model" /> Decision model</label>
             <label><input type="radio" name="opponent" value="local" /> Local</label>
-          </fieldset>
-          <fieldset class="ttt-choice" id="starter-choice">
-            <legend>Who starts?</legend>
+          </div>
+          <div class="ttt-choice" id="starter-choice" role="radiogroup" aria-label="Who starts?">
+            <span class="ttt-choice-label">Who starts?</span>
             <label><input type="radio" name="starter" value="me" checked /> Me</label>
-            <label><input type="radio" name="starter" value="extension" /> Extension</label>
-          </fieldset>
+            <label><input type="radio" name="starter" value="extension" /> AI</label>
+          </div>
         </div>
 
         <div class="ttt-row">
