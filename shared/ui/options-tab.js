@@ -71,6 +71,29 @@ export function createOptionsTabs({ ext, page = "options.html" }) {
   return { open, toggle, isOptionsTab, forget: (tabId) => known.delete(tabId) };
 }
 
+export const CLOSE_UNSAVED_MESSAGE = "Close without saving your changes?";
+
+/**
+ * Closes the tab this extension page is in (the settings page's Close button). When `isDirty()` says there are unsaved
+ * changes, it asks first and does nothing if the answer is no. It closes with `tabs.getCurrent` and `tabs.remove`, and with
+ * `close()` (the page's own `window.close`) when that is not possible. The extension API, `confirm` and `close` are passed in
+ * so tests can use fakes. Resolves to true when the page was closed or asked to close, false when the user kept it open.
+ */
+export async function closeThisPage({ ext, isDirty = () => false, confirm = (message) => globalThis.confirm?.(message) ?? true, close = () => globalThis.close?.() } = {}) {
+  if (isDirty() && !confirm(CLOSE_UNSAVED_MESSAGE)) return false;
+  try {
+    const tab = await ext?.tabs?.getCurrent?.();
+    if (Number.isInteger(tab?.id)) {
+      await ext.tabs.remove(tab.id);
+      return true;
+    }
+  } catch {
+    // fall back to the page closing itself
+  }
+  close();
+  return true;
+}
+
 /**
  * Wraps an `onActivated` handler: activations of the options tab are dropped, and when several arrive quickly only the
  * latest one reaches `setTab`.

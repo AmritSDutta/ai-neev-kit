@@ -16,10 +16,10 @@ function mount(options) {
   return { container, chosen, api, button };
 }
 
-test("the switch has Settings, Topics, and Notes in that order, each with an icon screen readers skip", () => {
+test("the switch has Settings, Topics, Notes, and Close in that order, each with an icon screen readers skip", () => {
   const { container, button } = mount({ current: "settings", topicsEnabled: true });
-  assert.deepEqual(PAGE_SWITCH_ITEMS.map((i) => i.label), ["Settings", "Topics", "Notes"]);
-  assert.deepEqual(byTag(container, "button").map((b) => b.getAttribute("data-page")), ["settings", "topics", "notes"]);
+  assert.deepEqual(PAGE_SWITCH_ITEMS.map((i) => i.label), ["Settings", "Topics", "Notes", "Close"]);
+  assert.deepEqual(byTag(container, "button").map((b) => b.getAttribute("data-page")), ["settings", "topics", "notes", "close"]);
   assert.equal(container.getAttribute("aria-label"), "Reader pages");
   for (const item of PAGE_SWITCH_ITEMS) {
     const b = button(item.id);
@@ -121,12 +121,12 @@ test("the agent's settings page has its own centred switch: Settings and Tool ch
   const chosen = [];
   mountAgentPageSwitch({ container, current: "settings", onSelect: (id) => chosen.push(id) });
   const buttons = byTag(container, "button");
-  assert.deepEqual(AGENT_PAGE_SWITCH_ITEMS.map((i) => [i.icon, i.label]), [["⚙", "Settings"], ["🩺", "Tool check"]]);
-  assert.deepEqual(buttons.map((b) => b.getAttribute("data-page")), ["settings", "tool-check"]);
+  assert.deepEqual(AGENT_PAGE_SWITCH_ITEMS.map((i) => [i.icon, i.label]), [["⚙", "Settings"], ["🩺", "Tool check"], ["✕", "Close"]]);
+  assert.deepEqual(buttons.map((b) => b.getAttribute("data-page")), ["settings", "tool-check", "close"]);
   assert.equal(buttons[0].getAttribute("aria-current"), "page");
   assert.equal(byTag(buttons[1], "span")[0].getAttribute("aria-hidden"), "true");
   for (const b of buttons) b.click();
-  assert.deepEqual(chosen, ["settings", "tool-check"]);
+  assert.deepEqual(chosen, ["settings", "tool-check", "close"]);
   const page = read("agent/options.html");
   assert.ok(page.indexOf('<div class="page-switch-row"><nav id="page-switch" class="page-switch"></nav></div>') < page.indexOf('<div id="root">'));
   assert.match(page, /id="tool-check"/);
@@ -134,4 +134,75 @@ test("the agent's settings page has its own centred switch: Settings and Tool ch
   assert.match(script, /if \(id === "tool-check"\) document\.getElementById\("tool-check"\)\?\.scrollIntoView/);
   assert.match(script, /else window\.scrollTo\(\{ top: 0 \}\);/);
   assert.doesNotMatch(read("agent/page-switch.js"), /\bchrome\.[A-Za-z_]/);
+});
+
+/* ---------- Close (spec: the switch has a Close item on every page that shows it) ---------- */
+
+import { closeThisPage, CLOSE_UNSAVED_MESSAGE } from "../shared/ui/options-tab.js";
+
+test("Close is the last item of both switches, is never the current page, and is passed on like any choice", async () => {
+  const { chosen, button, container } = mount({ current: "settings", topicsEnabled: false });
+  assert.equal(byTag(container, "button").at(-1).getAttribute("data-page"), "close");
+  assert.equal(button("close").getAttribute("aria-current"), null);
+  assert.equal(button("close").getAttribute("aria-disabled"), null, "Close works whatever the Topics setting is");
+  button("close").click();
+  assert.deepEqual(chosen, ["close"]);
+  const topics = mount({ current: "topics", topicsEnabled: true });
+  topics.button("close").click();
+  assert.deepEqual(topics.chosen, ["close"]);
+});
+
+function fakeTabs({ current = { id: 11 }, onRemove, getCurrentThrows = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    tabs: {
+      getCurrent: async () => { calls.push("getCurrent"); if (getCurrentThrows) throw new Error("no tab"); return current; },
+      remove: async (id) => { calls.push(["remove", id]); onRemove?.(id); },
+    },
+  };
+}
+
+test("closeThisPage closes the tab this page is in", async () => {
+  const ext = fakeTabs();
+  let closedItself = 0;
+  assert.equal(await closeThisPage({ ext, close: () => { closedItself += 1; } }), true);
+  assert.deepEqual(ext.calls, ["getCurrent", ["remove", 11]]);
+  assert.equal(closedItself, 0, "window.close is only the fallback");
+});
+
+test("closeThisPage asks first when there are unsaved changes, and keeps the page open on No", async () => {
+  const ext = fakeTabs();
+  const asked = [];
+  assert.equal(await closeThisPage({ ext, isDirty: () => true, confirm: (m) => { asked.push(m); return false; } }), false);
+  assert.deepEqual(asked, [CLOSE_UNSAVED_MESSAGE]);
+  assert.deepEqual(ext.calls, [], "nothing was closed");
+  assert.equal(await closeThisPage({ ext, isDirty: () => true, confirm: () => true }), true);
+  assert.deepEqual(ext.calls, ["getCurrent", ["remove", 11]]);
+});
+
+test("closeThisPage does not ask when nothing is unsaved", async () => {
+  const ext = fakeTabs();
+  assert.equal(await closeThisPage({ ext, isDirty: () => false, confirm: () => { throw new Error("must not ask"); } }), true);
+  assert.equal(await closeThisPage({ ext: fakeTabs(), confirm: () => { throw new Error("must not ask"); } }), true, "no isDirty means nothing to ask");
+});
+
+test("closeThisPage falls back to the page closing itself when the tab cannot be found or removed", async () => {
+  for (const ext of [fakeTabs({ current: null }), fakeTabs({ getCurrentThrows: true }), fakeTabs({ onRemove: () => { throw new Error("gone"); } }), {}]) {
+    let closedItself = 0;
+    assert.equal(await closeThisPage({ ext, close: () => { closedItself += 1; } }), true);
+    assert.equal(closedItself, 1);
+  }
+});
+
+test("each page handles Close before its other choices, and the settings pages ask when the form has unsaved changes", () => {
+  for (const file of ["reader/options.js", "agent/options.js"]) {
+    const script = read(file);
+    assert.match(script, /import \{[^}]*closeThisPage[^}]*\} from "\.\.\/shared\/ui\/options-tab\.js";/, file);
+    assert.match(script, /if \(id === "close"\) \{\s*closeThisPage\(\{ ext: chrome, isDirty: \(\) => settingsUi\?\.isDirty\(\) === true \}\);\s*return;\s*\}/, file);
+    assert.match(script, /\}\)\.then\(\(ui\) => \{ settingsUi = ui; \}\)\.catch\(/, file);
+  }
+  const topics = read("reader/ontology.js");
+  assert.match(topics, /if \(id === "close"\) \{\s*closeThisPage\(\{ ext: chrome \}\);[^\n]*\s*return;\s*\}/);
+  for (const file of ["reader/page-switch.js", "agent/page-switch.js"]) assert.doesNotMatch(read(file), /\bchrome\.[A-Za-z_]/, file);
 });

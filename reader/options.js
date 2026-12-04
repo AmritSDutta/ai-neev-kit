@@ -8,7 +8,7 @@ import { hostPatternsFor } from "./permissions.js";
 import { createNotes, NOTES_KEY } from "./notes.js";
 import { mountNotesSection } from "./notes-section.js";
 import { mountPageSwitch } from "./page-switch.js";
-import { createOptionsTabs } from "../shared/ui/options-tab.js";
+import { createOptionsTabs, closeThisPage } from "../shared/ui/options-tab.js";
 
 const store = createReaderStore();
 
@@ -23,6 +23,7 @@ async function requestHostAccess(settings) {
   }
 }
 
+let settingsUi = null; // for Close: it asks first when the form has unsaved changes
 mountSettings({
   container: document.getElementById("root"),
   store,
@@ -42,7 +43,7 @@ mountSettings({
       requestHostAccess(settings);
     },
   },
-}).catch((err) => {
+}).then((ui) => { settingsUi = ui; }).catch((err) => {
   const p = document.createElement("p");
   p.textContent = `Could not load settings: ${err?.message || err}`;
   document.body.append(p);
@@ -67,6 +68,10 @@ const pageSwitch = mountPageSwitch({
   container: document.getElementById("page-switch"),
   current: "settings",
   onSelect: (id) => {
+    if (id === "close") {
+      closeThisPage({ ext: chrome, isDirty: () => settingsUi?.isDirty() === true });
+      return;
+    }
     if (id === "topics") topicsTabs.open().catch(() => {});
     else if (id === "notes") document.getElementById("notes")?.scrollIntoView?.({ block: "start" });
     else window.scrollTo({ top: 0 });

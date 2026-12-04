@@ -1,4 +1,4 @@
-// The switch on the agent's settings page: Settings, and the Tool check section below it.
+// The switch on the agent's settings page: Settings, the Tool check section below it, and Close for this page.
 // The reader has its own switch (reader/page-switch.js); this one is kept in the agent on purpose, for now.
 // DOM only, no chrome.* here: the page passes what a choice does. Labels are set with textContent.
 
@@ -7,6 +7,7 @@ import { docOf, el } from "../shared/ui/dom.js";
 export const AGENT_PAGE_SWITCH_ITEMS = Object.freeze([
   { id: "settings", icon: "⚙", label: "Settings" },
   { id: "tool-check", icon: "🩺", label: "Tool check" },
+  { id: "close", icon: "✕", label: "Close" },
 ]);
 
 /**

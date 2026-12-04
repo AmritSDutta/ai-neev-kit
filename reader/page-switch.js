@@ -1,4 +1,4 @@
-// The switch between the reader's own pages: Settings, Topics, and the saved Notes (a section of the settings page).
+// The switch between the reader's own pages: Settings, Topics, and the saved Notes (a section of the settings page), and Close for this page.
 // DOM only, no chrome.* here: each page passes what a choice does. Labels are set with textContent.
 
 import { docOf, el } from "../shared/ui/dom.js";
@@ -7,6 +7,7 @@ export const PAGE_SWITCH_ITEMS = Object.freeze([
   { id: "settings", icon: "⚙", label: "Settings" },
   { id: "topics", icon: "🗺", label: "Topics" },
   { id: "notes", icon: "📝", label: "Notes" },
+  { id: "close", icon: "✕", label: "Close" },
 ]);
 
 export const TOPICS_OFF_HINT = "Turn on Topics in Settings";
@@ -14,7 +15,8 @@ export const TOPICS_OFF_HINT = "Turn on Topics in Settings";
 /**
  * Fills `container` with one button per page. `current` is the page shown now: it is marked, and still usable, so Settings
  * on the settings page goes back to the top. Topics is greyed out while `topicsEnabled` is false: it stays focusable so its
- * tooltip can be read, says why, and does nothing when chosen. `onSelect(id)` runs for every other choice.
+ * tooltip can be read, says why, and does nothing when chosen. `onSelect(id)` runs for every other choice, including "close",
+ * which no page is ever "current" for: the page decides how to close itself.
  * Returns `{ setTopicsEnabled }` for a change made while the page is open.
  */
 export function mountPageSwitch({ container, current, topicsEnabled = false, onSelect = () => {} }) {

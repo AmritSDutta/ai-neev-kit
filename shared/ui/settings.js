@@ -588,6 +588,8 @@ export async function mountSettings({ container, store, config = {}, deps = {} }
     save,
     reload,
     getValues: () => toStored(readForm()),
+    /** True while the form holds changes that are not saved. */
+    isDirty: () => snapshot() !== baseline,
     destroy() {
       unsubscribe?.();
       container.replaceChildren();

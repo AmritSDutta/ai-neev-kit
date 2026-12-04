@@ -15,7 +15,7 @@ import { runAnnotate } from "./ontology/annotate.js";
 import { studyButtonState } from "./ontology/button-state.js";
 import { createSideTabs } from "./ontology/side-tabs.js";
 import { mountPageSwitch } from "./page-switch.js";
-import { createOptionsTabs } from "../shared/ui/options-tab.js";
+import { createOptionsTabs, closeThisPage } from "../shared/ui/options-tab.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +37,10 @@ async function main() {
     current: "topics",
     topicsEnabled: true,
     onSelect: (id) => {
+      if (id === "close") {
+        closeThisPage({ ext: chrome }); // this page has no form, so there is nothing to ask about
+        return;
+      }
       if (id === "settings") optionsTabs.open().catch(() => {});
       else if (id === "notes") optionsTabs.open("#notes").catch(() => {});
     },

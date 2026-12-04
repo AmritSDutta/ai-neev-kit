@@ -1132,3 +1132,20 @@ test("web search shows only the selected provider's key, like the language model
   await ui.save();
   assert.match(String(storage.data.reader_tavilyApiKey), /^enc:v1:/, "the hidden provider's key is still saved, encrypted");
 });
+
+test("isDirty is false after load and after Save, and true while the form holds an unsaved change", async () => {
+  const { ui, select, click, type } = await settingsSetup();
+  assert.equal(typeof ui.isDirty, "function");
+  assert.equal(ui.isDirty(), false, "nothing changed yet");
+  type("API key", "G-KEY", 0);
+  assert.equal(ui.isDirty(), true);
+  click("Test connection");
+  await flush();
+  click("Save");
+  await flush();
+  assert.equal(ui.isDirty(), false, "saved, so nothing is left to lose");
+  select("Provider", "openai");
+  assert.equal(ui.isDirty(), true);
+  select("Provider", "gemini");
+  assert.equal(ui.isDirty(), false, "put back to the saved value");
+});
