@@ -27,12 +27,13 @@ Short summary (what the Software is, nothing collected, you carry the risk, by u
 1.9 Your choices (keys, Pause, off switches, delete, uninstall)
 
 ## Part 2. Terms
-2.1 Acceptance          2.7 Third parties
-2.2 Licence and status  2.8 Assumption of risk, limitation of liability
-2.3 No warranty         2.9 Indemnity
-2.4 AI output           2.10 Statutory rights
-2.5 Actions you approve 2.11 No support, changes to the Software
-2.6 Your responsibilities  2.12 Age, changes to these terms, general, governing law
+2.1 Acceptance                         2.8 Third parties
+2.2 Licence and status                 2.9 Assumption of risk, limitation of liability
+2.3 No warranty                        2.10 Indemnity
+2.4 AI output                          2.11 Statutory rights
+2.5 Actions you approve                2.12 No support, changes to the Software
+2.6 Independent use (no agency)        2.13 Age, changes to these terms, general, governing law
+2.7 Your responsibilities
 ```
 
 ### Data flow table (1.4), from the code

@@ -461,3 +461,5 @@ For each question you ask:
 | The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
 | Notes are gone | Removing the Reader or clearing its data deletes notes. |
 | Changes do not show after an update | On `chrome://extensions`, click **Reload** on the Reader card. |
+
+Privacy and terms: what the Reader sends and stores, and the terms of use, are in [PRIVACY_AND_TERMS.md](https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md). Each page links to it at the bottom. By using the Reader, you agree to it.

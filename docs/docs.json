@@ -79,7 +79,8 @@
         "group": "Safety and Limits",
         "pages": [
           "security",
-          "limits"
+          "limits",
+          "chrome-web-store"
         ]
       },
       {

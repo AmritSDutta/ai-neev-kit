@@ -69,6 +69,10 @@ Use `shared/dictionary/` as the model.
 
 `tests/docs-drift.test.mjs` checks that the page is in the navigation, that it has a code file in its `Source:` line, and that every path and `npm run` command it names exists.
 
+## Change a permission, a host or a data flow
+
+A new manifest permission or host, a new service that receives data, or a new thing stored on the device changes what users are told. Update `PRIVACY_AND_TERMS.md` (the services table, the data table and the permissions table) and `docs/chrome-web-store.mdx` in the same pull request. `tests/privacy-and-terms.test.mjs` fails until each manifest permission and host appears in both.
+
 ## Open a pull request
 
 Branch from `main` and open a pull request against it. CI runs `npm ci`, `npm run build`, `npm run check`, and `npm test` (`.github/workflows/ci.yml`). Run the same commands first. Include tests with the change, update the pages it affects, and say what you could not check, for example behavior that needs a real Chrome.

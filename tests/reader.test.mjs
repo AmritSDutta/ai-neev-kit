@@ -13,6 +13,7 @@ import { renderNotes } from "../reader/notes-view.js";
 import { createVault } from "../shared/data/crypto.js";
 import { createEgressGuard, hostsInText, hostOfUrl } from "../shared/web/egress-guard.js";
 import { FakeDocument, byClass, byTag, findAll } from "./dom-fake.mjs";
+import { stripPolicyLink } from "./policy-link.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -67,7 +68,7 @@ test("optional hosts are only for custom endpoints", () => {
 
 test("reader pages have no inline script, inline style, or remote resource", () => {
   for (const page of ["reader/sidebar.html", "reader/options.html"]) {
-    const html = read(page);
+    const html = stripPolicyLink(read(page)); // the Privacy & Terms anchor is navigation, not a resource
     assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), `${page} has an inline script`);
     assert.ok(!/\sstyle\s*=/i.test(html), `${page} has an inline style`);
     assert.ok(!/\son[a-z]+\s*=/i.test(html), `${page} has an inline handler`);

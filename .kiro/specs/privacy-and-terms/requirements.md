@@ -41,6 +41,7 @@ Nothing changes in how the extensions behave. The change is a document, a link, 
 2.6 It SHALL say that no data is stored in `chrome.storage.sync` and none is sent to the Maintainer.
 2.7 It SHALL contain a **Limited Use** statement for the Chrome Web Store: data from pages and from the user is used only to provide the user-facing features described in the document; it is not sold; it is not used or transferred for personalised advertising, credit or lending decisions, or to data brokers; and no person at the Maintainer reads it, because the Maintainer never receives it.
 2.8 It SHALL say who is responsible for the data once it reaches a provider (the provider, under the user's own account and key), and that the Maintainer is not a controller or processor of it, without citing any specific law.
+2.9 It SHALL say that the Maintainer has no record of what users do, and does not know who uses the Software.
 
 ### 3. Terms part
 3.1 **Acceptance.** Using the Software means accepting the terms. If the user does not agree, the user must not use it and must uninstall it.
@@ -48,6 +49,7 @@ Nothing changes in how the extensions behave. The change is a document, a link, 
 3.3 **No warranty.** To the maximum extent permitted by law, the Maintainer disclaims all warranties, express or implied, including merchantability, fitness for a purpose, accuracy, security, availability and non-infringement.
 3.4 **AI output.** Output from a language or decision model can be wrong, incomplete, biased or unsafe, and is not professional advice (legal, medical, financial or other). The user must check it before relying on it.
 3.5 **Actions.** The user is responsible for every action taken through the Software on the user's behalf, including each tool the user approves, each tool a page marks read-only that therefore runs without asking, and any purchase, message, change or loss that follows. The user must not use the Software for high-risk or irreversible actions without checking them.
+3.5a **Independent use.** The user acts on their own behalf and at their own risk. Using the Software creates no agency, partnership, joint venture, employment, fiduciary or other relationship between the user and the Maintainer. Nothing done through the Software is done by, for or on behalf of the Maintainer, and the Maintainer does not control, monitor or know of the user's actions. The user SHALL NOT state or suggest that the Maintainer approved, endorsed or took part in anything the user does with the Software.
 3.6 **User responsibilities.** The user is responsible for their API keys and the costs charged for them, for the content they process, for having the right to process it, for following the terms of every website and service they use with the Software, and for following the laws that apply to them. The user must not use the Software to break a law, a site's terms, or someone's rights.
 3.7 **Third parties.** Model, search, decision, dictionary and calculator services, websites and their tools are third parties. The Maintainer is not responsible for them, their availability, their charges, their content, or what they do with data they receive.
 3.8 **Assumption of risk and limitation of liability.** The user uses the Software at the user's own risk. To the maximum extent permitted by law, the Maintainer is not liable for any direct, indirect, incidental, special, consequential, exemplary or other loss or damage (including lost data, profit, money, access, reputation, or charges from third parties) arising from the Software, its output, or its use or inability to use, whatever the legal theory. Where a limit is allowed, the Maintainer's total liability SHALL be zero (or the smallest amount the law allows).
@@ -69,7 +71,7 @@ Nothing changes in how the extensions behave. The change is a document, a link, 
 
 ### 5. Keeping it true
 5.1 A test SHALL check that `PRIVACY_AND_TERMS.md` names every host in both manifests' `host_permissions`, both extensions by their manifest names, and every manifest permission.
-5.2 A test SHALL check that it contains the Limited Use statement, the contact URL, an effective date in `YYYY-MM-DD` form, and the words "maximum extent permitted by law".
+5.2 A test SHALL check that it contains the Limited Use statement, the independent-use clause (the words agency, partnership and "on behalf of the Maintainer"), the contact URL, an effective date in `YYYY-MM-DD` form, and the words "maximum extent permitted by law".
 5.3 A test SHALL check that the five pages carry the same link, with the attributes in 4.2, and that the URL points at the file in the repository root.
 5.4 A test SHALL check that no page script builds the link, and that `shared/` still has no `chrome.*`.
 5.5 The tests SHALL NOT compare the effective date with today's date.

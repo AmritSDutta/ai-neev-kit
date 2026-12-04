@@ -8,6 +8,7 @@ import { datedQuery } from "../shared/llm/date-suffix.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stripPolicyLink } from "./policy-link.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STARTED = performance.now();
@@ -659,7 +660,7 @@ test("E2E-6 build output: every dist/ file a manifest or page refers to exists",
     const refs = new Set([m.background.service_worker]);
     for (const cs of m.content_scripts ?? []) for (const p of cs.js ?? []) refs.add(p);
     for (const page of [m.side_panel.default_path, m.options_ui.page]) {
-      for (const r of readFileSync(join(ROOT, app, page), "utf8").matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)) refs.add(r[1]);
+      for (const r of stripPolicyLink(readFileSync(join(ROOT, app, page), "utf8")).matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)) refs.add(r[1]);
     }
     for (const ref of refs) assert.ok(existsSync(join(ROOT, app, ref)), `${app}/${ref} is missing. Run npm run build first.`);
     assert.ok([...refs].every((r) => !r.startsWith("..") && !r.startsWith("/")));

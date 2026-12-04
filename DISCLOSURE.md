@@ -46,3 +46,7 @@ The demo articles, notes, and catalog are written for this project and are not t
 ## Personal data and secrets
 
 No keys, `.env` files, or personal data are committed. Keys entered in the extensions are encrypted on your device with a non-extractable key.
+
+## Privacy and terms
+
+The privacy policy and the terms of use are in [`PRIVACY_AND_TERMS.md`](PRIVACY_AND_TERMS.md). Each extension links to it from the bottom of its side panel and its settings page. Using the extensions means accepting it.

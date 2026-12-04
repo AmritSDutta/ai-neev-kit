@@ -395,3 +395,5 @@ For each message you send:
 | Tavily errors with `429` | Free keyless mode is rate-limited. Wait, or add a Tavily key. |
 | The conversation vanished | You switched to another web page tab, which clears it. Opening Settings does not. |
 | Changes do not show after an update | On `chrome://extensions`, click **Reload** on WebMCP Explorer card. |
+
+Privacy and terms: what WebMCP Explorer sends and stores, and the terms of use, are in [PRIVACY_AND_TERMS.md](https://github.com/AmritSDutta/ai-neev-kit/blob/main/PRIVACY_AND_TERMS.md). Each page links to it at the bottom. By using WebMCP Explorer, you agree to it.
