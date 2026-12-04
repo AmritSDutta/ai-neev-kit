@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Site Reader Assistant",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Ask questions about the page you are reading and search the web. It never changes the page.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "scripting", "storage", "activeTab"],
