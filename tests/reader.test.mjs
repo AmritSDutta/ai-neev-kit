@@ -23,7 +23,7 @@ test("manifest has the plan's permissions, no content scripts, no webNavigation,
   const m = JSON.parse(read("reader/manifest.json"));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.name, "Site Reader Assistant");
-  assert.equal(m.version, "1.0.0");
+  assert.equal(m.version, "1.1.0");
   assert.equal(m.minimum_chrome_version, "116");
   assert.deepEqual(m.permissions, ["sidePanel", "scripting", "storage", "activeTab"]);
   assert.equal("content_scripts" in m, false);
