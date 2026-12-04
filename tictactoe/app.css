@@ -100,17 +100,7 @@
   opacity: 0.6;
 }
 
-.ttt-actions {
-  display: flex;
-  gap: var(--gap);
-}
 
-.ttt-status {
-  margin: 0;
-  font-weight: 600;
-  min-height: 1.45em;
-  overflow-wrap: anywhere;
-}
 
 .ttt-board {
   display: grid;
@@ -142,19 +132,36 @@
   box-shadow: 0 0 0 2px var(--ok);
 }
 
-.ttt-scores {
+/* One row: status, marks, New game, scores, Reset scores. It wraps between items, in the same order. */
+.ttt-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--gap);
+  align-items: center;
+  gap: 6px var(--gap);
 }
 
-.ttt-score-line {
+.ttt-row p {
   margin: 0;
+  white-space: nowrap;
+}
+
+.ttt-status {
   font-weight: 600;
 }
 
-.ttt-notice {
+/* The extension's last move: the model's answer or the Local engine's move. */
+.ttt-live-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.ttt-live {
+  flex: 1;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ttt-live.bad {
+  color: var(--danger);
 }
