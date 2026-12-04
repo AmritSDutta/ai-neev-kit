@@ -528,3 +528,98 @@ test("the page redraws the questions when the rating arrives, unless that result
   assert.match(page, /If a decision model is set, the selected topics, their definitions, the relations among them, and the suggested questions go to your decision provider in one request/);
   assert.match(page, /The page text is never sent\./);
 });
+
+/* ---------- Further reading: one collapsible group per topic, one open at a time ---------- */
+
+const doc1 = (n) => ({ title: `Doc ${n}`, url: `https://docs.example/${n}`, host: "docs.example", snippet: `Snippet ${n}` });
+const groupResult = (...groups) => ({ keys: [], capped: false, questions: { items: [] }, links: { groups } });
+const three = () => groupResult({ query: "session", links: [doc1(1), doc1(2)] }, { query: "cookie", links: [doc1(3)] }, { query: "proxy", links: [doc1(4)] });
+const boxes = (c) => byTag(c, "details");
+const opened = (c) => boxes(c).filter((b) => b.open).map((b) => b.getAttribute("data-query"));
+/** What the browser does when the reader clicks a summary: it flips `open`, then fires `toggle`. */
+const clickGroup = (box) => { box.open = !box.open; box.fire("toggle"); };
+
+test("each topic's links are a collapsible group under its About line, the first open and the others closed", () => {
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderStudy(doc, c, three(), labelsOf(record()));
+  assert.deepEqual(boxes(c).map((b) => b.className), ["study-group", "study-group", "study-group"]);
+  assert.deepEqual(boxes(c).map((b) => byTag(b, "summary")[0].textContent), ["About session", "About cookie", "About proxy"]);
+  assert.ok(boxes(c).every((b) => byTag(b, "summary")[0].className === "study-query"));
+  assert.deepEqual(opened(c), ["session"], "the first group is open at the start");
+  assert.deepEqual(boxes(c).map((b) => byTag(b, "a").length), [2, 1, 1], "each group holds its own links");
+  for (const a of byTag(c, "a")) {
+    assert.match(a.getAttribute("href"), /^https:\/\//);
+    assert.equal(a.getAttribute("target"), "_blank");
+    assert.equal(a.getAttribute("rel"), "noopener noreferrer");
+  }
+  assert.equal(byTag(c, "h4").length, 0, "the About line is the summary now, not a heading");
+});
+
+test("opening a group closes the one that was open, and closing the open one leaves none open", () => {
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderStudy(doc, c, three(), labelsOf(record()));
+  const [a, b, d] = boxes(c);
+  clickGroup(b);
+  assert.deepEqual(opened(c), ["cookie"]);
+  clickGroup(d);
+  assert.deepEqual(opened(c), ["proxy"]);
+  clickGroup(d);
+  assert.deepEqual(opened(c), [], "the reader can close them all");
+  clickGroup(a);
+  assert.deepEqual(opened(c), ["session"]);
+  // closing a group fires toggle too, and must not open anything else
+  a.open = false;
+  a.fire("toggle");
+  assert.deepEqual(opened(c), []);
+});
+
+test("a redraw (when the question ratings arrive) keeps the group the reader opened, or keeps them all closed", () => {
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  const draw = (result = three()) => renderStudy(doc, c, result, labelsOf(record()));
+  renderStudyBusy(doc, c);
+  draw();
+  assert.deepEqual(opened(c), ["session"], "the first draw, after the busy line, opens the first group");
+  clickGroup(boxes(c)[2]);
+  draw();
+  assert.deepEqual(opened(c), ["proxy"], "the redraw keeps the reader's choice");
+  clickGroup(boxes(c)[2]);
+  draw();
+  assert.deepEqual(opened(c), [], "and keeps them closed when the reader closed them all");
+  clickGroup(boxes(c)[1]);
+  draw(groupResult({ query: "token refresh", links: [doc1(5)] }, { query: "idle connection", links: [doc1(6)] }));
+  assert.deepEqual(opened(c), ["token refresh"], "a result without that topic opens its first group");
+});
+
+test("a failed or empty search says so on its About line, and its message is inside the group", () => {
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  renderStudy(doc, c, groupResult({ query: "a", links: [doc1(1)] }, { query: "b", links: [], error: "boom" }, { query: "d", links: [] }), labelsOf(record()));
+  assert.deepEqual(boxes(c).map((b) => byTag(b, "summary")[0].textContent), ["About a", "About b · search failed", "About d · no links"]);
+  assert.match(boxes(c)[1].textContent, /The search failed: boom/);
+  assert.match(boxes(c)[2].textContent, /No links were found\./);
+  assert.ok(byClass(boxes(c)[1], "study-error").length === 1);
+});
+
+test("Copy all still copies every group's links, whichever group is open", () => {
+  const doc = new FakeDocument();
+  const c = doc.createElement("div");
+  const copied = [];
+  renderStudy(doc, c, three(), labelsOf(record()), { onCopy: (text, what) => copied.push([text, what]) });
+  clickGroup(boxes(c)[2]);
+  byClass(c, "study-copy-all").find((b) => b.getAttribute("aria-label") === "Copy all the links").click();
+  assert.equal(copied.length, 1);
+  assert.equal(copied[0][1], "all the links");
+  for (const part of ["session", "cookie", "proxy", "https://docs.example/1", "https://docs.example/4"]) assert.ok(copied[0][0].includes(part), part);
+});
+
+test("the groups use no script of their own beyond the toggle, no chrome API, and theme variables only", () => {
+  const view = readFileSync(new URL("../reader/ontology/view.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+  const css = readFileSync(new URL("../reader/ontology.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(view, /<details name|\.setAttribute\("name"|innerHTML|\bchrome\./);
+  const block = css.slice(css.indexOf(".study-group {"), css.indexOf(".study-questions,"));
+  assert.match(block, /border-top: 1px solid var\(--border\);/);
+  assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b|\brgb|\bhsl/);
+});
